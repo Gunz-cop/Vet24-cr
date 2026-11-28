@@ -18,7 +18,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze(
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+  // geolocation=(self) y no (): el sitio usa navigator.geolocation (orden por
+  // cercanía y SOS); con geolocation=() el navegador lo bloquea y 7 pruebas e2e fallan.
+  "Permissions-Policy": "geolocation=(self), microphone=(), camera=()",
 });
 
 /**

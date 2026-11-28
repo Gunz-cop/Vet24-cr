@@ -8,7 +8,7 @@ const EXPECTED = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+  "Permissions-Policy": "geolocation=(self), microphone=(), camera=()",
 };
 
 test("lista compartida: exactamente las cinco cabeceras acordadas", () => {
