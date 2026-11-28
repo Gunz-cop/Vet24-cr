@@ -1,5 +1,14 @@
+# Cabeceras de seguridad. HAY QUE TOCAR DOS SITIOS: este bloque cubre solo los
+# assets estáticos; las respuestas del Worker usan SECURITY_HEADERS en
+# src/lib/security-headers.ts. Las dos listas deben ser idénticas (la vigila
+# tests/unit/security-headers.test.ts). CSP pendiente: ver docs/seguridad-aplicada.md.
 /*
   Access-Control-Allow-Methods: GET, HEAD
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
 
 /api/catalog.json
   Content-Type: application/json; charset=utf-8
