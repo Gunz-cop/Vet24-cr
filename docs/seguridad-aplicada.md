@@ -18,7 +18,7 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | TLS mínimo | 1.2. Estaba en 1.0; cambiado el 2026-11-28. TLS 1.3 activo | Comunicaciones |
 | Automatic HTTPS Rewrites | Activado | Comunicaciones |
 | Encrypted Client Hello | Activado | Comunicaciones |
-| HSTS | **No se envía** ni desde la zona ni desde el repo (ver §7) | Comunicaciones |
+| HSTS | Se envía desde el repo (`max-age=31536000`, sin `includeSubDomains` ni `preload`); ver §3. **Pendiente de auditoría**; la zona no lo añade | Comunicaciones |
 | DNSSEC | Activado el 2026-11-28 (de `disabled` a `pending`). El dominio está en Cloudflare Registrar, que publica el registro DS solo. **Confirmar que pasó a `active`** | Configuración |
 | Reglas gestionadas del WAF (conjunto gratuito) | Activas | Configuración |
 | Protección DDoS de capa 7 | Activa | Disponibilidad |
@@ -36,21 +36,28 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | Redirección canónica (host y HTTPS) en el middleware; los endpoints `/api/*` no se redirigen para no convertir una mutación en GET | `src/middleware.ts` | Aplicado |
 | CI en cada push y PR con permisos `contents: read` | `.github/workflows/ci.yml` | Aplicado |
 | El CI ejecuta build, tipos, pruebas, simulacro de despliegue y e2e con Playwright | `.github/workflows/ci.yml` | Aplicado |
-| URL `workers.dev` y vistas previas | `wrangler.toml` no los desactiva | **Pendiente** (ver §7) |
+| URL `workers.dev` y vistas previas | `wrangler.toml` no define `workers_dev` ni `preview_urls` (comprobado 2026-11-28); no se cambió. Decisión del dueño; no se verificó si el alias está activo | **Pendiente** (ver §7) |
 
 ## 3. Cabeceras de seguridad
 
-`public/_headers` solo define CORS, tipos de contenido y `Link` de descubrimiento. **No hay ninguna cabecera de seguridad** en el repo; lo que llega al navegador es lo que añade Cloudflare por defecto (comprobado con `curl -I` el 2026-11-28: ninguna de las de abajo).
+**Pendiente de auditoría** (implementadas el 2026-11-28 en la rama `seguridad/vet24-cabeceras-reportes`, sin desplegar ni comprobar en producción).
 
-| Cabecera | Estado |
-| --- | --- |
-| `Strict-Transport-Security` | No definida |
-| `X-Content-Type-Options` | No definida |
-| `X-Frame-Options` / `frame-ancestors` | No definida |
-| `Content-Security-Policy` | No definida |
-| `Referrer-Policy` | No definida |
-| `Permissions-Policy` | No definida |
-| Respuestas del panel de administración | `Cache-Control: private, no-store` y `X-Robots-Tag: noindex, nofollow` (`protectResponse`) |
+Hay **dos vías y hay que tocar ambas** con la misma lista:
+
+- Assets estáticos: bloque `/*` de `public/_headers`. Cloudflare **no** aplica `_headers` a las respuestas que genera el Worker.
+- Respuestas del Worker (rutas de `run_worker_first`, páginas dinámicas, endpoints, redirecciones, panel): `SECURITY_HEADERS` en `src/lib/security-headers.ts`, aplicada en `src/worker.ts` a toda respuesta.
+
+`tests/unit/security-headers.test.ts` falla si las dos listas divergen, si falta alguna cabecera o si se rompen `Link`/CORS. Las cabeceras existentes (`Link`, CORS, `Cache-Control` y `X-Robots-Tag` del panel) se conservan.
+
+| Cabecera | Valor | Estado |
+| --- | --- | --- |
+| `Strict-Transport-Security` | `max-age=31536000` (sin `includeSubDomains` ni `preload`) | Implementada, pendiente de auditoría |
+| `X-Content-Type-Options` | `nosniff` | Implementada, pendiente de auditoría |
+| `X-Frame-Options` | `SAMEORIGIN` | Implementada, pendiente de auditoría |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Implementada, pendiente de auditoría |
+| `Permissions-Policy` | `geolocation=(self), microphone=(), camera=()` | Implementada, pendiente de auditoría. **Desvío:** se pidió `geolocation=()`, pero el sitio usa `navigator.geolocation` (orden por cercanía y SOS) y con `()` fallaban 7 pruebas e2e; `(self)` sigue bloqueando iframes de terceros |
+| `Content-Security-Policy` | No definida (ver §7) | **Pendiente** |
+| Respuestas del panel de administración | `Cache-Control: private, no-store` y `X-Robots-Tag: noindex, nofollow` (`protectResponse`) | Aplicado, conservado |
 
 ## 4. Panel de administración (`/admin`, `/api/admin`)
 
@@ -70,7 +77,7 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros); la IP se guarda como hash SHA-256 **sin sal** |
+| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **Pendiente de auditoría** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
 | `/api/catalog.json`, `/api/openapi.json`, `/llms.txt` | Datos públicos de solo lectura, CORS abierto |
@@ -89,14 +96,14 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. Confirmar que DNSSEC pasó a `active` y anotar la fecha.
-2. **Añadir cabeceras de seguridad** (HSTS, `nosniff`, `frame-ancestors`, `Referrer-Policy`, `Permissions-Policy`) en `public/_headers`. Es el hueco más grande de este sitio y no toca la lógica.
-3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa.
-4. Proteger `/api/report-incorrect`: comprobar `Origin`, añadir Turnstile y usar sal en el hash de la IP. Hoy cualquiera puede publicar reportes desde otro sitio y el hash sin sal se puede invertir por fuerza bruta.
+2. **Crear el secreto `REPORT_IP_SALT`** (dueño; valor aleatorio largo, p. ej. `openssl rand -hex 32`; `wrangler secret put REPORT_IP_SALT` o panel de Cloudflare). Hasta entonces el endpoint usa la sal pública de reserva. Al crearlo cambian los hashes: el límite de 15 minutos se reinicia una vez, sin otro efecto.
+3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa. Probar antes en `Content-Security-Policy-Report-Only`. Va en las dos vías (§3).
+4. Turnstile en `/api/report-incorrect`: necesita que el dueño cree el widget y las claves (sitio y secreta) en Cloudflare. No implementado.
 5. Cuando se encienda el panel: crear la aplicación en Cloudflare Access, rellenar las cuatro variables y probar el flujo completo. Hoy ese camino está implementado, pero nunca se ejercitó con Access real.
-6. Decidir si se desactivan `workers_dev` y `preview_urls`.
+6. Decidir si se desactivan `workers_dev` y `preview_urls` en `wrangler.toml` (no se tocó; ver §2 y «Sin verificar»).
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
-8. Una prueba que vigile las cabeceras de seguridad.
-9. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
+8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
+9. Auditar y desplegar lo marcado «pendiente de auditoría» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
 
 ## XML y XXE (revisado 2026-11-28)
 
@@ -115,7 +122,11 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
-- Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa.
+- Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
+- Las cabeceras en producción: solo se comprobaron en local (`astro preview`, pruebas unitarias y e2e); no se desplegó.
+- Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
+- Que `REPORT_IP_SALT` exista en Cloudflare (no se pudo ni se debía consultar).
+- El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
 - La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
 - Protección de la rama `main` y accesos al repositorio en GitHub.
@@ -127,3 +138,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | --- | --- |
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
+| 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **pendiente de auditoría**. Turnstile y `workers_dev` sin tocar. |
