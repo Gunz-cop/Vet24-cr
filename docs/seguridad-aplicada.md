@@ -98,6 +98,16 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 8. Una prueba que vigile las cabeceras de seguridad.
 9. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
 
+## XML y XXE (revisado 2026-11-28)
+
+**Conclusión: no hay superficie de XXE.** Los endpoints del Worker son de solo lectura o reciben JSON (`/api/report-incorrect`, panel de administración). No hay parsers de XML en el código ni en las dependencias.
+
+| Dónde | Qué hace | Riesgo |
+| --- | --- | --- |
+| `scripts/verification/inspect-inline.mjs` | Script de verificación que usa `DOMParser` dentro de un navegador de pruebas sobre HTML propio | Ninguno |
+
+**Cloudflare:** no hay un ajuste gratuito que configure parsers de XML. XXE se evita en el parser. En este repo no hace falta una regla de zona, porque ningún endpoint acepta XML.
+
 ## Sin verificar
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
@@ -116,3 +126,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | Fecha | Cambio |
 | --- | --- |
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
+| 2026-11-28 | Añadida la revisión de XML y XXE. |
