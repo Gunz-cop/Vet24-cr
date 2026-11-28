@@ -1,5 +1,6 @@
 import type { APIContext } from "astro";
 import { env } from "cloudflare:workers";
+import { hashIp, isAllowedReportOrigin, resolveIpSalt } from "../../../lib/report-guard";
 
 export const prerender = false;
 
@@ -19,8 +20,14 @@ const jsonResponse = (body: Record<string, unknown>, status = 200) => {
   });
 };
 
+let warnedFallbackSalt = false;
+
 export async function POST({ request }: APIContext) {
   try {
+    // Antes de leer el cuerpo: solo el mismo origen; sin Origin también es 403.
+    if (!isAllowedReportOrigin(request.headers.get("Origin"), import.meta.env.DEV)) {
+      return jsonResponse({ error: "FORBIDDEN_ORIGIN" }, 403);
+    }
     const parsed = await request.json().catch(() => null);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return jsonResponse({ error: "INVALID_REPORT" }, 422);
     const body = parsed as Record<string, unknown>;
@@ -38,10 +45,12 @@ export async function POST({ request }: APIContext) {
     if (invalidReport) return jsonResponse({ error: "INVALID_REPORT" }, 422);
 
     const ip = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
-    const msgUint8 = new TextEncoder().encode(ip);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const ipHash = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { salt, usingFallback } = resolveIpSalt((env as { REPORT_IP_SALT?: string }).REPORT_IP_SALT);
+    if (usingFallback && !warnedFallbackSalt) {
+      warnedFallbackSalt = true;
+      console.warn("REPORT_IP_SALT no está configurado: se usa la sal de reserva pública. Crear el secreto en Cloudflare.");
+    }
+    const ipHash = await hashIp(ip, salt);
 
     const db = (env as { DB?: D1Database }).DB;
     if (!db) return jsonResponse({ error: "LIVE_UNAVAILABLE" }, 503);
