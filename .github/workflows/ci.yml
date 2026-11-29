@@ -46,6 +46,13 @@ jobs:
           name: clinic-debt-candidates
           path: clinic-debt-candidates.json
           retention-days: 7
+      - run: node scripts/clinics/plan-url-normalization.ts HEAD --page-preserving > clinic-url-plan.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-url-plan.json","utf8"));console.log(JSON.stringify({scope:r.scope,affectedRecords:r.affectedRecords,normalizable:r.normalizable,blocked:r.blocked,pageHrefUnchanged:r.pageHrefUnchanged,shortenedHrefUnchanged:r.shortenedHrefUnchanged,linkzipHits:r.linkzipHits},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-url-plan
+          path: clinic-url-plan.json
+          retention-days: 7
       - run: node scripts/clinics/check-sidecar-migration.ts HEAD
       - run: node scripts/clinics/research-simulate.ts --synthetic > clinic-simulation.json
       - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-simulation.json","utf8"));console.log(JSON.stringify({scope:r.scope,caseCount:r.caseCount,passed:r.passed,cases:r.cases.map(c=>({name:c.name,pass:c.pass}))},null,2))'

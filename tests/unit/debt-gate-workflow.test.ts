@@ -83,7 +83,7 @@ test('merge-base ambigua o única', () => {
 
 test('publicación: solo un "success" válido publica éxito; ausente o corrupto publica failure', () => {
   const publish = step('Publicar').run!;
-  const env = { HEAD_SHA: H, GITHUB_REPOSITORY: 'o/r', RUN_URL: 'https://example.invalid/run' };
+  const env = { HEAD_SHA: H, GITHUB_REPOSITORY: 'o/r', RUN_URL: 'https://example.invalid/run', GATE_OUTCOME: 'success' };
   const cases: [string | null, string, number][] = [
     [JSON.stringify({ state: 'success', description: 'steady: 0 eximidas' }), 'state=success', 0],
     [JSON.stringify({ state: 'failure', description: '1 error(es): unwaived:x' }), 'state=failure', 1],
@@ -130,6 +130,7 @@ test('interpretChild: el código de salida del hijo cuenta', () => {
   assert.deepEqual(r({ stdout: JSON.stringify({ head: H, errors: ['e'] }) }).errors, ['e', 'trusted_validator_inconsistent_exit']);
   assert.deepEqual(r({ status: 1, stdout: 'nope', stderr: 'boom\n' }).errors, ['trusted_validator_crashed:boom']);
   assert.deepEqual(r({ stdout: JSON.stringify({ head: 'c'.repeat(40), errors: [] }) }).errors, ['trusted_validator_head_mismatch']);
+  assert.deepEqual(r({ stdout: JSON.stringify({ mode: 'steady', errors: [] }) }).errors, ['trusted_validator_head_mismatch']);
   assert.deepEqual(r({ stdout: JSON.stringify({ head: H }), status: 0 }).errors, ['trusted_validator_no_result', 'trusted_validator_inconsistent_exit'].sort());
   assert.deepEqual(r({ error: Object.assign(new Error('x'), { code: 'ENOENT' }), status: null, stdout: '' }).errors.sort(),
     ['trusted_validator_crashed:null', 'trusted_validator_spawn:ENOENT'].sort());
@@ -157,4 +158,16 @@ test('el árbol real instalado coincide con el lockfile del repositorio', () => 
   if (hidden === null) return; // dependencies installed without a hidden lockfile: nothing to compare
   assert.deepEqual(checkDependencies({ validatorPackage: read('package.json'), validatorLock: read('package-lock.json'),
     checkoutPackage: read('package.json'), checkoutLock: read('package-lock.json'), hiddenLock: hidden }), []);
+});
+
+test('a success JSON cannot override a failed, skipped or cancelled gate step',()=>{
+ const sb=sandbox({gh:'printf "%s\\n" "$@" > gh-args',node:'exec '+process.execPath+' "$@"'});
+ try{
+  writeFileSync(join(sb.dir,'debt-gate-status.json'),JSON.stringify({state:'success',description:'steady: 0 eximidas'}));
+  for(const GATE_OUTCOME of ['failure','skipped','cancelled','']){
+    const result=sb.run(step('Publicar').run!,{HEAD_SHA:H,GITHUB_REPOSITORY:'o/r',RUN_URL:'https://example.invalid/run',GATE_OUTCOME});
+    assert.equal(result.status,1);
+    assert.ok(readFileSync(join(sb.dir,'gh-args'),'utf8').split('\n').includes('state=failure'));
+  }
+ }finally{sb.done();}
 });

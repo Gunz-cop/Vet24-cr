@@ -85,7 +85,7 @@ export function interpretChild(r: Pick<SpawnSyncReturns<string>, 'status' | 'sig
     if (!Array.isArray(parsed.errors)) errors.push('trusted_validator_no_result');
     if (r.status !== 0 && !errors.length) errors.push('trusted_validator_exit:' + r.status);
     if (r.status === 0 && errors.length) errors.push('trusted_validator_inconsistent_exit');
-    if (parsed.head !== undefined && parsed.head !== head) errors.push('trusted_validator_head_mismatch');
+    if (parsed.head !== head) errors.push('trusted_validator_head_mismatch');
   }
   return { mode: parsed?.mode ?? 'invalid', errors: [...new Set(errors)].sort(), waived: parsed?.waived ?? [], reviewed: parsed?.reviewed ?? [], expiringSoon: parsed?.expiringSoon ?? [] };
 }

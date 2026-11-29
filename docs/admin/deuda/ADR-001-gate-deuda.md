@@ -263,3 +263,7 @@ Protección de `main` propuesta (Settings → Branches o Rulesets):
 - Plazo de 30 días: si el bootstrap empieza con entradas, todas vencen a la vez y bloquean toda PR. La estrategia aceptada es empezar con `entries: []` (fase 4).
 - Cualquiera con permiso de escritura puede publicar un estado `debt-gate/trusted` a mano. La fuente esperada (GitHub Actions) en la regla de protección limita quién lo satisface; hay que comprobarlo en el protocolo de D9.
 - Una PR puede modificar el workflow, pero `pull_request_target` siempre ejecuta la versión de la rama por defecto. El cambio solo rige después de pasar la revisión de CODEOWNERS.
+
+### Revisión cruzada de integración (no activa)
+
+En la rama de integración se exige además `steps.gate.outcome == success` para publicar éxito, y el hijo debe declarar el SHA de head exacto (no se acepta que falte). Se añaden regresiones. Queda por resolver/validar operativamente el estado obsoleto si cambia main sin cambiar el head de PR, incluyendo caducidad temporal; la prueba de GitHub D9 debe cubrir actualización de base, requisito de estar al día o merge queue y revalidación. No considerar el estado de commit como autorización permanente. La CI normal añade exclusivamente simulación de URLs sin escritura; no activa el gate de confianza.

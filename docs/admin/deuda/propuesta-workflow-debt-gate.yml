@@ -76,6 +76,7 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Gate con el validador de la merge-base
+        id: gate
         shell: bash
         run: |
           set -euo pipefail
@@ -91,6 +92,7 @@ jobs:
         if: always() && github.event_name == 'pull_request_target'
         shell: bash
         env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -98,7 +100,10 @@ jobs:
           # Cualquier resultado ausente, corrupto o distinto de "success" se publica como failure.
           read_field() { node -e 'try{const s=JSON.parse(require("node:fs").readFileSync("debt-gate-status.json","utf8"));const v=s[process.argv[1]];console.log(typeof v==="string"&&v?v:"")}catch{console.log("")}' "$1"; }
           state="$(read_field state)"; description="$(read_field description)"
-          [ "$state" = success ] || state=failure
+          if [ "$state" != success ] || [ "${GATE_OUTCOME:-}" != success ]; then
+            state=failure
+            description="Gate sin resultado exitoso del paso de validación"
+          fi
           [ -n "$description" ] || description="Sin resultado válido del gate"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
             -f state="$state" -f context="debt-gate/trusted" -f description="$description" -f target_url="$RUN_URL"
