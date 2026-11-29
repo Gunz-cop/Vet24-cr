@@ -5,7 +5,7 @@ import { resolveBranchIdentity, type IdentityContext } from './branch-identity.t
 
 /** Candidate extraction only; self-asserted branch scope is not independent identity proof.
  * Consumer must use reviewEvidenceField for all decisions. */
-export function candidateObservations(evidence: Evidence | null, field: string, now: Date): Observation[] {
+function collectObservations(evidence: Evidence | null, field: string, now: Date): Observation[] {
   if (!evidence || evidence.schemaVersion !== 2 || !Number.isFinite(now.getTime()) || !isReviewableField(field)) return [];
   const byId = new Map(evidence.sources.map(s => [s.id,s]));
   const current = now.getTime();
@@ -29,9 +29,13 @@ export function candidateObservations(evidence: Evidence | null, field: string, 
       const consulted=Date.parse(s.consultedAt);
       if(consulted>Date.parse(fact.observedAt) || current-consulted>=maxAge ||
         (s.publishedAt && Date.parse(s.publishedAt)>consulted)) continue;
-      observations.push({value,scope:'branch',state:'reported',sourceId:s.provenanceId});
+      observations.push({value,scope:'branch',state:'reported',sourceId:s.provenanceId,sourceRecordId:s.id});
     }
   }
+  return observations;
+}
+export function candidateObservations(evidence: Evidence | null, field: string, now: Date): Observation[] {
+  const observations=collectObservations(evidence,field,now);
   return observations.filter((o,i)=>observations.findIndex(x=>x.sourceId===o.sourceId && x.value===o.value)===i);
 }
 
@@ -40,7 +44,7 @@ export function candidateObservations(evidence: Evidence | null, field: string, 
 export function reviewEvidenceField(evidence: Evidence | null, field: string, now: Date,
   input: Omit<FieldReviewInput,'observations'>, identity?: IdentityContext): FieldReview {
   if(!isReviewableField(field)) return {action:'keep',current:input.current,candidates:[],reason:'no_usable_evidence'};
-  const observations = candidateObservations(evidence,field,now);
+  const observations = collectObservations(evidence,field,now);
   const review = (reason: FieldReview['reason']): FieldReview => ({
     action:'review',current:input.current,candidates:[...new Set(observations.map(o=>o.value))],reason
   });
@@ -64,8 +68,13 @@ export function reviewEvidenceField(evidence: Evidence | null, field: string, no
   // Evidence cannot authorize itself. Check every contributing provenance ID
   // against independent caller-supplied observations before proposing a change.
   if(decision.action==='propose' && (!identity || !evidence || observations.some(o=>{
-    const observed=identity.bySource.get(o.sourceId);
-    return !observed || resolveBranchIdentity(evidence.slug,identity.catalog,observed).status!=='matched';
+    const observed=o.sourceRecordId && identity.bySource.get(o.sourceRecordId);
+    if (!observed) return true;
+    // The field under review cannot serve as its own corroborating anchor.
+    const independent={...observed};
+    if(['telefono1','telefono2','whatsapp'].includes(field)) delete independent.phones;
+    if(['web','facebook','instagram'].includes(field)) delete independent.branchUrl;
+    return resolveBranchIdentity(evidence.slug,identity.catalog,independent).status!=='matched';
   }))) return {action:'review',current:input.current,candidates:[],reason:'identity_unresolved'};
   return {...decision,current:input.current};
 }

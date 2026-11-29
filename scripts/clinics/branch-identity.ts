@@ -61,5 +61,6 @@ export function resolveBranchIdentity(target:string,catalog:readonly BranchAncho
 export type IdentityContext={
   // Supplied by the trusted caller, never constructed from the sidecar itself.
   catalog:readonly BranchAnchor[];
+  // Key by exact source record ID, not shared provenance or branch slug.
   bySource:ReadonlyMap<string,SourceIdentity>;
 };

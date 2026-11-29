@@ -33,7 +33,21 @@ test('self-asserted scope alone cannot propose; independent context is required'
   const p=parseEvidence(raw,a.slug);assert.ok(p.success);
   const input={current:'2222-1111'};
   assert.deepEqual(reviewEvidenceField(p.data,'telefono1',now,input),{action:'review',current:input.current,candidates:[],reason:'identity_unresolved'});
-  const decision=(observed:SourceIdentity)=>reviewEvidenceField(p.data,'telefono1',now,input,{catalog,bySource:new Map([['p1',observed]])});
+  const decision=(observed:SourceIdentity)=>reviewEvidenceField(p.data,'telefono1',now,input,{catalog,bySource:new Map([['s1',observed]])});
   assert.equal(decision({address:b.address,zone:b.zone}).reason,'identity_unresolved');
   assert.equal(decision({address:a.address,zone:a.zone}).action,'propose');
+});
+
+test('a shared provenance cannot hide another source with wrong identity',()=>{
+  const p=parseEvidence({...raw,sources:[source,{...source,id:'s2'}],facts:[{...raw.facts[0],sources:['s1','s2']}]},a.slug);
+  assert.ok(p.success);
+  const r=reviewEvidenceField(p.data,'telefono1',now,{current:'2222-1111'},
+    {catalog,bySource:new Map([['s1',{address:a.address,zone:a.zone}],['s2',{address:b.address,zone:b.zone}]])});
+  assert.equal(r.reason,'identity_unresolved');
+});
+test('a phone under review cannot count as its own corroborating anchor',()=>{
+  const p=parseEvidence(raw,a.slug);assert.ok(p.success);
+  const r=reviewEvidenceField(p.data,'telefono1',now,{current:'2222-1111'},
+    {catalog,bySource:new Map([['s1',{address:a.address,phones:['2222-1111']}]])});
+  assert.equal(r.reason,'identity_unresolved');
 });

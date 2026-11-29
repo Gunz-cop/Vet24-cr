@@ -5,6 +5,8 @@ export type Observation = {
   scope: 'branch' | 'brand' | 'unresolved';
   state: 'reported' | 'direct_reviewed' | 'unavailable' | 'invalid';
   sourceId: string;
+  // Actual source record; distinct from a shared syndication provenance.
+  sourceRecordId?: string;
 };
 export type FieldReviewInput = {
   current: FieldValue;
