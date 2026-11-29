@@ -40,3 +40,12 @@ test('temporary failure without a header defers next batch; regressing clock fai
  await assert.rejects(acquireBatch([req(b,'s2')],'sede-b',[],new Set([b]),t,epoch,undefined,state),/invalid_or_regressed_clock/);
  assert.equal(calls,1);
 });
+
+test('real clock seam counts Retry-After from completion and reports effective deadline on first result',async()=>{
+ const state=new HostCooldowns();let elapsed=0;
+ const clock=()=>at(elapsed);
+ const t:SourceTransport=async url=>{elapsed=4000;return {status:429,finalUrl:url,contentType:'text/plain',body:Buffer.alloc(0),retryAfter:'120'};};
+ const r=await acquireBatch([req(a,'s1')],'sede-a',[],new Set([a]),t,epoch,undefined,state,clock);
+ assert.equal(r[0].retryAt,at(124000).toISOString());
+ assert.equal(state.get(a,at(123999))?.retryAt,at(124000).toISOString());
+});
