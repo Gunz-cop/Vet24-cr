@@ -26,3 +26,21 @@ Usar Node 24. Registrar aquí los cambios comprobados, comandos de prueba, pendi
 ## Primer bloque comprobado
 
 El endpoint de lectura `GET /api/clinic-overrides/` filtra avisos por sede y vencimiento. `src/lib/live-overrides-client.ts` comparte una lectura por página y conserva un cierre vigente si falla la actualización. `src/lib/clinic-links.ts` unifica enlaces heredados. Se verificaron tres pruebas en `tests/unit/live-clinic-schedule.test.ts`, el inventario de rutas y la generación de tipos del Worker. La integración en tarjetas, filtros, agentes y panel sigue en curso.
+
+## Hito 2 — reconciliación del enrutamiento y continuidad
+
+- La PR [#53](https://github.com/Gunz-cop/Vet24-cr/pull/53) contiene el inventario reproducible de los 112 blobs de fichas (sin sidecars por sede) sobre `8fb73f8`. Sigue pendiente integrar ese incremento; no equivale a la deuda de #28/#29 ni al baseline público de #45.
+- La [ejecución CI 46275273879](https://github.com/Gunz-cop/Vet24-cr/actions/runs/46275273879) de #53 completó npm ci y build, pero falló en agent-markdown: la lista esperada de run_worker_first omitía las dos rutas de clinic-overrides añadidas en #51. Este commit sincroniza las dos verificaciones exactas sin ampliar el conjunto real de rutas ni desactivar controles.
+- Estado de validación: pendiente de la nueva CI; no se afirma que hayan pasado npm test, check, Worker o Playwright. Revisar el resultado antes de integrar.
+- #52 contiene el SDD reconstruido, no aprobado; #46 sigue bloqueando la migración pública de urgencias. Continuar la línea de adquisición independientemente.
+- Siguiente tarea acotada: integrar el inventario #53 tras CI, extenderlo con hashes SHA-256 y parser YAML real conforme #28. Después portar selectivamente evidencia v1/v2 de F1 y probar PETS+ por sucursal.
+- Política de relevo: actualizar al completar cada incremento verificable, al descubrir un bloqueo y antes de detener la sesión. Registrar commit/PR, pruebas ejecutadas y resultado, cambios no comprobados y una única siguiente tarea. No duplicar historial ni almacenar datos privados.
+
+## Hito 3 — inventario con SHA-256 y estado de CI
+
+- La [CI 46276679990](https://github.com/Gunz-cop/Vet24-cr/actions/runs/46276679990) del commit `7b578d56a5bc976222a53812249619821a807193` terminó con éxito, incluyendo build, agent-markdown, tipos Worker, check, unitarias, simulación de despliegue y Playwright. No se desplegó a producción.
+- La PR #53 avanzó a `accd2d81ea60b17c8d635f86a4b9d9c0b6a30d52`: CLI de inventario con modo optativo `--sha256` y prueba automatizada. Preserva el resultado v1 congelado. Con `--sha256`, genera rawSha256 de bytes exactos y recordSha256 con saltos LF, sin eliminar BOM ni espacios. No analiza YAML ni concede deuda. La prueba sintética pasó 1/1 en Node 22.16/Git 2.47.3; las huellas Git de los dos archivos locales probados coinciden con los blobs remotos. [CI #53](https://github.com/Gunz-cop/Vet24-cr/actions/runs/46277051232) pendiente al registrar este hito.
+- Ejecutar con checkout y Node 24: `node scripts/clinics/inventory-tree.mjs 8fb73f83eb43d6da19dabae63897abe7d40874a3 --sha256`. Esta sesión no pudo clonar GitHub (DNS del entorno); los hashes SHA-256 reales del catálogo aún no se congelaron. No se editaron fichas.
+- Metodología de continuidad: [bitácora técnica #54](https://github.com/Gunz-cop/Vet24-cr/pull/54) con hipótesis de consumo, protocolo de relevo y borrador de LinkedIn. Documento separado del sitio veterinario.
+
+**Siguiente tarea única:** verificar CI y base efectiva de #53, integrar el inventario cuando sea revisado y completar parser YAML estricto conforme a #28 (BOM, duplicados, claves desconocidas, identidad y tipos), sin abrir todavía la adquisición de redes. La deuda requiere su propio contrato y revisión; #46 sigue bloqueando las superficies públicas de urgencias.
