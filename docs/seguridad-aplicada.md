@@ -79,7 +79,7 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
+| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). El secreto `REPORT_IP_SALT` **existe en producción desde el 2026-11-29** (se creó por la API de Cloudflare a petición del dueño); si faltara, se usaría una sal de reserva pública que no protege contra fuerza bruta. Su efecto sobre un reporte real aún no se ha observado (ver el Historial) |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
 | `/api/catalog.json`, `/api/openapi.json`, `/llms.txt` | Datos públicos de solo lectura, CORS abierto |
@@ -105,14 +105,14 @@ La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run che
 
 **Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». **Resuelto el 2026-11-29:** a petición del dueño se eliminó esa fila (id 14, creada el 2026-11-29 01:11:10). Se borró con una condición por `id`, `clinic_name`, `created_at` y `contact`, y afectó a 1 fila; quedan 13 reportes. No se tocó la fila id 11 (2026-09-06, motivo `verification`), que es anterior y ajena a la prueba.
 
-**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. Sigue pendiente crear el secreto `REPORT_IP_SALT`.
+**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. El secreto `REPORT_IP_SALT` ya está creado (2026-11-29).
 
 ## 7. Pendientes
 
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. Confirmar que DNSSEC pasó a `active` y anotar la fecha.
-2. **Crear el secreto `REPORT_IP_SALT`** (dueño; valor aleatorio largo, p. ej. `openssl rand -hex 32`; `wrangler secret put REPORT_IP_SALT` o panel de Cloudflare). Hasta entonces el endpoint usa la sal pública de reserva. Al crearlo cambian los hashes: el límite de 15 minutos se reinicia una vez, sin otro efecto.
+2. ~~Crear el secreto `REPORT_IP_SALT`~~ **Hecho el 2026-11-29.** Queda comprobar su efecto con el próximo reporte real: el `ip_hash` guardado debe medir 64 hex y no coincidir con el HMAC calculado con la sal de reserva pública. Al crearlo cambiaron los hashes: el límite de 15 minutos se reinició una vez, sin otro efecto.
 3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa. Probar antes en `Content-Security-Policy-Report-Only`. Va en las dos vías (§3).
 4. Turnstile en `/api/report-incorrect`: necesita que el dueño cree el widget y las claves (sitio y secreta) en Cloudflare. No implementado.
 5. **Encender el panel (decisión del dueño):** la aplicación de Access ya existe (ver §4). Falta poner en el Worker `ACCESS_TEAM_DOMAIN` (`long-base-d235.cloudflareaccess.com`), `ACCESS_AUD` (la AUD de esa aplicación), `ADMIN_SUBJECTS` (el identificador del administrador) y `ADMIN_ENABLED=true`, añadir `vet24cr.com/admin` a los destinos de Access, y probar el flujo completo. Ese camino de verificación del JWT está implementado y probado con pruebas unitarias, pero nunca se ejercitó con Access real.
@@ -141,7 +141,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
 - Las cabeceras en producción: ya se comprobaron en producción el 2026-11-29 (ver §6b).
 - Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
-- Que `REPORT_IP_SALT` exista en Cloudflare (no se pudo ni se debía consultar).
+- El efecto real de `REPORT_IP_SALT` sobre un reporte guardado (el secreto existe, comprobado en la lista de secretos del Worker, pero no se escribió un reporte de prueba).
 - El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
 - La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
@@ -155,4 +155,5 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
-| 2026-11-29 | Comprobado por la API que Cloudflare Access protege `/admin/*` y `/api/admin/*`, que el panel sigue apagado y que el Worker no tiene secretos (`REPORT_IP_SALT` sigue pendiente de crear por el dueño). Anotado el hueco menor de `/admin` sin barra. |
+| 2026-11-29 | Comprobado por la API que Cloudflare Access protege `/admin/*` y `/api/admin/*`, que el panel sigue apagado y que el Worker no tenía secretos. Anotado el hueco menor de `/admin` sin barra. |
+| 2026-11-29 | **Creado el secreto `REPORT_IP_SALT`** en el Worker `vet24-cr` (valor aleatorio de 64 caracteres generado en el momento, no guardado en ningún sitio; creado con la API de Cloudflare a petición del dueño). Verificado que existe (aparece en la lista de secretos), que el sitio sigue sirviendo y que el filtro de origen sigue dando 403. **Su efecto no se probó escribiendo un reporte de prueba** (para no enviar un correo ni dejar datos): se comprobará con el próximo reporte real, cuyo `ip_hash` debe seguir midiendo 64 hex y dejar de coincidir con el HMAC calculado con la sal de reserva pública. |
