@@ -46,6 +46,7 @@ jobs:
           name: clinic-debt-candidates
           path: clinic-debt-candidates.json
           retention-days: 7
+      - run: node scripts/clinics/check-sidecar-migration.ts HEAD
       - run: npm run deploy:dry-run
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e

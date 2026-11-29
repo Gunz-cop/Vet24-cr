@@ -56,22 +56,22 @@ export type SourceKind = typeof SOURCE_KINDS[number];
 /** Fuentes que no tienen URL pública: la confirmación directa, la observación propia y el dato heredado. */
 const URL_OPTIONAL_KINDS: readonly SourceKind[] = ['direct_confirmation', 'operator_observation', 'legacy'];
 
-const isoInstant = z.iso.datetime(); // UTC con sufijo Z
+const isoInstant = z.iso.datetime().refine(v => Number.isFinite(Date.parse(v)), 'Fecha UTC inválida');
 const isoDate = z.iso.date();
 const shortText = z.string().trim().min(1).max(280);
 const sourceId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'id de fuente inválido');
 // Ruta en la ficha: "telefono1", "schedule_v1.days.1", "location".
-const fieldPath = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*$/, 'Ruta de campo inválida');
+const fieldPath = z.string().max(120).regex(/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*$/, 'Ruta de campo inválida');
 // Id opaco: sin espacios y sin series de 8+ dígitos (evita guardar teléfonos; Ley 8968, P7).
-const opaqueReference = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/, 'Referencia opaca inválida').refine((value) => !/\d{8,}/.test(value), 'La referencia no puede contener números telefónicos');
+const opaqueReference = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/, 'Referencia opaca inválida').refine((value) => (value.match(/\d/g) ?? []).length < 7, 'La referencia no puede contener números telefónicos');
 // Códigos sin valores de Google/Brave: "hours_mismatch:0,6", "inaccessible:js_required", "coord_drift_150".
 const checkCode = z.string().regex(/^[a-z][a-z0-9_]*(?::(?:[0-6](?:,[0-6])*|[a-z][a-z_]*))?$/, 'Código de comprobación inválido').refine((value) => !/\d{4,}/.test(value), 'Un código no puede llevar valores');
 
 export const locationFactValueSchema = z.strictObject({
-  lat: z.number(),
-  lng: z.number(),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
   location_source: z.enum(STORABLE_LOCATION_SOURCES),
-});
+}).refine(v => v.lat !== 0 || v.lng !== 0, 'Ubicación 0,0 inválida');
 
 const sourceSchema = z.strictObject({
   id: sourceId,
@@ -90,6 +90,7 @@ const sourceSchema = z.strictObject({
   reuse: z.enum(['public_fact', 'candidate_only']).optional(),
   access: z.enum(['available', 'unavailable', 'invalid']).optional(),
 }).superRefine((source, ctx) => {
+  if (source.publishedAt && Date.parse(source.publishedAt)>Date.parse(source.consultedAt)) ctx.addIssue({code:'custom',path:['publishedAt'],message:'Publicación posterior a consulta'});
   if (source.scope === 'branch' && !source.branchSlug) ctx.addIssue({code:'custom',path:['branchSlug'],message:'Una fuente de sede requiere su identificador'});
   if (!source.url && !URL_OPTIONAL_KINDS.includes(source.kind)) ctx.addIssue({ code: 'custom', message: `La fuente ${source.kind} requiere url`, path: ['url'] });
   if (source.kind === 'direct_confirmation') {
@@ -103,7 +104,7 @@ const factSchema = z.strictObject({
   value: z.unknown(),
   status: z.enum(EVIDENCE_STATUSES),
   confidence: confidenceSchema,
-  sources: z.array(sourceId).min(1),
+  sources: z.array(sourceId).min(1).max(32),
   observedAt: isoInstant,
   reviewBy: isoDate,
   effectiveFrom: isoInstant.optional(),
@@ -112,14 +113,15 @@ const factSchema = z.strictObject({
   supersedes: sourceId.optional(),
 }).superRefine((fact, ctx) => {
   if (fact.effectiveFrom && fact.effectiveUntil && Date.parse(fact.effectiveFrom)>=Date.parse(fact.effectiveUntil)) ctx.addIssue({code:'custom',path:['effectiveUntil'],message:'Intervalo efectivo inválido'});
+  if (fact.field.startsWith('location.')) ctx.addIssue({code:'custom',path:['field'],message:'Ubicación atómica requerida'});
   if (fact.field === 'location' && !locationFactValueSchema.safeParse(fact.value).success)
     ctx.addIssue({ code: 'custom', message: 'location exige {lat, lng, location_source} con fuente almacenable', path: ['value'] });
 });
 
 const conflictSchema = z.strictObject({
   field: fieldPath,
-  values: z.array(z.unknown()).min(1),
-  sources: z.array(sourceId).min(1),
+  values: z.array(z.unknown()).min(1).max(32),
+  sources: z.array(sourceId).min(1).max(32),
   status: z.enum(['open', 'resolved']),
   resolution: z.string().trim().min(1).max(500).optional(),
 }).superRefine((conflict, ctx) => {
@@ -136,16 +138,16 @@ export const evidenceV2Schema = z.strictObject({
     matchMethod: z.string().trim().min(1).max(120).optional(),
     branchNote: shortText.optional(),
   }),
-  sources: z.array(sourceSchema),
-  facts: z.array(factSchema),
-  conflicts: z.array(conflictSchema),
+  sources: z.array(sourceSchema).max(128),
+  facts: z.array(factSchema).max(256),
+  conflicts: z.array(conflictSchema).max(128),
   checks: z.array(z.strictObject({
     provider: z.enum(['google_places', 'official_site', 'brave_search']),
     checkedAt: isoInstant,
     outcome: z.enum(['match', 'discrepancy', 'not_found', 'closed_temporarily', 'closed_permanently', 'inaccessible', 'skipped']),
-    codes: z.array(checkCode),
-  })),
-  pending: z.array(z.strictObject({ field: fieldPath, level: z.union([z.literal(2), z.literal(3)]), action: shortText })),
+    codes: z.array(checkCode).max(32),
+  })).max(128),
+  pending: z.array(z.strictObject({ field: fieldPath, level: z.union([z.literal(2), z.literal(3)]), action: shortText })).max(128),
   externalRefs: z.strictObject({ emergencyAccess: z.string().regex(/^research\/emergency-access-evidence\.json#[a-z0-9-]+$/).optional() }).optional(),
 }).superRefine((evidence, ctx) => {
   const kinds = new Map<string, SourceKind>();
@@ -159,6 +161,19 @@ export const evidenceV2Schema = z.strictObject({
       if (!kinds.has(id)) ctx.addIssue({ code: 'custom', message: `Fuente inexistente: ${id}`, path: [kind, index, 'sources', refIndex] });
     }));
   }
+  const decisions = new Map<string, {field:string; observedAt:string}>();
+  evidence.facts.forEach((fact,index) => {
+    if (Date.parse(fact.observedAt)>Date.parse(evidence.observedAt)) ctx.addIssue({code:'custom',path:['facts',index,'observedAt'],message:'Hecho posterior al documento'});
+    if (fact.decisionId) {
+      if (decisions.has(fact.decisionId)) ctx.addIssue({code:'custom',path:['facts',index,'decisionId'],message:'Decisión duplicada'});
+      decisions.set(fact.decisionId,fact);
+    }
+  });
+  evidence.facts.forEach((fact,index) => {
+    if (!fact.supersedes) return;
+    const prior=decisions.get(fact.supersedes);
+    if (!fact.decisionId || !prior || prior.field!==fact.field || Date.parse(prior.observedAt)>=Date.parse(fact.observedAt)) ctx.addIssue({code:'custom',path:['facts',index,'supersedes'],message:'Decisión anterior inexistente o incoherente'});
+  });
   // Un hecho confirmado necesita al menos una fuente almacenable distinta del legado (P2).
   evidence.facts.forEach((fact, index) => {
     if (fact.status === 'confirmed' && !fact.sources.some((id) => kinds.has(id) && kinds.get(id) !== 'legacy'))
@@ -176,9 +191,31 @@ export type EvidenceFact = EvidenceV2['facts'][number];
 
 /** Valida un sidecar contra el slug de su ficha. Devuelve mensajes legibles en vez de lanzar. */
 export function parseEvidence(raw: unknown, slug: string): { success: true; data: Evidence } | { success: false; errors: string[] } {
+  // A compatibility reader is not a permission to persist. Bound decoded data before Zod.
+  if (!boundedEvidence(raw)) return {success:false,errors:['(raíz): evidencia demasiado grande o no JSON']};
   const parsed = evidenceSchema.safeParse(raw);
   if (!parsed.success) return { success: false, errors: parsed.error.issues.map((issue) => `${issue.path.join('.') || '(raíz)'}: ${issue.message}`) };
   if (parsed.data.slug !== slug) return { success: false, errors: [`slug: se esperaba ${slug} y llegó ${parsed.data.slug}`] };
   return { success: true, data: parsed.data };
 }
 
+
+/** Bound nesting, cardinality and total size without serializing untrusted values.
+ * JSON data only; callers must never pass live objects with getters or proxies. */
+function boundedEvidence(raw:unknown):boolean {
+  let nodes=0, chars=0;
+  const visit=(v:unknown, depth:number):boolean=>{
+    if(++nodes>12000 || depth>16) return false;
+    if(typeof v==='string') { chars+=v.length;return v.length<=4096 && chars<=262144; }
+    if(v===null || typeof v==='boolean') return true;
+    if(typeof v==='number') return Number.isFinite(v);
+    if(typeof v!=='object') return false;
+    if(Array.isArray(v)) return v.length<=256 && v.every(x=>visit(x,depth+1));
+    if(Object.getPrototypeOf(v)!==Object.prototype && Object.getPrototypeOf(v)!==null) return false;
+    const entries=Object.entries(v);
+    return entries.length<=64 && entries.every(([k,x])=>{
+      chars+=k.length;return k.length<=120 && chars<=262144 && !['__proto__','constructor','prototype'].includes(k) && visit(x,depth+1);
+    });
+  };
+  return visit(raw,0);
+}
