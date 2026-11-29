@@ -1,3 +1,4 @@
+import { extractJsonLd } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
@@ -73,9 +74,14 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   if(r.status>=500)return empty(request.id,'temporary_failure',retryAt(r.retryAfter,now));
   if(r.status!==200)return empty(request.id,'inaccessible');
   if(!(r.body instanceof Uint8Array)||r.body.byteLength>limits.maxBytes)return empty(request.id,'oversized');
-  if(!['application/ld+json','application/json'].includes(r.contentType.split(';')[0].trim().toLowerCase()))return empty(request.id,'unsupported_content');
+  const mime=r.contentType.split(';')[0].trim().toLowerCase();
+  if(!['application/ld+json','application/json','text/html'].includes(mime))return empty(request.id,'unsupported_content');
   let found:Entity[];
-  try{found=entities(JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(r.body)));}
+  try{
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(r.body);
+    const documents=mime==='text/html'?extractJsonLd(text):[JSON.parse(text)];
+    found=entities(documents.flatMap(d=>Array.isArray(d)?d:[d]));
+  }
   catch{return empty(request.id,'invalid_document');}
   if(!found.length)return empty(request.id,'no_entity');
   const evaluated=found.map(e=>({e,identity:resolveBranchIdentity(target,catalog,e.observed)}));

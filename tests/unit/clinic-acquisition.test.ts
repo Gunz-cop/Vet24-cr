@@ -31,7 +31,7 @@ test('no allowlist match means no transport; candidate-only is not a fact',async
 });
 test('inaccessible, redirect, oversized and invalid inputs do not become negative facts',async()=>{
  for(const [patch,code] of [[{status:403},'inaccessible'],[{finalUrl:'https://other.example/'},'redirect'],
- [{body:Buffer.alloc(limits.maxBytes+1)},'oversized'],[{contentType:'text/html'},'unsupported_content'],
+ [{body:Buffer.alloc(limits.maxBytes+1)},'oversized'],[{contentType:'text/plain'},'unsupported_content'],
  [{body:Buffer.from('{')},'invalid_document']] as const){
  const r=await acquire(transport(entity,patch));assert.equal(r.code,code);assert.deepEqual(r.contacts,[]);}
 });
