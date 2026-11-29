@@ -54,3 +54,9 @@ El endpoint de lectura `GET /api/clinic-overrides/` filtra avisos por sede y ven
 - Entorno local sin DNS de GitHub ni dependencias npm del proyecto; validación del nuevo parser mediante CI, sin afirmar pruebas locales no ejecutadas.
 
 **Siguiente tarea única:** leer la CI y el informe de #53, corregir defectos técnicos que aparezcan y clasificar los errores de legado. Luego preparar el contrato de deuda estricto (#28/#29), con hashes, vencimiento y comparación contra merge-base. No incorporar todavía adquisición o cambios de disponibilidad pública. #46 continúa bloqueante.
+
+### Hito 4.1 — resultado parcial y robustez del inventario
+
+- CI del parser `1f1bf96`: npm ci, build, agent-markdown, tipos Worker, check, unitarias, auditoría real y simulación de despliegue aprobados. Playwright aún en ejecución al comprobar. Artefacto `clinic-audit` (ID 15316936609) disponible en [run 46277837779](https://github.com/Gunz-cop/Vet24-cr/actions/runs/46277837779); logs completos aún no descargables, recuentos semánticos pendientes de lectura.
+- Defecto identificado en revisión: el hash normalizado usaba TextDecoder fatal antes de que el parser pudiera diagnosticar UTF-8 inválido; un blob malformado abortaba todo el inventario. Corregido en #53, commit `75d70ccc66f8b642ff410981f64b0d117d52d967`: normalización CR/LF a nivel de bytes, conserva BOM y bytes inválidos, y fixture adicional. Pendiente CI de este nuevo head.
+- Siguiente tarea: consultar CI del head `75d70cc`, descargar o leer resumen de clinic-audit, clasificar las incidencias y continuar con el gate de deuda. No mezclar informe de legado con aprobación de fichas nuevas. No merge ni despliegue.
