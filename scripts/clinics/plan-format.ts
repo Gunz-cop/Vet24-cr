@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { planClinicFormat } from './clinic-format.ts';
-import { inspectClinicDocument, catalogIdentityIssues } from './clinic-frontmatter.ts';
+import { inspectClinicDocument, catalogIdentityIssues, type Inspection } from './clinic-frontmatter.ts';
 
 const ref = process.argv[2] ?? 'HEAD';
 if (process.argv.length > 3 || ref.startsWith('-')) throw new Error('Uso: node scripts/clinics/plan-format.ts [ref]');
@@ -12,7 +12,7 @@ const inventory = JSON.parse(execFileSync(process.execPath,
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const changes: { path: string; gitBlob: string; beforeSha256: string; afterSha256: string; fixes: string[] }[] = [];
 const blocked: { path: string; reason: string }[] = [];
-const before = [], after = [];
+const before: Inspection[] = [], after: Inspection[] = [];
 for (const record of inventory.records) {
   const bytes = execFileSync('git', ['cat-file', 'blob', record.gitBlob], { maxBuffer: 16 * 1024 * 1024 });
   const plan = planClinicFormat(record.path, bytes);
@@ -24,7 +24,7 @@ for (const record of inventory.records) {
   });
   after.push(inspectClinicDocument(record.path, plan.action === 'normalize' ? plan.bytes : bytes));
 }
-function summarize(records: typeof before) {
+function summarize(records: Inspection[]) {
   const issues = [...records.flatMap(r => r.issues), ...catalogIdentityIssues(records)];
   const byCode: Record<string, number> = {};
   for (const i of issues) byCode[i.code] = (byCode[i.code] ?? 0) + 1;
