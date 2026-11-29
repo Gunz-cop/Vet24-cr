@@ -171,3 +171,20 @@ test('a success JSON cannot override a failed, skipped or cancelled gate step',(
   }
  }finally{sb.done();}
 });
+
+test('hoisted children of omitted optional packages do not mask a missing installed dependency',()=>{
+ const core={version:'1.0.0',integrity:'sha512-core'};
+ const wasm={version:'1.0.0',integrity:'sha512-wasm',optional:true,dependencies:{core:'1.0.0'}};
+ const app={version:'1.0.0',integrity:'sha512-app',dependencies:{}};
+ const base={'':{dependencies:{app:'1.0.0'},optionalDependencies:{wasm:'1.0.0'}},
+   'node_modules/app':app,'node_modules/wasm':wasm,'node_modules/core':core};
+ const check=(packages:object,installed:object)=>{
+   const lock=JSON.stringify({packages});
+   return checkDependencies({validatorPackage:'{}',validatorLock:lock,checkoutPackage:'{}',checkoutLock:lock,hiddenLock:JSON.stringify({packages:installed})});
+ };
+ assert.deepEqual(check(base,{'node_modules/app':app}),[]);
+ assert.deepEqual(check(base,{'node_modules/app':app,'node_modules/wasm':wasm}),['dependency_missing:node_modules/core']);
+ assert.deepEqual(check({...base,'node_modules/app':{...app,dependencies:{core:'1.0.0'}}},{'node_modules/app':app}),['dependency_missing:node_modules/core']);
+ assert.deepEqual(check(base,{}),['dependency_missing:node_modules/app']);
+ assert.deepEqual(check({...base,'node_modules/app':{...app,dependencies:{missing:'1.0.0'}}},{'node_modules/app':app}),['dependency_edge_unresolved:node_modules/app:missing']);
+});

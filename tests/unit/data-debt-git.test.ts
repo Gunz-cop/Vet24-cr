@@ -255,9 +255,9 @@ test('runner en la PR: dependencias que no son las de la merge-base fallan cerra
 
 test('código de salida del validador de confianza: salida no cero, señal o incoherencia fallan', { skip: !hasHiddenLock && 'sin node_modules/.package-lock.json' }, () => {
   const cases: [string, string[]][] = [
-    ['console.log(JSON.stringify({errors:[]}));process.exit(3);', ['trusted_validator_exit:3']],
+    ['console.log(JSON.stringify({head:process.argv[3],errors:[]}));process.exit(3);', ['trusted_validator_exit:3']],
     ['process.kill(process.pid,"SIGKILL");', ['trusted_validator_crashed:null', 'trusted_validator_signal:SIGKILL']],
-    ['console.log(JSON.stringify({errors:["x"]}));', ['trusted_validator_inconsistent_exit', 'x']],
+    ['console.log(JSON.stringify({head:process.argv[3],errors:["x"]}));', ['trusted_validator_inconsistent_exit', 'x']],
   ];
   for (const [body, expected] of cases) {
     const r = repo();

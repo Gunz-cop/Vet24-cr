@@ -267,3 +267,7 @@ Protección de `main` propuesta (Settings → Branches o Rulesets):
 ### Revisión cruzada de integración (no activa)
 
 En la rama de integración se exige además `steps.gate.outcome == success` para publicar éxito, y el hijo debe declarar el SHA de head exacto (no se acepta que falte). Se añaden regresiones. Queda por resolver/validar operativamente el estado obsoleto si cambia main sin cambiar el head de PR, incluyendo caducidad temporal; la prueba de GitHub D9 debe cubrir actualización de base, requisito de estar al día o merge queue y revalidación. No considerar el estado de commit como autorización permanente. La CI normal añade exclusivamente simulación de URLs sin escritura; no activa el gate de confianza.
+
+### Compatibilidad de dependencias en CI Linux
+
+La primera CI conjunta (46314709044) falló 6 pruebas por @emnapi/core y @emnapi/runtime: npm omite dependencias hoisted de consumidores WASM opcionales en Linux, aunque las entradas no tengan flag optional. La comprobación de instalación se basa ahora también en aristas del lockfile: un consumidor instalado (incluida raíz) que requiere un paquete no puede omitirlo, y las aristas no resueltas fallan; no se eximen nombres de paquetes. Se añaden casos de hijo hoisted ausente/presente y consumidor obligatorio. Las pruebas de salida del hijo emiten el head correcto para aislar la causa de salida; la ausencia de head se prueba aparte. Pendiente CI de esta corrección; no es certificación de integridad de bytes del árbol instalado, el lock oculto es metadato de npm.

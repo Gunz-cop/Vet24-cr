@@ -38,7 +38,9 @@ export function resolvePinned(ref: string): string {
   return resolved;
 }
 
-type LockPackage = { version?: string; integrity?: string; optional?: boolean; devOptional?: boolean; peer?: boolean; link?: boolean };
+type LockPackage = { version?: string; integrity?: string; optional?: boolean; devOptional?: boolean; peer?: boolean; link?: boolean;
+  dependencies?: Record<string,string>; devDependencies?: Record<string,string>; optionalDependencies?: Record<string,string>;
+  peerDependencies?: Record<string,string>; peerDependenciesMeta?: Record<string,{optional?:boolean}> };
 type Lock = { packages?: Record<string, LockPackage> };
 /** H-6 (review of #57): node_modules must come from the lockfile of the revision whose
  * validator runs. Compares committed manifests with the runner checkout, then npm's
@@ -62,8 +64,46 @@ export function checkDependencies(input: {
     if (!l) drift.push('dependency_extraneous:' + k);
     else if (l.version !== v.version || (l.integrity ?? '') !== (v.integrity ?? '')) drift.push('dependency_drift:' + k);
   }
+  // npm may hoist a required child of an omitted optional platform package
+  // without marking the hoisted child optional in the committed lockfile.
+  // Derive edges from the lock rather than blanket-exempting package names.
+  // A required edge from the root or any actually installed package always
+  // demands its target, regardless of the target's optional/peer flags.
+  const resolveEdge=(from:string,name:string,peer:boolean):string|null=>{
+    let scope=from;
+    if(peer&&scope) scope=scope.slice(0,Math.max(0,scope.lastIndexOf('/node_modules/')));
+    while(true){
+      const key=(scope?scope+'/':'')+'node_modules/'+name;
+      if(Object.hasOwn(want,key))return key;
+      if(!scope)return null;
+      const i=scope.lastIndexOf('/node_modules/');
+      scope=i<0?'':scope.slice(0,i);
+    }
+  };
+  const incoming=new Set<string>(),required=new Set<string>();
+  for(const [from,pkg] of Object.entries(want)){
+    const installed=from===''||Object.hasOwn(have,from);
+    const edges=new Map<string,{optional:boolean;peer:boolean}>();
+    if(from==='')for(const name of Object.keys(pkg.devDependencies??{}))edges.set(name,{optional:false,peer:false});
+    for(const name of Object.keys(pkg.dependencies??{}))edges.set(name,{optional:false,peer:false});
+    for(const name of Object.keys(pkg.optionalDependencies??{}))edges.set(name,{optional:true,peer:false});
+    for(const name of Object.keys(pkg.peerDependencies??{}))if(!edges.has(name))edges.set(name,{optional:pkg.peerDependenciesMeta?.[name]?.optional===true,peer:true});
+    for(const [name,edge] of edges){
+      const target=resolveEdge(from,name,edge.peer);
+      if(target===null){
+        if(installed&&!edge.optional)drift.push('dependency_edge_unresolved:'+from+':'+name);
+        continue;
+      }
+      incoming.add(target);
+      if(installed&&!edge.optional)required.add(target);
+    }
+  }
   for (const [k, v] of Object.entries(want)) {
-    if (k && !have[k] && !v.optional && !v.devOptional && !v.peer && !v.link) drift.push('dependency_missing:' + k);
+    if(!k||Object.hasOwn(have,k))continue;
+    // Orphaned mandatory lock entries are suspicious too. An omitted
+    // transitive child with known inbound edges is allowed only when no
+    // installed consumer requires it. A missing parent itself still fails.
+    if(required.has(k)||(!incoming.has(k)&&!v.optional&&!v.devOptional&&!v.peer&&!v.link))drift.push('dependency_missing:'+k);
   }
   drift.sort();
   errors.push(...drift.slice(0, 10));
