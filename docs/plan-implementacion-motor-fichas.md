@@ -97,3 +97,51 @@ Usar Node 24 como en CI. Añadir las reglas de F1 `validate:clinics` y `check:no
 4. **Revisión continua.** Una ejecución periódica identifica hechos próximos a vencer y agrupa cambios pendientes por sede. Como hipótesis inicial, usar 90 días para urgencias, 180 para horario regular y 365 para teléfonos ordinarios. Reconfirmar el número de guardia junto con la modalidad nocturna. Una corrección recibida, mudanza, cierre o cambio de identidad adelanta la revisión. Cada semana, edición revisa primero conflictos nocturnos, después horarios y teléfonos y por último enlaces. El trabajo se considera terminado cuando también se ha ensayado la primera caducidad y su reflejo en la salida pública.
 
 **Primeras PR recomendadas.** Abrir la del inventario, los lectores compatibles y las pruebas de F1 para la línea de adquisición. En paralelo, preparar la PR documental #46 para la línea de disponibilidad. La primera demostración funcional será investigar una sede con web, otra sin ella y un conflicto de horario, mostrar qué propone el motor y explicar por qué un editor puede aceptar cada campo por separado.
+
+
+## Revisión de secuencia 2026-11-29 — reconciliación antes de automatización
+
+Decisión del mantenedor: autoriza adaptar el plan y la arquitectura según los resultados del piloto. Se conserva el alcance y las puertas de publicación originales; esta revisión adelanta la evaluación de adquisición y reconciliación **en simulación**, sin reemplazar la especificación normativa de urgencias ni su auditoría independiente.
+
+### Resultado que motiva la revisión
+
+El [piloto editorial de tres correcciones](https://github.com/Gunz-cop/Vet24-cr/blob/199b51e349336b547f1ea606dcfd8ba6405c46e1/docs/auditorias/motor-fichas/piloto-correcciones.md) demuestra la necesidad de separar descubrimiento, reconciliación, revisión y publicación. Una fuente antigua puede volver a aparecer; un teléfono comercial no prueba un servicio de urgencias; una fuente inaccesible no implica inexistencia. La auditoría estricta de 112 fichas encontró 86 parseables y 26 bloqueos de formato, además de 20 incidencias de URLs. [CI #53 aprobada](https://github.com/Gunz-cop/Vet24-cr/actions/runs/46284586778): 147 unitarias aprobadas, 108 E2E aprobadas y 11 omitidas según reporte. No se ha implementado un investigador autónomo ni una publicación automática.
+
+### Arquitectura de trabajo
+
+```mermaid
+flowchart LR
+  A[Adquisición permitida] --> I[Identidad y alcance de sede]
+  I --> E[Observaciones y evidencia por campo]
+  B[Lectura de ficha y decisiones anteriores] --> R[Reconciliación determinista]
+  E --> R
+  R --> D[Informe de simulación]
+  D --> H[Revisión editorial]
+  H --> P[Propuesta con huellas de base]
+  P --> W[Runner y PR]
+```
+
+El núcleo Node no tiene autoridad de publicación. Recibe observaciones tipadas, identidad, reloj y dependencias explícitas; conserva decisiones válidas, devuelve candidatos y se abstiene si no puede resolverlos. El adaptador de red no decide qué es un hecho confirmado. El planificador puro `field-review.ts` es un prototipo de esta frontera, no un contrato definitivo de evidencia. D1 conserva reportes y expediente privado, Git solo hechos publicables y referencias autorizadas. Urgencias sigue su registro canónico y su resolver específico: no se deriva de la confianza global ni de una propuesta de enlaces.
+
+### Hitos de piloto y definición de listo
+
+| Hito | Alcance | Puerta de aceptación |
+| --- | --- | --- |
+| P0 — diagnóstico editorial (realizado) | Medical Care, Drs. Chacón, Atlantic Vet | Comparación manual por afirmaciones, conflictos explícitos, fuentes y limitaciones registradas. No cuenta como ejecución ciega. |
+| P1 — piloto técnico reproducible (pendiente) | Seis casos de desarrollo: P0 + PETS+ San Antonio, PETS+ Gravilias y Gocha | Lectura estricta o incidencia explícita, contrato de evidencia compatible, identidad por sede, adaptador acotado de web/candidatos de redes, CLI de simulación y propuestas explicables. Fixtures reproducibles, red simulada para CI, sin escritura en catálogo ni PR automática. Dos ejecuciones equivalentes generan el mismo resultado. |
+| P2 — piloto editorial operativo de 42 sedes (pendiente) | Muestra del plan original, 21 con bandera histórica y 21 controles; al menos 14 congelados para evaluación independiente | Antes de iniciar la evaluación autónoma: referencia y muestra congeladas, mecanismo P1 probado, contratos de evidencia y revisión completos, flujo de propuesta/panel validado. La investigación editorial puede comenzar antes. No usar las seis sedes de ajuste como holdout. Mantener los umbrales de respuesta y seguridad del plan original. |
+| P3 — salida pública coordinada (pendiente) | Enlaces y correcciones individuales respaldados; disponibilidad y 112 fichas según las puertas de publicación | Para urgencias: #46 documental revisado independientemente y mergeado, #45 baseline, #39–#44 y pruebas de superficies, control de vigencia y reversión. No publicar por una puntuación agregada. |
+
+Objetivos del piloto técnico: recuperación de al menos 90% de hechos respaldados y evaluables como objetivo inicial, mostrar también cobertura sobre todas las afirmaciones (incluidos desconocidos) y denominadores; conservar 100% de decisiones válidas salvo reemplazo respaldado; cero asignaciones cruzadas de sede, falsas promesas presenciales confirmadas o restauraciones injustificadas de fuentes retiradas. No declarar cumplimiento con fixtures de ajuste únicamente ni generalizar desde seis casos. Cualquier incumplimiento crítico detiene el paso afectado. El objetivo de recuperación no autoriza adivinar para subir la puntuación.
+
+### Orden operativo a partir de este corte
+
+1. Saneamiento mecánico de BOM y delimitadores compactos con equivalencia comprobada de campos efectivos, identidad y cuerpo antes/después; informe de diferencias, nunca normalizar silenciosamente hechos. Resolver casos ambiguos por revisión y no perseguir un 100% a costa de alterar información. No confundir 112 fichas legibles con 112 fichas verificadas.
+2. Contratos de evidencia, deuda con huella y vencimiento y compatibilidad v1/v2; portar selectivamente F1. Incorporar precedencia, rechazo y vigencia al reconciliador. Conservar la frontera privada/publicable.
+3. Identidad, adaptadores iniciales y CLI de simulación: primero resolver PETS+ por sucursal; soportar un caso sin web, un dominio vencido, una red inaccesible y una corrección previa.
+4. Ejecutar P1, congelar resultados y revisar los casos; preparar conjunto independiente. Después integrar el panel, runner, idempotencia y auditoría de privacidad para P2.
+5. Mantener en paralelo la línea documental #46 y #45; no adelantar consumidores públicos bloqueados. El piloto no modifica los criterios de urgencias del plan original.
+
+### Estimación de estado al corte
+
+Estimación de ingeniería por trabajo restante, no porcentaje medido por LOC, commits, tiempo ni precisión del motor. P1: aproximadamente 30–40% (diagnóstico, inventario/parser y reconciliación inicial disponibles; faltan saneamiento, contrato, adquisición, CLI y ensayo integral). Preparación de P2: aproximadamente 20–25%, todavía sin muestra congelada ni ejecución autónoma; trabajo editorial manual puede empezar. Desarrollo completo del plan: aproximadamente 20–25%; la mayor parte de adquisición, escritura, disponibilidad y salida sigue pendiente. Reestimar al verificar cada hito. La CI verde no equivale a aprobación editorial, y la autorización de adaptar arquitectura no sustituye la revisión independiente del SDD #46.
