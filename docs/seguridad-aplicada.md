@@ -154,3 +154,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
+
+### Candidato de control de adquisición P1 (inactivo)
+
+Rama de investigación: transporte Node por grant exacto, DNS IPv4 filtrado y conexión fijada, límites y sin redirecciones. No conectado a producción ni a CLI de red; falta revisión independiente y prueba de socket controlada. No se contabiliza como control aplicado del Worker.
