@@ -1,3 +1,4 @@
+import { HostCooldowns } from './host-cooldowns.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
@@ -90,7 +91,7 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 }
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal):Promise<AcquisitionResult>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
   const controller = new AbortController();
@@ -117,8 +118,8 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   }
   if (signal?.aborted) return empty(request.id, 'cancelled');
   if(r.finalUrl!==request.url||(r.status>=300&&r.status<400))return empty(request.id,'redirect');
-  if(r.status===429)return empty(request.id,'rate_limited',retryAt(r.retryAfter,now));
-  if(r.status===408||r.status===425||(r.status>=500&&r.status<=599))return empty(request.id,'temporary_failure',retryAt(r.retryAfter,now));
+  if(r.status===429)return empty(request.id,'rate_limited',retryAt(r.retryAfter,completionClock()));
+  if(r.status===408||r.status===425||(r.status>=500&&r.status<=599))return empty(request.id,'temporary_failure',retryAt(r.retryAfter,completionClock()));
   if(r.status!==200)return empty(request.id,'inaccessible');
   if(!(r.body instanceof Uint8Array)||r.body.byteLength>limits.maxBytes)return empty(request.id,'oversized');
   const mime=r.contentType.split(';')[0].trim().toLowerCase();
@@ -170,9 +171,9 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
-  const results:AcquisitionResult[]=[],deferred=new Map<string,Pick<AcquisitionResult, 'code' | 'retryAt'>>();
+  const results:AcquisitionResult[]=[];
   for(const request of requests){
     if (!validRequest(request, allowedUrls, now)) {
       results.push(empty(safeId(request.id), 'invalid_request'));
@@ -182,15 +183,17 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, 'cancelled'));
       continue;
     }
-    const host = new URL(request.url).hostname.toLowerCase().replace(/\.$/, '');
-    const pause = deferred.get(host);
+    const startedAt=clock();
+    const pause = cooldowns.get(request.url,startedAt);
     if (pause) {
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,now,signal);
-    results.push(r);
-    if(host&&(r.code==='rate_limited'||r.code==='temporary_failure'))deferred.set(host,r);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock);
+    if(r.code==='rate_limited'||r.code==='temporary_failure') {
+      const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
+      results.push({...r,retryAt:pause.retryAt});
+    } else results.push(r);
   }
   return results;
 }
