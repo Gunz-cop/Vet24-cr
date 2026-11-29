@@ -29,7 +29,11 @@ Por eso la forma canónica cambia 23 enlaces de `web`: añade la barra final y l
 
 Otros consumidores del valor crudo que también cambiarían: `src/lib/agent-content.ts:183-185` (API de catálogo), `src/lib/agent-markdown.ts:125-127` (espejo Markdown) y `src/pages/api/clinics-links-manifest.json.js:8`. Pasarían a mostrar la URL completa, que es más útil para un agente.
 
-## Recomendación
+## Decisión (2026-11-29)
+
+El mantenedor acepta como estrategia preferente **eliminar las 63 incidencias antes del bootstrap**. La línea de fichas (otro agente) se encarga del saneamiento y de separar el valor almacenado de su presentación pública. Con eso se resuelve la cuestión editorial del texto mostrado sin cambiar el `href`. El bootstrap empezará con `entries: []`. Este documento y el simulador quedan como referencia para verificar esa PR: los mismos 63 casos, 0 bloqueados y el `href` y la clave del acortador idénticos.
+
+## Recomendación original
 
 **Sí conviene reducir a cero antes del bootstrap**, con la estrategia que conserva la página:
 

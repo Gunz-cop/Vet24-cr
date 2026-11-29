@@ -1,11 +1,17 @@
-# PROPUESTA — no activa. Vive fuera de .github/workflows a propósito (ADR-001, fase 3).
-# Para activarla: copiarla a .github/workflows/debt-gate.yml en una PR revisada por CODEOWNERS
-# y, después, marcar «debt-gate / trusted» como check requerido en la protección de main.
+# PROPUESTA — no activa. Vive fuera de .github/workflows a propósito (ADR-001, fases 3 y 6).
+# Para activarla: copiarla a .github/workflows/debt-gate.yml en una PR revisada por CODEOWNERS,
+# completar el protocolo de verificación del ADR-001 (§D9) en una PR de prueba y solo entonces
+# exigir el estado `debt-gate/trusted` en la protección de main.
 #
 # Modelo de amenaza: la PR no puede cambiar ni este workflow ni el validador que la juzga.
-# `pull_request_target` ejecuta el workflow de la rama base; el checkout es el de la base y la
-# PR solo se trae como objetos Git (datos). Ningún script de la PR se ejecuta aquí: ni npm
-# scripts, ni hooks, ni su lockfile. Sin secretos y con permisos de solo lectura.
+# `pull_request_target` ejecuta el workflow de la rama por defecto. El checkout es de código de
+# confianza (base y después merge-base) y la PR se trae solo como objetos Git: ningún script, hook
+# ni lockfile de la PR se ejecuta. Sin secretos. Permisos mínimos: leer contenido y escribir
+# estados de commit.
+#
+# Por qué un estado de commit: la documentación de GitHub no establece a qué SHA se asocian los
+# checks de un run de `pull_request_target` (su GITHUB_SHA es el último commit de la rama por
+# defecto). Un estado se crea para un SHA explícito: el head fijado desde el payload del evento.
 name: debt-gate
 
 on:
@@ -19,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: debt-gate-${{ github.event.pull_request.number || github.ref }}
@@ -27,27 +34,72 @@ concurrency:
 jobs:
   trusted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      # SHAs fijados del payload del evento: nunca nombres de rama que puedan moverse.
+      BASE_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || github.sha }}
+      HEAD_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - name: Checkout de la base (código de confianza)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ env.BASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Traer la PR solo como objetos y comprobar el SHA fijado
+        if: github.event_name == 'pull_request_target'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+          fetched="$(git rev-parse refs/remotes/pr/head)"
+          if [ "$fetched" != "$HEAD_SHA" ]; then
+            echo "La PR avanzó ($fetched) desde el evento ($HEAD_SHA); este run se descarta." >&2
+            exit 1
+          fi
+      - name: Checkout de la merge-base (validador y lockfile que juzgan)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t bases < <(git merge-base --all "$BASE_SHA" "$HEAD_SHA")
+          [ "${#bases[@]}" -eq 1 ] || { echo "Merge-base ambiguo" >&2; exit 1; }
+          git checkout --quiet --detach "${bases[0]}"
+          echo "MERGE_BASE=${bases[0]}" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Dependencias de la base, sin scripts de instalación
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Traer la PR solo como objetos
-        if: github.event_name == 'pull_request_target'
-        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+      - name: Dependencias del lockfile de la merge-base, sin scripts de instalación
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Gate con el validador de la merge-base
-        env:
-          HEAD_REF: ${{ github.event_name == 'pull_request_target' && 'refs/remotes/pr/head' || 'HEAD' }}
-          BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
-        run: node scripts/clinics/trusted-debt-gate.ts "$BASE_REF" "$HEAD_REF" | tee debt-gate.json
-      - name: Resumen
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/clinics/trusted-debt-gate.ts "$BASE_SHA" "$HEAD_SHA" | tee debt-gate.json
+      - name: Decidir estado y resumen
         if: always()
-        run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("debt-gate.json","utf8"));console.log(JSON.stringify({mode:r.mode,errors:r.errors,codeownerReviewRequired:r.codeownerReviewRequired,protectedPathsChanged:r.protectedPathsChanged},null,2))'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/clinics/debt-gate-status.ts debt-gate.json "$HEAD_SHA" "${MERGE_BASE:-}" > debt-gate-status.json
+          node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("debt-gate-status.json","utf8")).summary)' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar el estado en el SHA exacto del head de la PR
+        if: always() && github.event_name == 'pull_request_target'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # Cualquier resultado ausente, corrupto o distinto de "success" se publica como failure.
+          read_field() { node -e 'try{const s=JSON.parse(require("node:fs").readFileSync("debt-gate-status.json","utf8"));const v=s[process.argv[1]];console.log(typeof v==="string"&&v?v:"")}catch{console.log("")}' "$1"; }
+          state="$(read_field state)"; description="$(read_field description)"
+          [ "$state" = success ] || state=failure
+          [ -n "$description" ] || description="Sin resultado válido del gate"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state="$state" -f context="debt-gate/trusted" -f description="$description" -f target_url="$RUN_URL"
+          [ "$state" = success ]

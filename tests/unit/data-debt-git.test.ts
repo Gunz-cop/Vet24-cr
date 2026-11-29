@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, cpSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, cpSync, symlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,10 @@ function repo(opts: { validatorInBase?: boolean; codeowners?: boolean } = {}) {
     return { status: r.status, stderr: r.stderr, out: (() => { try { return JSON.parse(r.stdout); } catch { return r.stdout; } })() };
   };
   const gate = (base = 'main') => node('scripts/clinics/validate-debt.ts', base, 'HEAD');
-  const trusted = (base = 'main') => node('scripts/clinics/trusted-debt-gate.ts', base, 'HEAD');
+  const trusted = (base = 'main', head = 'HEAD', runner = cwd) => {
+    const r = spawnSync(process.execPath, [join(runner, 'scripts/clinics/trusted-debt-gate.ts'), base, head], { cwd: runner, encoding: 'utf8' });
+    return { status: r.status, stderr: r.stderr, out: (() => { try { return JSON.parse(r.stdout); } catch { return r.stdout; } })() };
+  };
   const installGate = () => {
     cpSync(join(root, 'scripts'), join(cwd, 'scripts'), { recursive: true });
     cpSync(join(root, 'src/lib'), join(cwd, 'src/lib'), { recursive: true });
@@ -39,6 +42,7 @@ function repo(opts: { validatorInBase?: boolean; codeowners?: boolean } = {}) {
   writeFileSync(join(cwd, '.gitignore'), 'node_modules\n');
   symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'dir');
   cpSync(join(root, 'package.json'), join(cwd, 'package.json'));
+  cpSync(join(root, 'package-lock.json'), join(cwd, 'package-lock.json'));
   if (opts.validatorInBase !== false) installGate();
   if (opts.codeowners !== false) write('.github/CODEOWNERS', CODEOWNERS);
   write('src/content/clinicas/sede.md', clinic());
@@ -209,5 +213,73 @@ test('H-09: el simulador distingue la forma canónica (cambia el href) de la que
     assert.deepEqual(pick(page), [['redes', 'instagram', 'https://instagram.com/vet_cr', true], ['sede', 'web', 'https://example.com', true]]);
     assert.deepEqual([page.blocked, canonical.blocked], [0, 0]);
     assert.equal(r.git('status', '--porcelain'), '', 'la simulación no escribe archivos');
+  } finally { r.done(); }
+});
+
+// ---------------------------------------------------------------- endurecimiento previo a la aprobación de #57
+const hasHiddenLock = existsSync(join(root, 'node_modules/.package-lock.json'));
+
+test('ejecutor desde la merge-base con SHA fijados: éxito ligado a head, validador y runner', { skip: !hasHiddenLock && 'sin node_modules/.package-lock.json' }, async () => {
+  const { decideStatus } = await import('../../scripts/clinics/debt-gate-status.ts');
+  const r = repo();
+  try {
+    r.write(LEDGER, r.draft()); r.commit('bootstrap');
+    r.git('switch', '-q', '-c', 'pr'); r.write('README.md', 'x'); const head = r.commit('pr');
+    const mb = r.git('rev-parse', 'main');
+    r.git('checkout', '-q', '--detach', mb); // como el workflow: el runner es la merge-base
+    const t = r.trusted(mb, head);
+    assert.deepEqual([t.status, t.out.errors, t.out.headSha, t.out.baseSha, t.out.validatorCommit, t.out.runnerCommit], [0, [], head, mb, mb, mb]);
+    assert.deepEqual(decideStatus(t.out, { headSha: head, mergeBase: mb }).state, 'success');
+    assert.deepEqual(decideStatus(t.out, { headSha: mb, mergeBase: mb }).state, 'failure');
+    // A full 40-hex that is not a commit is refused, never treated as a ref.
+    assert.match(r.trusted(mb, 'f'.repeat(40)).out.errors[0], /^gate_exception:/);
+    // An annotated tag object is 40-hex but peels to another commit: a pin must name the commit itself.
+    r.git('tag', '-a', 'pin', '-m', 'pin', head);
+    const tagObject = r.git('rev-parse', 'pin');
+    assert.notEqual(tagObject, head);
+    assert.deepEqual(r.trusted(mb, tagObject).out.errors, ['gate_exception:pinned_sha_mismatch:' + tagObject]);
+  } finally { r.done(); }
+});
+
+test('runner en la PR: dependencias que no son las de la merge-base fallan cerrado', { skip: !hasHiddenLock && 'sin node_modules/.package-lock.json' }, () => {
+  const r = repo();
+  try {
+    r.write(LEDGER, r.draft()); r.commit('bootstrap');
+    r.git('switch', '-q', '-c', 'pr');
+    r.write('package-lock.json', r.read('package-lock.json').replace(/\n$/, '\n\n')); r.commit('lock distinto');
+    const t = r.trusted();
+    assert.deepEqual([t.status, t.out.errors], [1, ['dependency_manifest_mismatch:package-lock.json']]);
+    assert.notEqual(t.out.runnerCommit, t.out.validatorCommit);
+  } finally { r.done(); }
+});
+
+test('código de salida del validador de confianza: salida no cero, señal o incoherencia fallan', { skip: !hasHiddenLock && 'sin node_modules/.package-lock.json' }, () => {
+  const cases: [string, string[]][] = [
+    ['console.log(JSON.stringify({errors:[]}));process.exit(3);', ['trusted_validator_exit:3']],
+    ['process.kill(process.pid,"SIGKILL");', ['trusted_validator_crashed:null', 'trusted_validator_signal:SIGKILL']],
+    ['console.log(JSON.stringify({errors:["x"]}));', ['trusted_validator_inconsistent_exit', 'x']],
+  ];
+  for (const [body, expected] of cases) {
+    const r = repo();
+    try {
+      // The merge-base carries a deliberately broken validator; the runner must not trust its silence.
+      r.write('scripts/clinics/validate-debt.ts', body); r.commit('validador roto en la base');
+      r.git('switch', '-q', '-c', 'pr'); r.write('README.md', 'x'); r.commit('pr');
+      const t = r.trusted();
+      assert.equal(t.status, 1, body);
+      assert.deepEqual(t.out.errors, expected, body);
+    } finally { r.done(); }
+  }
+});
+
+test('expiringSoon se propaga del validador al ejecutor de confianza', { skip: !hasHiddenLock && 'sin node_modules/.package-lock.json' }, () => {
+  const r = repo();
+  try {
+    const expires = second(Date.now() + 3 * 86_400_000);
+    r.write(LEDGER, r.draft('HEAD', undefined, expires)); r.commit('bootstrap');
+    r.git('switch', '-q', '-c', 'pr'); r.write('README.md', 'x'); r.commit('pr');
+    const g = r.gate(), t = r.trusted();
+    assert.deepEqual(g.out.expiringSoon, [K + '@' + expires]);
+    assert.deepEqual([t.status, t.out.errors, t.out.expiringSoon], [0, [], [K + '@' + expires]]);
   } finally { r.done(); }
 });

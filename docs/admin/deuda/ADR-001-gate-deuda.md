@@ -1,6 +1,7 @@
 # ADR-001 — Gate de deuda de fichas: bootstrap verificable y validador de confianza
 
 - **Estado:** propuesto. Implementado y probado; **no activo**. No añade workflows ni cambia la protección remota de ramas.
+- **Revisión 2 (2026-11-29):** endurecimiento previo a la aprobación de #57. Ver D8 a D12.
 - **Fecha:** 2026-11-29.
 - **Base:** `67861200861bab1d48e8f92e0870f846a5c7929e` (#53).
 - **Responde a:** los hallazgos H-01 a H-09 de la [auditoría independiente](../../auditorias/motor-fichas/revision-independiente/informe.md) (PR #56, que se conserva como registro).
@@ -51,9 +52,9 @@ La aceptación humana es la revisión obligatoria de CODEOWNERS, no un label ni 
 
 El workflow propuesto (`propuesta-workflow-debt-gate.yml`) usa `pull_request_target`:
 
-- Ejecuta el workflow de la rama base, con checkout de la base y `npm ci --ignore-scripts` desde el lockfile de la base.
-- Trae la PR con `git fetch` solo como objetos.
-- Sin secretos y con `contents: read`.
+- Ejecuta el workflow de la rama por defecto.
+- Hace checkout de la base, trae la PR con `git fetch` solo como objetos y luego hace checkout de la **merge-base**. Instala con `npm ci --ignore-scripts` desde el lockfile de esa misma revisión (D11).
+- Sin secretos y con permisos `contents: read` y `statuses: write`. Publica un estado de commit (D9).
 
 Así la PR no puede modificar ni el workflow ni el validador que la juzga. La prueba Git H-01 lo demuestra: con su propia copia editada, la PR pasa (`status 0`); con el ejecutor de confianza falla con `unwaived:sede:legacy_url:web`.
 
@@ -99,7 +100,80 @@ La CLI siempre emite un objeto JSON:
 
 - Un clon superficial da `gate_exception:shallow_repository: usar checkout con fetch-depth: 0`.
 - Los errores de Git se resumen en una línea.
-- `expiringSoon` avisa, sin bloquear, de las entradas que vencen en 7 días o menos (H-09). El workflow propuesto lo ejecuta cada lunes.
+- `expiringSoon` avisa, sin bloquear, de las entradas que vencen en 7 días o menos (H-09). Se propaga al resultado del ejecutor de confianza, a la descripción del estado de commit y al resumen del job (`$GITHUB_STEP_SUMMARY`). El workflow propuesto lo ejecuta además cada lunes.
+
+### D8. Ninguna tubería oculta un fallo (revisión 2, punto 1)
+
+Cada bloque `run:` declara `shell: bash` y empieza con `set -euo pipefail`. No se confía en la shell por defecto: si no se declara `shell`, GitHub usa `bash -e`, sin `pipefail`, y `node … | tee` devolvería el código de `tee`.
+
+La regresión ejecuta el propio bloque del YAML con un `node` simulado que falla. El resultado es `status 1`, y el control sin la línea de `pipefail` da `status 0`, lo que demuestra que la prueba detecta la regresión.
+
+### D9. Check requerido sobre el SHA de la PR: estado de commit explícito (revisión 2, punto 2)
+
+Lo que dice la documentación oficial de GitHub, consultada el 2026-11-29:
+
+| Fuente | Afirmación |
+| --- | --- |
+| *Events that trigger workflows* | Para `pull_request_target`, `GITHUB_SHA` es «Last commit on default branch» y `GITHUB_REF` es la rama por defecto. «This event runs in the context of the default branch of the base repository». |
+| *Troubleshooting required status checks* | «Required checks must pass on the latest commit SHA. Checks from earlier commits don't satisfy the requirement.» `pull_request_target` figura entre los eventos cuyos checks «are evaluated for a pull request». Recomienda informar como **commit status** con `statuses: write` en vez de crear check runs con `GITHUB_TOKEN`. |
+| *REST: commit statuses* | Un estado se crea «for a given SHA», que va en la ruta de la petición. |
+| *Securely using pull_request_target* | El checkout no ejecuta código por sí solo; el código de la PR debe tratarse «only ever … as data and never executed». La caché de la rama por defecto es de solo lectura para este evento. |
+
+**Conclusión:** la documentación **no establece** a qué SHA se asocian los checks de un run de `pull_request_target`. No se puede afirmar que su check satisfaga un check requerido sobre el head de la PR.
+
+**Solución:** el job publica el estado `debt-gate/trusted` con `POST /repos/{repo}/statuses/{HEAD_SHA}`. `HEAD_SHA` sale de `github.event.pull_request.head.sha`. El check requerido en la protección es **ese contexto**, con GitHub Actions como fuente esperada. La asociación es explícita y comprobable:
+
+- Un push nuevo cambia el head. El estado antiguo no cuenta para el nuevo SHA, y el evento `synchronize` lanza otro run.
+- `debt-gate-status.ts` solo produce `success` si `headSha` coincide con el del evento y si `validatorCommit` y `runnerCommit` son la merge-base. Cualquier resultado ausente, corrupto o inconsistente publica `failure`.
+
+**Protocolo de verificación** (fase 3, en una PR de prueba y antes de exigir el estado):
+
+1. `GET /repos/{repo}/commits/{head}/statuses` lista `debt-gate/trusted` con `target_url` al run.
+2. La caja de checks de la PR muestra el contexto en el head.
+3. Con un ledger alterado, el merge queda bloqueado.
+4. Tras un push nuevo, el estado aparece como pendiente hasta el siguiente run.
+5. Una PR desde un fork recibe el estado.
+6. Un estado `success` publicado a mano por alguien sin el run, o una PR que edita el workflow, no cambian el resultado del run de confianza. Esto se documenta como riesgo residual.
+
+**Política de GitHub:** la página *Securely using pull_request_target* indica que GitHub añade una política por defecto que bloquea este evento en repositorios públicos. Hay que comprobar en Settings → Actions si el repositorio está afectado; no se verificó.
+
+**Alternativa si `pull_request_target` no se permite:** un workflow `workflow_run`, privilegiado, posterior a `verify`. Tomaría el SHA de `github.event.workflow_run.head_sha`, que es metadato de GitHub y no un artefacto de la PR. Aplicaría los mismos pasos 1 a 6 y publicaría el mismo estado. No se incluye como workflow para no duplicar superficie sin necesidad.
+
+### D10. SHA fijados de extremo a extremo (revisión 2, punto 3)
+
+- `BASE_SHA` y `HEAD_SHA` salen del payload del evento (`pull_request.base.sha` y `pull_request.head.sha`; en `push`, `before` y `github.sha`). El job nunca usa nombres de rama.
+- Tras `git fetch`, si `refs/pull/N/head` ya no es `HEAD_SHA` (la PR avanzó), el run se descarta sin publicar éxito, y el run del evento nuevo publica en el SHA nuevo.
+- La merge-base debe ser única.
+- `trusted-debt-gate.ts` trata un argumento de 40 hexadecimales como un **pin**: debe resolver a sí mismo como commit. Un objeto de tag anotado, que se despega a otro commit, se rechaza con `pinned_sha_mismatch`.
+- El resultado incluye `baseSha`, `headSha`, `validatorCommit` y `runnerCommit`, y el paso de estado los compara con lo esperado.
+
+### D11. Dependencias del lockfile de la revisión que ejecuta el validador (revisión 2, punto 6)
+
+Antes, el workflow instalaba desde la base mientras el validador era el de la merge-base, y sus lockfiles podían diferir. Ahora:
+
+- **El checkout es la merge-base.** Script, validador, `package.json`, `package-lock.json` y `npm ci` pertenecen a la misma revisión.
+- **`checkDependencies` falla cerrado si:**
+  - el `package.json` o el `package-lock.json` del checkout difieren, byte a byte, de los de la merge-base;
+  - falta `node_modules/.package-lock.json`, el lockfile oculto que escribe `npm ci`;
+  - un paquete instalado no está en el lockfile, o difiere en versión o `integrity`;
+  - falta un paquete no opcional.
+- Los paquetes opcionales de otras plataformas no se exigen: en este entorno son 185 de 537.
+
+### D12. El código de salida del hijo también es evidencia (revisión 2, punto 4)
+
+`interpretChild` falla en cada uno de estos casos:
+
+| Caso | Error |
+| --- | --- |
+| Error de spawn | `trusted_validator_spawn` |
+| Señal | `trusted_validator_signal` |
+| Salida que no es JSON | `trusted_validator_crashed` |
+| Salida no cero con lista de errores vacía | `trusted_validator_exit:<n>` |
+| Salida cero con errores | `trusted_validator_inconsistent_exit` |
+| Sin lista de errores | `trusted_validator_no_result` |
+| `head` distinto del pedido | `trusted_validator_head_mismatch` |
+
+Las pruebas Git colocan en la merge-base un validador deliberadamente roto (salida 3, `SIGKILL`, salida 0 con errores) y comprueban que el ejecutor de confianza falla.
 
 ## Pruebas (H-04)
 
@@ -115,7 +189,7 @@ Todas las aserciones comparan la lista exacta de errores.
   - territorio;
   - CODEOWNERS;
   - coherencia entre la propuesta de CODEOWNERS y las rutas protegidas.
-- `tests/unit/data-debt-git.test.ts` (9 pruebas con Git real y el gate copiado dentro del repositorio):
+- `tests/unit/data-debt-git.test.ts` (13 pruebas con Git real y el gate copiado dentro del repositorio):
   - ciclo completo: sin ledger → bootstrap → PR ajena → CRLF → prórroga → clave duplicada → borrado → resolución;
   - bootstrap único;
   - bootstrap sin CODEOWNERS o parcial;
@@ -124,8 +198,36 @@ Todas las aserciones comparan la lista exacta de errores.
   - clon superficial;
   - sede insular;
   - ids reales del catálogo;
-  - simulador de URLs.
-- **Mutaciones:** se desactivaron una a una 11 comprobaciones del núcleo: canónico, bootstrap único, alcance, `createdAt`, inmutabilidad, blob, `<=` de vencimiento, calendario, latitud territorial, ancestro y filtro telefónico. Cada mutación hace fallar al menos una prueba.
+  - simulador de URLs;
+  - ejecutor desde la merge-base con SHA fijados y tag anotado rechazado;
+  - lockfile distinto del de la merge-base;
+  - validador roto en la base (salida, señal, incoherencia);
+  - propagación de `expiringSoon`.
+- `tests/unit/debt-gate-workflow.test.ts` (10 pruebas sobre el YAML propuesto; los bloques `run:` se ejecutan con `node`, `git` y `gh` simulados):
+  - permisos mínimos y ningún checkout de la PR;
+  - `bash` con `set -euo pipefail` en todos los bloques;
+  - `pipefail` con su control;
+  - la PR que avanzó se descarta;
+  - merge-base ambigua;
+  - publicación solo de un `success` válido;
+  - `decideStatus`;
+  - `interpretChild`;
+  - `checkDependencies`;
+  - el árbol instalado de este repositorio coincide con su lockfile.
+- **Mutaciones:** se desactivaron una a una 11 comprobaciones del núcleo: canónico, bootstrap único, alcance, `createdAt`, inmutabilidad, blob, `<=` de vencimiento, calendario, latitud territorial, ancestro y filtro telefónico. Cada mutación hace fallar al menos una prueba. En la revisión 2 se desactivaron otras 10:
+
+- `pipefail` del gate;
+- comprobación del SHA tras el fetch;
+- fallback a `failure`;
+- estado publicado en `GITHUB_SHA`;
+- código de salida;
+- señal;
+- comparación del lockfile;
+- propagación de `expiringSoon`;
+- `runner` igual a la merge-base;
+- pin de 40 hexadecimales.
+
+Todas quedan detectadas. La del pin solo se detectó al añadir el caso del tag anotado.
 
 ## Activación por fases (no se ejecuta en esta PR)
 
@@ -139,16 +241,16 @@ El orden lo impone el propio código:
 | 0 | Esta PR: código, pruebas y propuestas. Nada activo. | Revisión |
 | 1 | Copiar `propuesta-CODEOWNERS` a `.github/CODEOWNERS` y configurar la protección de main (tabla siguiente). | Mantenedor |
 | 2 | Integrar este código en main. El validador queda en la base. | Mantenedor |
-| 3 | Copiar `propuesta-workflow-debt-gate.yml` a `.github/workflows/`. Al principio es **informativo**, no requerido. | Mantenedor |
-| 4 | Reducir las 63 incidencias de URL antes del bootstrap. Ver la [evaluación](evaluacion-63-urls.md). | Línea de fichas, con aprobación editorial |
+| 3 | Copiar `propuesta-workflow-debt-gate.yml` a `.github/workflows/`. Al principio es **informativo**, no requerido. Ejecutar el protocolo de verificación de D9 en una PR de prueba. | Mantenedor |
+| 4 | **Estrategia aceptada:** eliminar las 63 incidencias de URL antes del bootstrap, separando el valor almacenado de su presentación pública. Ver la [evaluación](evaluacion-63-urls.md). | Línea de fichas (otro agente), con aprobación editorial |
 | 5 | PR de bootstrap con `debt-bootstrap-draft.ts --ref <merge-base>`. **La debe abrir otra cuenta**: GitHub no permite aprobar la PR propia, y el único CODEOWNER es el mantenedor. | Autor distinto + aprobación del mantenedor |
-| 6 | Marcar `debt-gate / trusted` como check requerido. | Mantenedor |
+| 6 | Exigir el estado `debt-gate/trusted` (fuente esperada: GitHub Actions) como check requerido. | Mantenedor |
 
 Protección de `main` propuesta (Settings → Branches o Rulesets):
 
 - exigir PR, 1 aprobación y **Require review from Code Owners**;
 - descartar aprobaciones antiguas al hacer push y exigir aprobación del último push;
-- checks requeridos: `verify` y, en la fase 6, `trusted`;
+- checks requeridos: `verify` y, en la fase 6, el estado `debt-gate/trusted`;
 - exigir la rama actualizada antes de mergear;
 - bloquear force push y borrado;
 - **no permitir bypass**, tampoco a administradores. Si no, un override reintroduce el «flag general» que §12.7 prohíbe.
@@ -158,4 +260,6 @@ Protección de `main` propuesta (Settings → Branches o Rulesets):
 - Un administrador puede desactivar la protección: es un control organizativo, no técnico.
 - `pull_request_target` solo lee datos de la PR (YAML y JSON) con un parser estricto y límites de tamaño. Nunca debe añadirse a este job un paso que ejecute código de la PR.
 - El validador de la base clasifica también la base. Un cambio de reglas entra solo después de revisarse, y a partir de ese momento rige para todos.
-- Plazo de 30 días: si el bootstrap empieza con entradas, todas vencen a la vez y bloquean toda PR. La recomendación es empezar con `entries: []` (fase 4).
+- Plazo de 30 días: si el bootstrap empieza con entradas, todas vencen a la vez y bloquean toda PR. La estrategia aceptada es empezar con `entries: []` (fase 4).
+- Cualquiera con permiso de escritura puede publicar un estado `debt-gate/trusted` a mano. La fuente esperada (GitHub Actions) en la regla de protección limita quién lo satisface; hay que comprobarlo en el protocolo de D9.
+- Una PR puede modificar el workflow, pero `pull_request_target` siempre ejecuta la versión de la rama por defecto. El cambio solo rige después de pasar la revisión de CODEOWNERS.
