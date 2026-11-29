@@ -78,6 +78,7 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 | Endpoint | Control |
 | --- | --- |
 | `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
+| `/api/clinic-overrides/` | En la rama del motor, lectura de avisos públicos por sedes del catálogo, campos permitidos y `Cache-Control: no-store`. Pendiente de despliegue y verificación en producción. |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
 | `/api/catalog.json`, `/api/openapi.json`, `/llms.txt` | Datos públicos de solo lectura, CORS abierto |
