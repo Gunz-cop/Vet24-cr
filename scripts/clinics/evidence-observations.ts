@@ -1,5 +1,5 @@
 import { type Evidence, type EvidenceFact } from '../../src/lib/clinic-evidence.ts';
-import type { Observation, FieldValue } from './field-review.ts';
+import { planFieldReview, type Observation, type FieldValue, type FieldReview, type FieldReviewInput } from './field-review.ts';
 
 /** This intentionally does not derive verification flags or urgency status.
  * Old v2 sources without scope/reuse/access are not promoted. A sidecar is
@@ -10,10 +10,13 @@ export function candidateObservations(evidence: Evidence | null, field: string, 
   if (!['web','facebook','instagram','telefono1','telefono2','whatsapp','nombre','direccion','zona','provincia'].includes(field)) return [];
   const byId = new Map(evidence.sources.map(s => [s.id,s]));
   const current = now.getTime();
+  if (Date.parse(evidence.observedAt) > current) return [];
   const today = new Date(current-6*3600_000).toISOString().slice(0,10);
+  // Unknown validity cannot extend a review deadline supplied by an old record.
+  const maxDays = ['telefono1','telefono2','whatsapp'].includes(field) ? 365 : 180;
   const valid = (f: EvidenceFact) => f.field===field &&
     (f.status==='reported' || f.status==='confirmed' || f.status==='under_review' || f.status==='new') &&
-    Date.parse(f.observedAt)<=current && f.reviewBy>=today &&
+    Date.parse(f.observedAt)<=current && current-Date.parse(f.observedAt)<maxDays*86_400_000 && f.reviewBy>=today &&
     (!f.effectiveFrom || Date.parse(f.effectiveFrom)<=current) &&
     (!f.effectiveUntil || Date.parse(f.effectiveUntil)>current);
   const observations: Observation[]=[];
@@ -30,4 +33,18 @@ export function candidateObservations(evidence: Evidence | null, field: string, 
   }
   // Syndicated copies of the same value/provenance are one observation.
   return observations.filter((o,i)=>observations.findIndex(x=>x.sourceId===o.sourceId && x.value===o.value)===i);
+}
+
+/** The consumer must use this decision entry point, not count candidate votes.
+ * An explicit unresolved conflict is a review even if all candidate sources
+ * are unavailable. No write, confirmation or escalation follows from this. */
+export function reviewEvidenceField(evidence: Evidence | null, field: string, now: Date,
+  input: Omit<FieldReviewInput,'observations'>): FieldReview {
+  const observations = candidateObservations(evidence,field,now);
+  if (evidence?.schemaVersion===2 &&
+      (evidence.conflicts.some(c=>c.field===field && c.status==='open') ||
+       evidence.facts.some(f=>f.field===field && f.status==='conflicted'))) {
+    return {action:'review',current:input.current,candidates:[...new Set(observations.map(o=>o.value))],reason:'conflict'};
+  }
+  return planFieldReview({...input,observations});
 }

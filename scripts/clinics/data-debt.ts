@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
-const utc = z.iso.datetime({ precision: undefined });
+const utc = z.iso.datetime();
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 // Only this narrow family can be proposed for debt at this stage. Structural,
 // identity, unsafe URL, coordinate and evidence errors are never exempted.
@@ -11,7 +11,7 @@ const rule = z.enum(waivableRules);
 const reviewRef = z.string().regex(/^https:\/\/github\.com\/Gunz-cop\/Vet24-cr\/(?:pull|issues)\/[1-9][0-9]*$/);
 export const debtEntrySchema = z.strictObject({
   slug, ruleId: rule, recordSha256: sha256,
-  reason: z.string().trim().min(1).max(500),
+  reason: z.string().min(1).max(500).refine(s => s === s.trim()),
   owner: z.string().regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/),
   createdAt: utc, expiresAt: utc, reviewRef,
 }).superRefine((e, ctx) => {

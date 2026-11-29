@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEvidence } from '../../src/lib/clinic-evidence.ts';
-import { candidateObservations } from '../../scripts/clinics/evidence-observations.ts';
+import { candidateObservations, reviewEvidenceField } from '../../scripts/clinics/evidence-observations.ts';
 import { planFieldReview } from '../../scripts/clinics/field-review.ts';
 
 const now=new Date('2026-11-29T12:00:00Z');
@@ -42,4 +42,14 @@ test('una copia no aumenta evidencia y la decisión previa se conserva',()=>{
   assert.equal(obs[0].state,'reported');
   assert.equal(planFieldReview({current:'2222-9999',protectedDecision:true,observations:obs}).action,'review');
   assert.deepEqual(observations({...v2,facts:[{...fact,field:'overnight_doctor_present',value:true}]},'overnight_doctor_present'),[]);
+});
+
+test('un conflicto explícito exige revisión aunque haya un candidato único',()=>{
+  const parsed=parseEvidence({...v2,conflicts:[{field:'telefono1',values:['2222-1234','2222-9999'],sources:['s1'],status:'open'}]},'sede');
+  assert.ok(parsed.success);
+  assert.equal(reviewEvidenceField(parsed.data,'telefono1',now,{current:'2222-9999'}).action,'review');
+});
+test('fecha futura del documento o hecho demasiado antiguo no genera candidatos',()=>{
+  assert.deepEqual(observations({...v2,observedAt:'2026-12-01T00:00:00Z'}),[]);
+  assert.deepEqual(observations({...v2,facts:[{...fact,observedAt:'2025-11-01T00:00:00Z',reviewBy:'2027-01-01'}]}),[]);
 });

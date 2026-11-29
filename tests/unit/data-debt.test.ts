@@ -12,7 +12,7 @@ const validate=(head:unknown=baseline,records:DebtRecord[]=[record],date=now,bas
 test('exacta y vigente solo para blob intacto',()=>assert.deepEqual(validate(),{errors:[],waived:['sede:legacy_url:web']}));
 test('bloquea bootstrap normal, hash cambiado, ampliación, prórroga y metadatos',()=>{
   assert.ok(validate(baseline,[record],now,null).errors.length);
-  for(const change of [{recordSha256:'d'.repeat(64)},{expiresAt:'2026-12-28T00:00:00Z'},{reason:'otro'},{createdAt:'2026-11-28T00:00:00Z'}]){
+  for(const change of [{recordSha256:'d'.repeat(64)},{expiresAt:'2026-12-28T00:00:00Z'},{reason:'otro'},{reason:' Formato histórico pendiente'},{createdAt:'2026-11-28T00:00:00Z'}]){
     assert.ok(validate({...baseline,entries:[{...baseline.entries[0],...change}]}).errors.length);
   }
   assert.ok(validate({...baseline,entries:[...baseline.entries,{...baseline.entries[0],slug:'z'}]}).errors.length);
