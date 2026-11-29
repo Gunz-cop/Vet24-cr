@@ -1,6 +1,7 @@
 import { type Evidence, type EvidenceFact } from '../../src/lib/clinic-evidence.ts';
 import { planFieldReview, type Observation, type FieldValue, type FieldReview, type FieldReviewInput } from './field-review.ts';
 import { canonicalFieldValue, identityFields, isReviewableField, maxObservationDays } from './field-values.ts';
+import { resolveBranchIdentity, type IdentityContext } from './branch-identity.ts';
 
 /** Candidate extraction only; self-asserted branch scope is not independent identity proof.
  * Consumer must use reviewEvidenceField for all decisions. */
@@ -37,7 +38,7 @@ export function candidateObservations(evidence: Evidence | null, field: string, 
 /** No automatic identity changes or urgency decisions. Preserve original values in
  * the decision output, using canonical values only for equivalence and retirement. */
 export function reviewEvidenceField(evidence: Evidence | null, field: string, now: Date,
-  input: Omit<FieldReviewInput,'observations'>): FieldReview {
+  input: Omit<FieldReviewInput,'observations'>, identity?: IdentityContext): FieldReview {
   if(!isReviewableField(field)) return {action:'keep',current:input.current,candidates:[],reason:'no_usable_evidence'};
   const observations = candidateObservations(evidence,field,now);
   const review = (reason: FieldReview['reason']): FieldReview => ({
@@ -60,5 +61,11 @@ export function reviewEvidenceField(evidence: Evidence | null, field: string, no
   const canon=(value: FieldValue): FieldValue=>canonicalFieldValue(field,value)??value;
   const decision=planFieldReview({...input,current:canon(input.current),
     retiredValues:retired.map(canon),protectedDecision:input.protectedDecision||identityFields.includes(field),observations});
+  // Evidence cannot authorize itself. Check every contributing provenance ID
+  // against independent caller-supplied observations before proposing a change.
+  if(decision.action==='propose' && (!identity || !evidence || observations.some(o=>{
+    const observed=identity.bySource.get(o.sourceId);
+    return !observed || resolveBranchIdentity(evidence.slug,identity.catalog,observed).status!=='matched';
+  }))) return {action:'review',current:input.current,candidates:[],reason:'identity_unresolved'};
   return {...decision,current:input.current};
 }
