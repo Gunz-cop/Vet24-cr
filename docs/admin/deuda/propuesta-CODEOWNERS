@@ -1,0 +1,15 @@
+# PROPUESTA — no activa. Copiar a .github/CODEOWNERS en una PR propia (fase 1 del ADR-001).
+# GitHub aplica la ÚLTIMA regla que coincide. El gate exige una regla EXPLÍCITA para cada
+# ledger: el `owner` de una entrada de deuda o de revisión territorial debe figurar aquí.
+# Solo cuentan usuarios (@login); los equipos no se pueden comprobar sin red.
+# Rutas protegidas: deben coincidir con PROTECTED_PATHS de scripts/clinics/trusted-debt-gate.ts.
+
+/.github/CODEOWNERS @Gunz-cop
+/.github/workflows/ @Gunz-cop
+/package.json @Gunz-cop
+/package-lock.json @Gunz-cop
+/scripts/clinics/ @Gunz-cop
+/src/lib/clinic-links.ts @Gunz-cop
+/src/lib/clinic-schema.ts @Gunz-cop
+/docs/admin/data-debt.json @Gunz-cop
+/docs/admin/territory-reviews.json @Gunz-cop

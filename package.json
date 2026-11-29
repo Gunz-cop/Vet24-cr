@@ -21,6 +21,7 @@
     "audit:clinics": "node scripts/clinics/audit-catalog.ts",
     "audit:debt": "node scripts/clinics/debt-candidates.ts",
     "validate:clinics": "node scripts/clinics/validate-debt.ts",
+    "validate:clinics:trusted": "node scripts/clinics/trusted-debt-gate.ts",
     "shorten": "node scripts/shorten-links.js",
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",

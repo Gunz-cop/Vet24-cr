@@ -1,0 +1,53 @@
+# PROPUESTA — no activa. Vive fuera de .github/workflows a propósito (ADR-001, fase 3).
+# Para activarla: copiarla a .github/workflows/debt-gate.yml en una PR revisada por CODEOWNERS
+# y, después, marcar «debt-gate / trusted» como check requerido en la protección de main.
+#
+# Modelo de amenaza: la PR no puede cambiar ni este workflow ni el validador que la juzga.
+# `pull_request_target` ejecuta el workflow de la rama base; el checkout es el de la base y la
+# PR solo se trae como objetos Git (datos). Ningún script de la PR se ejecuta aquí: ni npm
+# scripts, ni hooks, ni su lockfile. Sin secretos y con permisos de solo lectura.
+name: debt-gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 13 * * 1' # lunes: detecta deuda que vence en ≤7 días (expiringSoon)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: debt-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trusted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout de la base (código de confianza)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependencias de la base, sin scripts de instalación
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Traer la PR solo como objetos
+        if: github.event_name == 'pull_request_target'
+        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+      - name: Gate con el validador de la merge-base
+        env:
+          HEAD_REF: ${{ github.event_name == 'pull_request_target' && 'refs/remotes/pr/head' || 'HEAD' }}
+          BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+        run: node scripts/clinics/trusted-debt-gate.ts "$BASE_REF" "$HEAD_REF" | tee debt-gate.json
+      - name: Resumen
+        if: always()
+        run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("debt-gate.json","utf8"));console.log(JSON.stringify({mode:r.mode,errors:r.errors,codeownerReviewRequired:r.codeownerReviewRequired,protectedPathsChanged:r.protectedPathsChanged},null,2))'
