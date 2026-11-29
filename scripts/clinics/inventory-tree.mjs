@@ -16,8 +16,9 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const readBlob = blob => execFileSync('git', ['cat-file', 'blob', blob], { maxBuffer: 16 * 1024 * 1024 });
 function clinicHashes(blob) {
   const bytes = readBlob(blob);
-  // Preserve BOM and all other text; normalize only line endings for the debt contract.
-  const normalized = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes).replace(/\r\n?/g, '\n');
+  // Normalize CR/LF at the byte level. Preserve BOM and even invalid UTF-8;
+  // the strict reader diagnoses encoding errors without preventing the inventory.
+  const normalized = Buffer.from(bytes.toString('latin1').replace(/\r\n?/g, '\n'), 'latin1');
   return { rawSha256: digest(bytes), recordSha256: digest(normalized) };
 }
 const records = [];
