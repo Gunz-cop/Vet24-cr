@@ -157,4 +157,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
 ### Candidato de control de adquisición P1 (inactivo)
 
-Rama de investigación: transporte Node por grant exacto, DNS IPv4 filtrado y conexión fijada, límites y sin redirecciones. No conectado a producción ni a CLI de red; falta revisión independiente y prueba de socket controlada. No se contabiliza como control aplicado del Worker.
+Revisión del 2026-11-29. El candidato Node exige grant por URL exacta, sede y procedencia, con vigencia y permiso de reutilización. DNS IPv4 cancelable, conexión por IP fijada, validación TLS del host, límites de respuesta y prohibición de redirecciones comprobados por pruebas sintéticas y HTTPS local. El control sigue inactivo y fuera del Worker. En «Sin verificar» para el piloto real quedan la política de salida, los grants editoriales y la revisión de privacidad antes de persistir resultados. [Auditoría de adquisición](auditorias/motor-fichas/transporte-revisado-p1.md)

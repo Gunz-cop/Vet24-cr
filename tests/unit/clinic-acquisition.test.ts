@@ -42,3 +42,71 @@ test('429 defers same host, continues another host, never retries immediately',a
  assert.equal(calls,2);assert.deepEqual(r.map(x=>x.code),['rate_limited','rate_limited','inaccessible']);assert.equal(r[1].retryAt,'2026-11-29T12:02:00.000Z');
  await assert.rejects(acquireBatch([req,req],a.slug,catalog,allowed,t,now),/request_budget_or_duplicate/);
 });
+
+test('strict Retry-After and batch deferral preserve temporary-failure semantics', async () => {
+  for (const [hint, expected] of [
+    [' Sun, 29 Nov 2026 12:02:00 GMT ', '2026-11-29T12:02:00.000Z'],
+    ['Sun, 29 Nov 2026 11:59:59 GMT', now.toISOString()],
+    ['0000000000000120', '2026-11-29T12:02:00.000Z'],
+    ['2026-11-29T12:02:00Z', null],
+    ['120, 240', null],
+    ['99999999999999999999999999999999', null],
+  ] as const) {
+    const response = await acquire(transport(null, { status: 503, retryAfter: hint }));
+    assert.equal(response.code, 'temporary_failure');
+    assert.equal(response.retryAt, expected);
+  }
+  const results = await acquireBatch([req, { ...req, id: 's2' }, { ...req, id: 's3', reuse: 'invalid' as never }],
+    a.slug, catalog, allowed, transport(null, { status: 408 }), now);
+  assert.deepEqual(results.map(result => result.code), ['temporary_failure', 'temporary_failure', 'invalid_request']);
+});
+
+test('acquisition keeps arbitrary strings out of diagnostics and exported identity', async () => {
+  const marker = 'PRIVATE_SYNTHETIC_MARKER';
+  const invalid = await acquireSource({ ...req, id: marker + '!' }, a.slug, catalog, allowed, transport(entity), now);
+  assert.equal(invalid.id, '');
+  const failure = await acquire(async () => { throw Error(marker); });
+  assert.equal(failure.code, 'temporary_failure');
+  const result = await acquire(transport({ ...entity, name: marker, url: req.url, sameAs: [
+    'https://instagram.com/sede.a?x=' + marker,
+  ] }));
+  assert.equal(result.code, 'available');
+  assert.ok(!JSON.stringify([invalid, failure, result]).includes(marker));
+});
+
+test('unreviewed cross-page identity claims cannot supply the branch anchor', async () => {
+  const source = { ...req, url: 'https://clinic.example/info' };
+  const result = await acquireSource(source, a.slug, catalog, new Set([source.url]),
+    transport({ '@type': 'VeterinaryCare', name: a.name, url: req.url }), now);
+  assert.equal(result.code, 'identity_unresolved');
+});
+
+test('HTML fallback requires exact branch page and a single self-contained contact block', async () => {
+  const block = '<address><p>Calle A</p><a href="tel:+50622223333">Teléfono</a>' +
+    '<a href="https://instagram.com/clinic.a">Instagram</a></address>';
+  const fromHtml = (html: string) => transport(null, { body: Buffer.from(html), contentType: 'text/html' });
+  const result = await acquire(fromHtml(block));
+  assert.equal(result.code, 'available');
+  assert.deepEqual(result.contacts, [{ field: 'telefono1', value: '2222-3333' }]);
+  assert.deepEqual(result.socials, [{ field: 'instagram', value: 'https://instagram.com/clinic.a' }]);
+  for (const html of [block + '<address><p>Calle B</p></address>', '<div hidden>' + block + '</div>',
+    block.replace('Calle A', 'Calle B'), block + '<script type="application/ld+json">{</script>']) {
+    const rejected = await acquire(fromHtml(html));
+    assert.deepEqual(rejected.contacts, []);
+    assert.deepEqual(rejected.socials, []);
+  }
+});
+
+test('caller cancellation settles the current source and skips the rest of the batch', async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  const source: SourceTransport = async (_, options) => {
+    calls++;
+    controller.abort();
+    assert.equal(options.signal.aborted, true);
+    return new Promise(() => {});
+  };
+  const results = await acquireBatch([req, { ...req, id: 's2' }], a.slug, catalog, allowed, source, now, controller.signal);
+  assert.equal(calls, 1);
+  assert.deepEqual(results.map(result => result.code), ['cancelled', 'cancelled']);
+});

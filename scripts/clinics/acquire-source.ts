@@ -1,4 +1,5 @@
-import { extractJsonLd } from './html-jsonld.ts';
+import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
+import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
@@ -7,9 +8,12 @@ import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type Ide
  * This module only handles bounded, already retrieved structured documents. */
 export type SourceRequest={ id:string; url:string; provenanceId:string; reuse:'public_fact'|'candidate_only' };
 export type TransportResponse={ status:number; finalUrl:string; contentType:string; body:Uint8Array; retryAfter?:string };
-export type SourceTransport=(url:string, options:{signal:AbortSignal; maxBytes:number; redirect:'error'})=>Promise<TransportResponse>;
+export type SourceTransport=(url:string, options:{
+  signal:AbortSignal; maxBytes:number; redirect:'error';
+  scope?: Pick<SourceRequest, 'provenanceId' | 'reuse'> & { target: string };
+})=>Promise<TransportResponse>;
 export const limits={maxBytes:262144,maxRequests:8,timeoutMs:5000,maxNodes:128} as const;
-type Code='available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
+type Code=AcquisitionFailureCode|'cancelled'|'available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
 type SocialCandidate={field:'facebook'|'instagram';value:string};
 type ContactCandidate={field:'telefono1';value:string};
 export type AcquisitionResult={id:string;code:Code;retryAt:string|null;identity:IdentityResult|null;observed:SourceIdentity|null;contacts:ContactCandidate[];socials:SocialCandidate[]};
@@ -20,90 +24,173 @@ const urlSafe=(v:string):boolean=>{
   if(v.length>2048||/[\s\\]/.test(v))return false;
   try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&u.hostname.includes('.')&&!/^[\d.]+$/.test(u.hostname)&&!/\.(?:local|localhost|internal|test|invalid)$/.test(u.hostname);}catch{return false;}
 };
-function retryAt(header:string|undefined, now:Date):string|null{
-  if(!header)return null;
-  const at=/^\d{1,9}$/.test(header)?now.getTime()+Number(header)*1000:Date.parse(header);
-  return Number.isFinite(at)&&at>=now.getTime()&&at<=8.64e15?new Date(at).toISOString():null;
+function retryAt(header: string | undefined, now: Date): string | null {
+  if (!header || header.length > 128) return null;
+  const value = header.trim();
+  const time = now.getTime();
+  let at: number;
+  if (/^\d+$/.test(value)) {
+    at = time + Number(value) * 1000;
+  } else {
+    at = Date.parse(value);
+    // Reject non-HTTP formats, invalid calendar dates, weekday mismatches and duplicates.
+    if (!Number.isFinite(at) || new Date(at).toUTCString() !== value) return null;
+  }
+  return Number.isFinite(at) && Math.abs(at) <= 8.64e15
+    ? new Date(Math.max(at, time)).toISOString() : null;
 }
 type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[]};
-function entities(raw:unknown):Entity[]{
+function entities(documents: readonly unknown[]):Entity[]{
   // Never resolve @context, @id or remote references; no concatenation across nodes.
-  const queue:unknown[]=Array.isArray(raw)?[...raw]:[raw];
+  const queue:unknown[]=[...documents];
   const out:Entity[]=[];
   let visited=0;
   while(queue.length){
     if(++visited>limits.maxNodes||queue.length>limits.maxNodes)throw new Error('node_limit');
     const x=queue.shift();
-    if(!object(x))continue;
-    if(Array.isArray(x['@graph']))queue.push(...x['@graph']);
+    const children = Array.isArray(x) ? x : object(x) && Array.isArray(x['@graph']) ? x['@graph'] : [];
+    if (visited + queue.length + children.length > limits.maxNodes) throw Error('node_limit');
+    queue.push(...children);
+    if (!object(x)) continue;
     const types=Array.isArray(x['@type'])?x['@type']:[x['@type']];
     if(!types.some(t=>typeof t==='string'&&['VeterinaryCare','https://schema.org/VeterinaryCare','http://schema.org/VeterinaryCare'].includes(t)))continue;
     const a=object(x.address)?x.address:null;
     const phone=canonicalFieldValue('telefono1',x.telephone);
     const observed:SourceIdentity={name:text(x.name),zone:text(a?.addressLocality),address:text(a?.streetAddress),
       phones:phone?[phone]:[],branchUrl:text(x.url)};
-    const socials:SocialCandidate[]=[];
-    const sameAs=typeof x.sameAs==='string'?[x.sameAs]:Array.isArray(x.sameAs)?x.sameAs.slice(0,32):[];
-    for(const value of sameAs){
-      if(typeof value!=='string'||!/^https:\/\//i.test(value)||!urlSafe(value))continue;
-      for(const field of ['facebook','instagram'] as const){
-        const normalized=canonicalFieldValue(field,value);
-        if(normalized&&!socials.some(s=>s.field===field&&s.value===normalized))socials.push({field,value:normalized});
-      }
-    }
+    const sameAs = typeof x.sameAs === 'string' ? [x.sameAs] : Array.isArray(x.sameAs) ? x.sameAs.slice(0, 32) : [];
+    const socials = socialCandidates(sameAs);
     // The declared telephone has no emergency role; it is only an ordinary contact candidate.
     out.push({observed,contacts:phone?[{field:'telefono1',value:phone}]:[],socials});
   }
   return out;
 }
+function socialCandidates(values: readonly unknown[]): SocialCandidate[] {
+  const candidates: SocialCandidate[] = [];
+  for (const value of values) {
+    if (typeof value !== 'string' || !/^https:\/\//i.test(value) || !urlSafe(value)) continue;
+    const url = new URL(value);
+    for (const field of ['facebook', 'instagram'] as const) {
+      const normalized = canonicalFieldValue(field, value);
+      // Require a profile-shaped path. Discard user-supplied query data except Facebook profile IDs.
+      const profileId = field === 'facebook' && url.pathname === '/profile.php' && /^\?id=\d{1,24}$/.test(url.search);
+      const reserved = /^\/(?:about|accounts|challenge|developers|direct|explore|help|legal|login|p|privacy|reel|reels|stories|terms|watch|profile\.php)\/?$/i.test(url.pathname);
+      if (!normalized || (!profileId && (reserved || url.search || !/^\/[a-z0-9._-]+\/?$/i.test(url.pathname)))) continue;
+      if (!candidates.some(s => s.field === field && s.value === normalized)) candidates.push({ field, value: normalized });
+    }
+  }
+  return candidates.filter(candidate => candidates.filter(other => other.field === candidate.field).length === 1);
+}
+
+const safeId = (id: string) => /^[a-zA-Z0-9_-]{1,32}$/.test(id) ? id : '';
+function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, now: Date): boolean {
+  return Number.isFinite(now.getTime()) && urlSafe(request.url) && allowedUrls.has(request.url) &&
+    Boolean(safeId(request.id) && safeId(request.provenanceId)) &&
+    (request.reuse === 'public_fact' || request.reuse === 'candidate_only');
+}
+
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date):Promise<AcquisitionResult>{
-  if(!Number.isFinite(now.getTime())||!urlSafe(request.url)||!allowedUrls.has(request.url)||
-    !/^[a-zA-Z0-9_-]{1,32}$/.test(request.id)||! /^[a-zA-Z0-9_-]{1,32}$/.test(request.provenanceId))return empty(request.id,'invalid_request');
-  if(request.reuse!=='public_fact'&&request.reuse!=='candidate_only')return empty(request.id,'invalid_request');
-  const controller=new AbortController();
-  let timer:ReturnType<typeof setTimeout>|undefined;
-  let r:TransportResponse;
-  try{
-    r=await Promise.race([transport(request.url,{signal:controller.signal,maxBytes:limits.maxBytes,redirect:'error'}),
-      new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('timeout'));},limits.timeoutMs);})]);
-  }catch{return empty(request.id,'temporary_failure');}
-  finally{if(timer!==undefined)clearTimeout(timer);controller.abort();}
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal):Promise<AcquisitionResult>{
+  if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
+  if (signal?.aborted) return empty(request.id, 'cancelled');
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(cancel, limits.timeoutMs);
+  let r: TransportResponse;
+  try {
+    const interrupted = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
+    });
+    r = await Promise.race([interrupted, Promise.resolve().then(() => {
+      controller.signal.throwIfAborted();
+      return transport(request.url, { signal: controller.signal, maxBytes: limits.maxBytes, redirect: 'error',
+        scope: { target, provenanceId: request.provenanceId, reuse: request.reuse } });
+    })]);
+  } catch (error) {
+    const code = signal?.aborted ? 'cancelled' : error instanceof AcquisitionFailure ? error.code : 'temporary_failure';
+    return empty(request.id, code);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+    controller.abort();
+  }
+  if (signal?.aborted) return empty(request.id, 'cancelled');
   if(r.finalUrl!==request.url||(r.status>=300&&r.status<400))return empty(request.id,'redirect');
   if(r.status===429)return empty(request.id,'rate_limited',retryAt(r.retryAfter,now));
-  if(r.status>=500)return empty(request.id,'temporary_failure',retryAt(r.retryAfter,now));
+  if(r.status===408||r.status===425||(r.status>=500&&r.status<=599))return empty(request.id,'temporary_failure',retryAt(r.retryAfter,now));
   if(r.status!==200)return empty(request.id,'inaccessible');
   if(!(r.body instanceof Uint8Array)||r.body.byteLength>limits.maxBytes)return empty(request.id,'oversized');
   const mime=r.contentType.split(';')[0].trim().toLowerCase();
   if(!['application/ld+json','application/json','text/html'].includes(mime))return empty(request.id,'unsupported_content');
   let found:Entity[];
   try{
-    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(r.body);
-    const documents=mime==='text/html'?extractJsonLd(text):[JSON.parse(text)];
-    found=entities(documents.flatMap(d=>Array.isArray(d)?d:[d]));
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(r.body);
+    if (mime === 'text/html') {
+      const { documents, contactBlock } = extractHtml(decoded);
+      found = entities(documents);
+      const anchor = catalog.find(branch => branch.slug === target && branch.branchUrls.includes(request.url));
+      if (!documents.length && contactBlock && anchor && contactBlock.addresses.length === 1 && contactBlock.addresses[0] === anchor.address) {
+        const phones = [...new Set(contactBlock.links.filter(link => /^tel:/i.test(link))
+          .map(link => canonicalFieldValue('telefono1', link.slice(4))).filter((phone): phone is string => phone !== null))];
+        found = [{
+          observed: { address: anchor.address, branchUrl: request.url, phones },
+          contacts: phones.length === 1 ? [{ field: 'telefono1', value: phones[0] }] : [],
+          socials: socialCandidates(contactBlock.links),
+        }];
+      }
+    } else {
+      found = entities([parseStructuredJson(decoded)]);
+    }
+
   }
   catch{return empty(request.id,'invalid_document');}
   if(!found.length)return empty(request.id,'no_entity');
+  const retrievedIdentity = resolveBranchIdentity(target, catalog, { branchUrl: request.url });
+  if (retrievedIdentity.status === 'mismatch') return empty(request.id, 'identity_unresolved');
+
   const evaluated=found.map(e=>({e,identity:resolveBranchIdentity(target,catalog,e.observed)}));
-  const matched=evaluated.filter(e=>e.identity.status==='matched');
+  const matched = evaluated.filter(({ e, identity }) => identity.status === 'matched' &&
+    (e.observed.branchUrl === request.url ||
+      resolveBranchIdentity(target, catalog, { ...e.observed, branchUrl: undefined }).status === 'matched'));
   // Multiple matching entities may carry contradictory contacts. Do not merge them.
   if(matched.length!==1)return empty(request.id,'identity_unresolved');
   const {e,identity}=matched[0];
   if(request.reuse==='candidate_only')return {...empty(request.id,'candidate_only'),identity};
-  return {id:request.id,code:'available',retryAt:null,identity,observed:e.observed,contacts:e.contacts,socials:e.socials};
+  const anchor = catalog.find(branch => branch.slug === target)!;
+  const observed: SourceIdentity = {
+    name: identity.signals.includes('name') ? anchor.name : undefined,
+    zone: identity.signals.includes('zone') ? anchor.zone : undefined,
+    address: identity.signals.includes('address') ? anchor.address : undefined,
+    branchUrl: e.observed.branchUrl === request.url && identity.signals.includes('branch_url') ? request.url : undefined,
+    phones: e.contacts.map(contact => contact.value),
+  };
+  return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
-  const results:AcquisitionResult[]=[],deferred=new Map<string,string|null>();
+  const results:AcquisitionResult[]=[],deferred=new Map<string,Pick<AcquisitionResult, 'code' | 'retryAt'>>();
   for(const request of requests){
-    const host=urlSafe(request.url)?new URL(request.url).hostname:'';
-    if(host&&deferred.has(host)){results.push(empty(request.id,'rate_limited',deferred.get(host)??null));continue;}
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,now);
+    if (!validRequest(request, allowedUrls, now)) {
+      results.push(empty(safeId(request.id), 'invalid_request'));
+      continue;
+    }
+    if (signal?.aborted) {
+      results.push(empty(request.id, 'cancelled'));
+      continue;
+    }
+    const host = new URL(request.url).hostname.toLowerCase().replace(/\.$/, '');
+    const pause = deferred.get(host);
+    if (pause) {
+      results.push(empty(request.id, pause.code, pause.retryAt));
+      continue;
+    }
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,now,signal);
     results.push(r);
-    if(host&&(r.code==='rate_limited'||r.code==='temporary_failure'))deferred.set(host,r.retryAt);
+    if(host&&(r.code==='rate_limited'||r.code==='temporary_failure'))deferred.set(host,r);
   }
   return results;
 }
