@@ -13,7 +13,7 @@ const snap={baselineCommit:sha,executionCommit:sha,catalogAnchorSha256:h,records
 const check=(m:unknown,s=snap,t=now)=>checkPilotPreflight(m,s,t);
 test('valid synthetic manifest is only ready for operator review; grants exact scope',()=>{
  const m=fixture();assert.deepEqual(check(m),{status:'ready_for_operator_review',issues:[]});
- const parsed=privatePilotSchema.parse(m);assert.deepEqual(plannedGrants(parsed),[{url:'https://clinic.example.org/contacto',target:pilotSlugs[0],provenanceId:'src-separate',expiresAt:'2026-12-01T00:00:00Z',reviewRef:'review-sourcealpha',access:'approved',reuse:'candidate_only'}]);
+ const parsed=privatePilotSchema.parse(m);assert.deepEqual(plannedGrants(parsed,snap,now),[{url:'https://clinic.example.org/contacto',target:pilotSlugs[0],provenanceId:'src-separate',expiresAt:'2026-12-01T00:00:00Z',reviewRef:'review-sourcealpha',access:'approved',reuse:'candidate_only'}]);
 });
 test('snapshot, sample and independent identity checks fail closed',()=>{
  const m=fixture();m.cases[0].recordSha256='d'.repeat(64);assert.ok(check(m).issues.includes('record_or_anchor_changed'));
@@ -34,4 +34,8 @@ test('invalid private values are not echoed in diagnostics',()=>{
  const m=fixture();m.cases[0].sources[0].url='https://clinic.example.org/?private=PRIVATE_SYNTHETIC_MARKER';
  assert.deepEqual(check(m),{status:'blocked',issues:['invalid_private_manifest']});
  const x=fixture();x.cases[0].sources[0].review.reviewRef='review-88888888';assert.equal(check(x).status,'blocked');
+});
+
+test('blocked preflight cannot produce candidate grants',()=>{
+ const m=fixture();m.cases[0].sources[0].provenanceId='src-independent';assert.throws(()=>plannedGrants(m,snap,now),/preflight_blocked/);
 });

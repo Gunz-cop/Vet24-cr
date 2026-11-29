@@ -26,3 +26,12 @@ Base de lectura histórica: `701289979e426ea8e42518e2b8f026d739a4bcf1` (contenid
 
 ## Limitaciones
 No se aprobaron grants ni anclas reales en esta tarea. Los hashes privados y las revisiones son datos de entrada externos; el módulo no los autentica. La validación no es un control de egress ni un scanner de datos personales. Debe revisarse antes de conectar un runner. No se ha modificado el catálogo ni el gate de deuda.
+
+## Consulta pública dirigida del 29 de noviembre de 2026 (manual, no motor)
+- PETS+ San Antonio: https://petsmas.com/hospital/contacto-hospital/ — página específica disponible en consulta pública. https://petsmas.com/contactanos/ incluye tres sedes y confirma que el número general es compartido. Dos páginas de la marca no son dos procedencias independientes; además la página /hospital/ muestra una diferencia en la distancia sur de Pedregal frente a la página de contacto. Revisar dirección antes de congelar ancla.
+- PETS+ Gravilias: https://petsmas.com/pets-gravilias — página específica disponible; el horario y la dirección que declara son concordantes con el registro histórico, sin confirmar disponibilidad operativa. No otorgar grant automáticamente.
+- Medical Care: https://hospitalveterinariomedicalcare.com/ — la apertura pública actual muestra aviso de dominio vencido, aunque resultados indexados conservan páginas antiguas. No restaurar web; buscar canal oficial con revisión independiente.
+- Gocha: el dominio histórico veterinariagocha.com presenta una redirección a contenido ajeno en la consulta pública (índice www sin contenido). Candidato a retiro preventivo de enlace por revisión editorial separada; no prueba cierre del establecimiento. No visitar destino ajeno mediante el motor.
+- Chacón: la apertura de https://hospitalveterinariodrschacon.com/ no fue accesible mediante la herramienta de consulta; no inferir dominio caído ni cierre.
+- Atlantic: directorios secundarios y copias muestran información contradictoria de perfil; no encontramos URL oficial confirmada. La referencia de TodosBiz del piloto editorial sigue como pista, no prueba independiente.
+No se consultaron estos dominios con el transporte nuevo, ni se reutilizaron datos de mapas, ni se crearon grants. No registrar texto libre de páginas, nombres de personal ni datos privados.

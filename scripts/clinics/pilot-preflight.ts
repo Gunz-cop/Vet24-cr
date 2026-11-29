@@ -80,7 +80,9 @@ export function checkPilotPreflight(raw:unknown,snapshot:Snapshot,now:Date):Pref
 }
 // Only for an authenticated private operator after successful consistency
 // checking and independent approval; not exported as a network entry point.
-export function plannedGrants(manifest:PrivatePilot):FetchGrant[]{
+export function plannedGrants(raw:unknown,snapshot:Snapshot,now:Date):FetchGrant[]{
+  if(checkPilotPreflight(raw,snapshot,now).status!=='ready_for_operator_review')throw Error('preflight_blocked');
+  const manifest=privatePilotSchema.parse(raw);
   return manifest.cases.flatMap(c=>c.sources.map(s=>({url:s.url,target:c.slug,provenanceId:s.provenanceId,
     expiresAt:s.review.expiresAt,reviewRef:s.review.reviewRef,access:s.access,reuse:s.reuse})));
 }
