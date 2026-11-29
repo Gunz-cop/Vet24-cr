@@ -1,4 +1,5 @@
-﻿---id: "19B"
+---
+id: "19B"
 nombre: "IVDSA Tres Ríos"
 provincia: "Cartago"
 zona: "Tres Ríos"

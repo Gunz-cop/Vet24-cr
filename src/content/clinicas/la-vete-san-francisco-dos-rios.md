@@ -1,4 +1,5 @@
-﻿---id: 3
+---
+id: 3
 nombre: "La Vete San Francisco"
 provincia: "San José"
 zona: "San Francisco de Dos Ríos"

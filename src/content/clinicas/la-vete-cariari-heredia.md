@@ -1,4 +1,5 @@
-﻿---id: 10
+---
+id: 10
 nombre: "La Vete Belén Cariari"
 provincia: "Heredia"
 zona: "Be Cariari"

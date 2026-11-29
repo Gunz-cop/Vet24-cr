@@ -1,4 +1,5 @@
-﻿---id: 1
+---
+id: 1
 nombre: "La Vete Escazú"
 provincia: "San José"
 zona: "Escazú"
