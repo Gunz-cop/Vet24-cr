@@ -53,3 +53,42 @@ test('fecha futura del documento o hecho demasiado antiguo no genera candidatos'
   assert.deepEqual(observations({...v2,observedAt:'2026-12-01T00:00:00Z'}),[]);
   assert.deepEqual(observations({...v2,facts:[{...fact,observedAt:'2025-11-01T00:00:00Z',reviewBy:'2027-01-01'}]}),[]);
 });
+
+function decide(raw:unknown, field='telefono1', current:string='2222-9999') {
+  const p=parseEvidence(raw,'sede');assert.ok(p.success);
+  return reviewEvidenceField(p.data,field,now,{current});
+}
+test('H-15: valor retirado en formato equivalente no vuelve a proponerse',()=>{
+  const raw={...v2,facts:[{...fact,status:'rejected',value:'2222 1234'},fact]};
+  assert.deepEqual(decide(raw),{action:'keep',current:'2222-9999',candidates:[],reason:'retired_value'});
+});
+test('H-16: no propone URL peligrosa, teléfono inválido ni texto excesivo',()=>{
+  for(const [field,value] of [['web','javascript:alert(1)'],['telefono1','no es teléfono'],['direccion','x'.repeat(501)],['facebook','https://facebook.com/share/123']]){
+    assert.equal(decide({...v2,facts:[{...fact,field,value}]},field,'').reason,'no_usable_evidence');
+  }
+});
+test('H-17: cambios de identidad requieren revisión aunque la fuente se declare de sede',()=>{
+  const r=decide({...v2,facts:[{...fact,field:'nombre',value:'PETS+ Gravilias'}]},'nombre','PETS+ San Antonio');
+  assert.equal(r.action,'review');assert.equal(r.reason,'protected_decision');
+});
+test('H-18: equivalencia de teléfono y URL conserva el dato original',()=>{
+  for(const [field,value,current] of [['telefono1','+506 2222 1234','2222-1234'],['web','https://clinic.example/','clinic.example']]){
+    const r=decide({...v2,facts:[{...fact,field,value}]},field,current);
+    assert.equal(r.action,'keep');assert.equal(r.reason,'agrees');assert.equal(r.current,current);
+  }
+});
+test('H-19: una consulta antigua no adquiere vigencia por un hecho reciente',()=>{
+  assert.equal(decide({...v2,sources:[{...source,consultedAt:'2019-01-01T00:00:00Z'}]}).reason,'no_usable_evidence');
+});
+test('H-20: cierre, discrepancia y pendiente prevalecen sobre candidato',()=>{
+  for(const outcome of ['closed_permanently','closed_temporarily','discrepancy']){
+    const r=decide({...v2,checks:[{provider:'official_site',checkedAt:observedAt,outcome,codes:[]}]});
+    assert.equal(r.action,'review');assert.equal(r.reason,outcome==='discrepancy'?'conflict':'closure_reported');
+  }
+  assert.equal(decide({...v2,pending:[{field:'telefono1',level:3,action:'Revisar'}]}).reason,'pending_review');
+});
+test('H-21: conflicto v1 exige revisión sin promover sus hechos',()=>{
+  const v1={schemaVersion:1,slug:'sede',observedAt,fuentes:[{url:'https://clinic.example',tipo:'web'}],
+    facts:[],conflicts:[{field:'telefono1',values:['2222-1234','2222-9999'],references:[0],resolution:''}]};
+  assert.deepEqual(decide(v1),{action:'review',current:'2222-9999',candidates:[],reason:'conflict'});
+});
