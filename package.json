@@ -26,7 +26,8 @@
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",
     "indexing:dry": "node scripts/google-indexing.js --dry-run",
-    "astro": "astro"
+    "astro": "astro",
+    "validate:clinics:trusted": "node scripts/clinics/trusted-debt-gate.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.6",

@@ -119,6 +119,7 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
 8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
 9. Auditar y desplegar lo marcado «auditada y aprobada (2026-11-29)» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
+10. **Gate de integridad de fichas (deuda y revisión territorial).** Implementado y probado, pero **no activo**: no hay workflow, CODEOWNERS ni check requerido. Juzga cada PR con el validador de la merge-base (`pull_request_target`, sin ejecutar código de la PR) y admite un único bootstrap verificable. Activación por fases, incluida la protección de `main` sin bypass para administradores: [ADR-001](admin/deuda/ADR-001-gate-deuda.md). Al activarlo, pasarlo a una tabla con su fecha.
 
 ## XML y XXE (revisado 2026-11-28)
 
@@ -144,7 +145,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
 - La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
-- Protección de la rama `main` y accesos al repositorio en GitHub.
+- Protección de la rama `main` y accesos al repositorio en GitHub. Hay una configuración propuesta en el [ADR-001](admin/deuda/ADR-001-gate-deuda.md); no se aplicó ni se leyó la configuración remota.
 - Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
 
 ## Historial
@@ -154,6 +155,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
+| 2026-11-29 | Propuesto el gate de deuda de fichas con validador de confianza y bootstrap verificable (ADR-001). Sin activar; sin cambios en la configuración remota. |
 
 ### Candidato de control de adquisición P1 (inactivo)
 
