@@ -66,6 +66,8 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 | Control | Estado |
 | --- | --- |
 | **Apagado por defecto:** `ADMIN_ENABLED="false"` y `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ADMIN_SUBJECTS` vacíos. Con eso, el panel responde 503 | Aplicado |
+| **Cloudflare Access ya protege el panel en el borde** (comprobado el 2026-11-29 por la API y con `curl`): aplicación «Vet24 administración por rutas», tipo autoalojada, sesión de 24 h, destinos `vet24cr.com/admin/*` y `vet24cr.com/api/admin/*`, con una política que permite un solo correo del dueño. `/admin/…` y `/api/admin/…` redirigen al inicio de sesión de Access para cualquier visitante. Los valores desplegados del Worker confirman que el panel sigue apagado: `ADMIN_ENABLED=false`, `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD` vacíos y ningún sujeto en `ADMIN_SUBJECTS` | Aplicado y verificado |
+| `/admin` **sin barra final** no entra en la regla de Access (`/admin/*`): llega al Worker, que responde 503 porque el panel está apagado. Cuando se encienda, la verificación del JWT en el Worker lo rechazaría igualmente (defensa en profundidad), pero conviene añadir `vet24cr.com/admin` como destino de la aplicación de Access | **Pendiente** (menor) |
 | Cuando se encienda: verifica el JWT de Cloudflare Access con `jose` (RS256, emisor, audiencia y `exp`/`nbf`/`sub` obligatorios) con JWKS remoto en caché | Implementado, sin probar en producción |
 | Lista de sujetos autorizados (`ADMIN_SUBJECTS`) | Implementado |
 | Solo responde en los orígenes de `ADMIN_ORIGIN`; si no, 403 | Aplicado |
@@ -113,7 +115,7 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 2. **Crear el secreto `REPORT_IP_SALT`** (dueño; valor aleatorio largo, p. ej. `openssl rand -hex 32`; `wrangler secret put REPORT_IP_SALT` o panel de Cloudflare). Hasta entonces el endpoint usa la sal pública de reserva. Al crearlo cambian los hashes: el límite de 15 minutos se reinicia una vez, sin otro efecto.
 3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa. Probar antes en `Content-Security-Policy-Report-Only`. Va en las dos vías (§3).
 4. Turnstile en `/api/report-incorrect`: necesita que el dueño cree el widget y las claves (sitio y secreta) en Cloudflare. No implementado.
-5. Cuando se encienda el panel: crear la aplicación en Cloudflare Access, rellenar las cuatro variables y probar el flujo completo. Hoy ese camino está implementado, pero nunca se ejercitó con Access real.
+5. **Encender el panel (decisión del dueño):** la aplicación de Access ya existe (ver §4). Falta poner en el Worker `ACCESS_TEAM_DOMAIN` (`long-base-d235.cloudflareaccess.com`), `ACCESS_AUD` (la AUD de esa aplicación), `ADMIN_SUBJECTS` (el identificador del administrador) y `ADMIN_ENABLED=true`, añadir `vet24cr.com/admin` a los destinos de Access, y probar el flujo completo. Ese camino de verificación del JWT está implementado y probado con pruebas unitarias, pero nunca se ejercitó con Access real.
 6. Decidir si se desactivan `workers_dev` y `preview_urls` en `wrangler.toml` (no se tocó; ver §2 y «Sin verificar»).
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
 8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
@@ -133,7 +135,7 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
-- Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
+- Aplicaciones y políticas de Cloudflare Access: **ya comprobadas para Vet24** (ver §4, 2026-11-29). Siguen sin comprobarse las de los otros sitios (no hay aplicaciones de Access para ellos).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
 - Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
@@ -153,3 +155,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
+| 2026-11-29 | Comprobado por la API que Cloudflare Access protege `/admin/*` y `/api/admin/*`, que el panel sigue apagado y que el Worker no tiene secretos (`REPORT_IP_SALT` sigue pendiente de crear por el dueño). Anotado el hueco menor de `/admin` sin barra. |
