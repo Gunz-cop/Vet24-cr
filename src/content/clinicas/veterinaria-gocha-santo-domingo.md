@@ -13,7 +13,7 @@ atiendeExoticos: true
 cirugiaEmergencia: false
 atiendeGranja: false
 atiendePeces: true
-web: "veterinariagocha.com"
+web: ""
 facebook: ""
 instagram: ""
 slug: "veterinaria-gocha-santo-domingo"
