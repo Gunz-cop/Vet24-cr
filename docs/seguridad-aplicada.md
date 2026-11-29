@@ -101,7 +101,7 @@ La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run che
 | `POST /api/report-incorrect/` con `Origin` ajeno y sin `Origin` | 403 `FORBIDDEN_ORIGIN` |
 | Páginas y API públicas | 200 |
 
-**Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». No se ha borrado: hay que decidir si se elimina esa fila de `reports` (la identifica `clinic_name = 'Sin clínica indicada'` y el `created_at` del 2026-11-29 hacia las 01:11 UTC).
+**Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». **Resuelto el 2026-11-29:** a petición del dueño se eliminó esa fila (id 14, creada el 2026-11-29 01:11:10). Se borró con una condición por `id`, `clinic_name`, `created_at` y `contact`, y afectó a 1 fila; quedan 13 reportes. No se tocó la fila id 11 (2026-09-06, motivo `verification`), que es anterior y ajena a la prueba.
 
 **No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. Sigue pendiente crear el secreto `REPORT_IP_SALT`.
 
