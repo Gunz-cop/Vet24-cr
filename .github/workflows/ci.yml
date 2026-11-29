@@ -54,6 +54,13 @@ jobs:
           name: clinic-simulation
           path: clinic-simulation.json
           retention-days: 7
+      - run: node scripts/clinics/prepare-p1.ts HEAD > clinic-p1-preparation.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-p1-preparation.json","utf8"));console.log(JSON.stringify({scope:r.scope,catalogCount:r.catalogCount,parsedCatalogCount:r.parsedCatalogCount,sampleCount:r.sampleCount,sample:r.sample.map(s=>({slug:s.slug,parsed:s.parsed,issueCodes:s.issueCodes,sharedPhoneWith:s.sharedPhoneWith,sharedWebHostWith:s.sharedWebHostWith}))},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-p1-preparation
+          path: clinic-p1-preparation.json
+          retention-days: 7
       - run: npm run deploy:dry-run
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e
