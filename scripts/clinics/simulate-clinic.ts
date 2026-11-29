@@ -1,0 +1,42 @@
+import { acquireBatch, type SourceRequest, type SourceTransport } from './acquire-source.ts';
+import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
+import { reviewEvidenceField } from './evidence-observations.ts';
+import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
+import type { FieldReview, FieldReviewInput } from './field-review.ts';
+
+export type SimulationInput={
+  target:string; catalog:readonly BranchAnchor[];
+  requests:readonly SourceRequest[]; allowedUrls:ReadonlySet<string>;
+  // Supplied from the independently reviewed current record, never from retrieval.
+  currentPhone:Omit<FieldReviewInput,'observations'>;
+  now:Date;
+};
+export type SimulationResult={
+  slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null}[];
+  phone:FieldReview; socialCandidates:{sourceId:string;field:string;value:string;status:'unverified'}[];
+};
+/** In-memory simulation. Does not create sidecars, flags, proposals in Git or
+ * confirmed facts. The caller is responsible for the private/public boundary. */
+export async function simulateClinic(input:SimulationInput, transport:SourceTransport):Promise<SimulationResult>{
+  if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
+  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now);
+  const observedAt=input.now.toISOString();
+  const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
+  const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
+  const bySource=new Map<string,SourceIdentity>();
+  const socials:SimulationResult['socialCandidates']=[];
+  for(const r of results){
+    if(r.code!=='available'||!r.observed)continue;
+    const req=input.requests.find(x=>x.id===r.id)!;
+    sources.push({id:r.id,kind:'official_site',url:req.url,consultedAt:observedAt,capturedBy:'engine',
+      scope:'branch',branchSlug:input.target,provenanceId:req.provenanceId,reuse:'public_fact',access:'available'});
+    bySource.set(r.id,r.observed);
+    for(const c of r.contacts)facts.push({field:c.field,value:c.value,status:'reported',confidence:'low',sources:[r.id],observedAt,reviewBy});
+    for(const c of r.socials)socials.push({sourceId:r.id,field:c.field,value:c.value,status:'unverified'});
+  }
+  const parsed=parseEvidence({schemaVersion:2,slug:input.target,observedAt,identity:{},sources,facts,conflicts:[],checks:[],pending:[]},input.target);
+  if(!parsed.success||parsed.data.schemaVersion!==2)throw new Error('simulation_evidence_invalid');
+  return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
+    phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
+    socialCandidates:socials};
+}
