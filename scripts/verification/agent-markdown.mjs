@@ -115,6 +115,8 @@ async function verifyBuild() {
     "/admin/*",
     "/api/admin",
     "/api/admin/*",
+    "/api/clinic-overrides",
+    "/api/clinic-overrides/",
     "/api/status-override",
     "/api/status-override/",
     "/api/cron-check-links",
