@@ -1,3 +1,4 @@
+import { HostCooldowns } from './host-cooldowns.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
@@ -170,9 +171,9 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns()):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
-  const results:AcquisitionResult[]=[],deferred=new Map<string,Pick<AcquisitionResult, 'code' | 'retryAt'>>();
+  const results:AcquisitionResult[]=[];
   for(const request of requests){
     if (!validRequest(request, allowedUrls, now)) {
       results.push(empty(safeId(request.id), 'invalid_request'));
@@ -182,15 +183,14 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, 'cancelled'));
       continue;
     }
-    const host = new URL(request.url).hostname.toLowerCase().replace(/\.$/, '');
-    const pause = deferred.get(host);
+    const pause = cooldowns.get(request.url,now);
     if (pause) {
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
     const r=await acquireSource(request,target,catalog,allowedUrls,transport,now,signal);
     results.push(r);
-    if(host&&(r.code==='rate_limited'||r.code==='temporary_failure'))deferred.set(host,r);
+    if(r.code==='rate_limited'||r.code==='temporary_failure') cooldowns.defer(request.url,r.code,r.retryAt,now);
   }
   return results;
 }

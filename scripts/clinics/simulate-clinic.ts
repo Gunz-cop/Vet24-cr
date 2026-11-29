@@ -1,3 +1,4 @@
+import type { HostCooldowns } from './host-cooldowns.ts';
 import { acquireBatch, type SourceRequest, type SourceTransport } from './acquire-source.ts';
 import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
 import { reviewEvidenceField } from './evidence-observations.ts';
@@ -10,6 +11,8 @@ export type SimulationInput={
   // Supplied from the independently reviewed current record, never from retrieval.
   currentPhone:Omit<FieldReviewInput,'observations'>;
   now:Date;
+  // Shared across every sequential batch in one controlled run.
+  cooldowns?:HostCooldowns;
 };
 export type SimulationResult={
   slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null}[];
@@ -19,7 +22,7 @@ export type SimulationResult={
  * confirmed facts. The caller is responsible for the private/public boundary. */
 export async function simulateClinic(input:SimulationInput, transport:SourceTransport):Promise<SimulationResult>{
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
-  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now);
+  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
