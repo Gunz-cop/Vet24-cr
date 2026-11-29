@@ -18,7 +18,7 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 | TLS mínimo | 1.2. Estaba en 1.0; cambiado el 2026-11-28. TLS 1.3 activo | Comunicaciones |
 | Automatic HTTPS Rewrites | Activado | Comunicaciones |
 | Encrypted Client Hello | Activado | Comunicaciones |
-| HSTS | Se envía desde el repo (`max-age=31536000`, sin `includeSubDomains` ni `preload`); ver §3. **Pendiente de auditoría**; la zona no lo añade | Comunicaciones |
+| HSTS | Se envía desde el repo (`max-age=31536000`, sin `includeSubDomains` ni `preload`); ver §3. **auditada y aprobada (2026-11-29)**; la zona no lo añade | Comunicaciones |
 | DNSSEC | Activado el 2026-11-28 (de `disabled` a `pending`). El dominio está en Cloudflare Registrar, que publica el registro DS solo. **Confirmar que pasó a `active`** | Configuración |
 | Reglas gestionadas del WAF (conjunto gratuito) | Activas | Configuración |
 | Protección DDoS de capa 7 | Activa | Disponibilidad |
@@ -40,7 +40,7 @@ Se cambia en el panel o por la API, no en el repo. Valores leídos de la API el 
 
 ## 3. Cabeceras de seguridad
 
-**Pendiente de auditoría** (implementadas el 2026-11-28 en la rama `seguridad/vet24-cabeceras-reportes`, sin desplegar ni comprobar en producción).
+**auditada y aprobada (2026-11-29)** (implementadas el 2026-11-28 en la rama `seguridad/vet24-cabeceras-reportes`, desplegadas el 2026-11-29 y verificadas en producción lo indicado en §6b).
 
 Hay **dos vías y hay que tocar ambas** con la misma lista:
 
@@ -51,11 +51,11 @@ Hay **dos vías y hay que tocar ambas** con la misma lista:
 
 | Cabecera | Valor | Estado |
 | --- | --- | --- |
-| `Strict-Transport-Security` | `max-age=31536000` (sin `includeSubDomains` ni `preload`) | Implementada, pendiente de auditoría |
-| `X-Content-Type-Options` | `nosniff` | Implementada, pendiente de auditoría |
-| `X-Frame-Options` | `SAMEORIGIN` | Implementada, pendiente de auditoría |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` | Implementada, pendiente de auditoría |
-| `Permissions-Policy` | `geolocation=(self), microphone=(), camera=()` | Implementada, pendiente de auditoría. **Desvío:** se pidió `geolocation=()`, pero el sitio usa `navigator.geolocation` (orden por cercanía y SOS) y con `()` fallaban 7 pruebas e2e; `(self)` sigue bloqueando iframes de terceros |
+| `Strict-Transport-Security` | `max-age=31536000` (sin `includeSubDomains` ni `preload`) | Implementada, auditada y aprobada (2026-11-29) |
+| `X-Content-Type-Options` | `nosniff` | Implementada, auditada y aprobada (2026-11-29) |
+| `X-Frame-Options` | `SAMEORIGIN` | Implementada, auditada y aprobada (2026-11-29) |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Implementada, auditada y aprobada (2026-11-29) |
+| `Permissions-Policy` | `geolocation=(self), microphone=(), camera=()` | Implementada, auditada y aprobada (2026-11-29). **Desvío:** se pidió `geolocation=()`, pero el sitio usa `navigator.geolocation` (orden por cercanía y SOS) y con `()` fallaban 7 pruebas e2e; `(self)` sigue bloqueando iframes de terceros |
 | `Content-Security-Policy` | No definida (ver §7) | **Pendiente** |
 | Respuestas del panel de administración | `Cache-Control: private, no-store` y `X-Robots-Tag: noindex, nofollow` (`protectResponse`) | Aplicado, conservado |
 
@@ -77,7 +77,7 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **Pendiente de auditoría** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
+| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
 | `/api/catalog.json`, `/api/openapi.json`, `/llms.txt` | Datos públicos de solo lectura, CORS abierto |
@@ -91,6 +91,20 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 - DNSSEC activado (`pending`, a la espera del DS).
 - Comprobado después: `http://` y `www` redirigen con 301 a `https://vet24cr.com/`, el sitio responde 200 y `/api/catalog.json` responde 200.
 
+## 6b. Auditoría y verificación en producción (2026-11-29)
+
+La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run check` (0 errores), `npm test` (132 de 132), `npm run build:no-shorten`, y las pruebas e2e de Playwright (108 pasan, 0 fallan; 11 saltadas) con el Worker en local, y se leyó el diff completo. Se reprodujo `/api/report-incorrect` en local: origen ajeno, sufijo engañoso (`vet24cr.com.evil.example`), `localhost` en el build de producción y sin `Origin` dan 403; con origen válido guarda, y a la cuarta petición responde 429; el `ip_hash` guardado no coincide con SHA-256(ip) sin sal. Integrado a `main` y comprobado en producción:
+
+| Qué | Resultado |
+| --- | --- |
+| Las cinco cabeceras en `/`, `/api/catalog.json`, `/llms.txt` y el 404 | Presentes. `Permissions-Policy: geolocation=(self), microphone=(), camera=()` |
+| `POST /api/report-incorrect/` con `Origin` ajeno y sin `Origin` | 403 `FORBIDDEN_ORIGIN` |
+| Páginas y API públicas | 200 |
+
+**Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». No se ha borrado: hay que decidir si se elimina esa fila de `reports` (la identifica `clinic_name = 'Sin clínica indicada'` y el `created_at` del 2026-11-29 hacia las 01:11 UTC).
+
+**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. Sigue pendiente crear el secreto `REPORT_IP_SALT`.
+
 ## 7. Pendientes
 
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
@@ -103,7 +117,7 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 6. Decidir si se desactivan `workers_dev` y `preview_urls` en `wrangler.toml` (no se tocó; ver §2 y «Sin verificar»).
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
 8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
-9. Auditar y desplegar lo marcado «pendiente de auditoría» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
+9. Auditar y desplegar lo marcado «auditada y aprobada (2026-11-29)» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
 
 ## XML y XXE (revisado 2026-11-28)
 
@@ -123,7 +137,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
 - Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
-- Las cabeceras en producción: solo se comprobaron en local (`astro preview`, pruebas unitarias y e2e); no se desplegó.
+- Las cabeceras en producción: ya se comprobaron en producción el 2026-11-29 (ver §6b).
 - Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
 - Que `REPORT_IP_SALT` exista en Cloudflare (no se pudo ni se debía consultar).
 - El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
@@ -138,4 +152,4 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | --- | --- |
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
-| 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **pendiente de auditoría**. Turnstile y `workers_dev` sin tocar. |
+| 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
