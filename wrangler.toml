@@ -9,7 +9,7 @@ crons = ["* * * * *"]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/", "/clinica/*", "/provincia/*", "/zona/*", "/admin", "/admin/*", "/api/admin", "/api/admin/*", "/api/status-override", "/api/status-override/", "/api/cron-check-links", "/api/cron-check-links/", "/api/analytics", "/api/analytics/"]
+run_worker_first = ["/", "/clinica/*", "/provincia/*", "/zona/*", "/admin", "/admin/*", "/api/admin", "/api/admin/*", "/api/clinic-overrides", "/api/clinic-overrides/", "/api/status-override", "/api/status-override/", "/api/cron-check-links", "/api/cron-check-links/", "/api/analytics", "/api/analytics/"]
 
 [vars]
 ADMIN_ORIGIN = "https://vet24cr.com"

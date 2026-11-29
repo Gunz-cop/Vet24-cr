@@ -22,3 +22,7 @@ npm ci
 ```
 
 Usar Node 24. Registrar aquí los cambios comprobados, comandos de prueba, pendientes y decisiones que afecten a la siguiente sesión. Mantener las propuestas revisables, los datos privados fuera de Git y los despliegues separados del trabajo de rama.
+
+## Primer bloque comprobado
+
+El endpoint de lectura `GET /api/clinic-overrides/` filtra avisos por sede y vencimiento. `src/lib/live-overrides-client.ts` comparte una lectura por página y conserva un cierre vigente si falla la actualización. `src/lib/clinic-links.ts` unifica enlaces heredados. Se verificaron tres pruebas en `tests/unit/live-clinic-schedule.test.ts`, el inventario de rutas y la generación de tipos del Worker. La integración en tarjetas, filtros, agentes y panel sigue en curso.
