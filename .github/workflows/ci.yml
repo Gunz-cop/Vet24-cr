@@ -32,6 +32,13 @@ jobs:
           name: clinic-audit
           path: clinic-audit.json
           retention-days: 7
+      - run: node scripts/clinics/plan-format.ts HEAD > clinic-format-plan.json
+      - run: cat clinic-format-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-format-plan
+          path: clinic-format-plan.json
+          retention-days: 7
       - run: npm run deploy:dry-run
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e
