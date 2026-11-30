@@ -17,7 +17,8 @@ const stages:readonly Stage[]=['tree','commit','ref','pr'];
 const seconds=(d:Date)=>Math.floor(d.getTime()/1000);
 const digest=(x:unknown)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 type Plan={digests:string[];blobSha:string;sha256:string;approvalDigest:string};
-async function plan(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date):Promise<Plan|null>{
+/** Recompute the synthetic effect chain from the approved committed projection; no writes. */
+export async function planJournaledLinkStages(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date):Promise<Plan|null>{
  const projected=await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
  if(projected.status!=='ready_for_simulated_blob')return null;
  const read=await readLinkPublicationIntent(db,lease.operationId);
@@ -60,7 +61,7 @@ export async function simulateJournaledLinkStage(db:D1Database,lease:Lease,sourc
   return {status:'reconcile_required',reason};
  };
  try{
-  const first=await plan(db,lease,source,authority,clock);
+  const first=await planJournaledLinkStages(db,lease,source,authority,clock);
   if(!first)return {status:'hold',reason:'preflight'};
   expected=first.digests[n-1];
   const same=(p:Plan|null)=>!!p&&p.blobSha===first.blobSha&&p.sha256===first.sha256&&p.approvalDigest===first.approvalDigest&&p.digests.every((d,i)=>d===first.digests[i]);
@@ -79,10 +80,10 @@ export async function simulateJournaledLinkStage(db:D1Database,lease:Lease,sourc
   if(!ins.success)return {status:'reconcile_required',reason:'journal'};
   if(Number(ins.meta.changes)!==1)return {status:'hold',reason:'predecessor'};
   reserved=true;
-  if(!same(await plan(db,lease,source,authority,clock)))return quarantine('postflight');
+  if(!same(await planJournaledLinkStages(db,lease,source,authority,clock)))return quarantine('postflight');
   // No transport: fake outcome is local, never sent to Git.
   if(outcome!=='confirmed')return quarantine('uncertain_effect');
-  if(!same(await plan(db,lease,source,authority,clock)))return quarantine('postflight');
+  if(!same(await planJournaledLinkStages(db,lease,source,authority,clock)))return quarantine('postflight');
   const finished=seconds(clock());
   if(!Number.isSafeInteger(finished)||finished<preparedAt)return quarantine('postflight');
   const result=await db.prepare("UPDATE admin_link_stage_simulations SET status='simulated_verified',finished_at=? WHERE operation_id=? AND stage=? AND lease_owner=? AND lease_version=? AND effect_digest=? AND approval_digest=? AND status='prepared' AND "+live+" AND "+predecessor)
