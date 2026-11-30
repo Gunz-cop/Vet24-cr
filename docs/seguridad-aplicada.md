@@ -168,3 +168,7 @@ Adaptador puro de diagnóstico por campo ligado a snapshot, sin red ni escritura
 ### Registro privado de revisiones de enlaces (candidato inactivo)
 
 Migración 0003 y repositorio D1 interno: hashes de href/host, referencias opacas, snapshots, CAS de eventos, revocación y retiros sin reactivación. No contiene cuerpos de fuente ni URLs crudas; hashes no anonimizan. No aplicado en D1 remoto ni conectado a API/runner. Sin verificar: autenticación y autorización de escritores, aislamiento y retención D1 real, revalidación ante revocación, proyección de evidencia pública H-11 y resistencia a escrituras directas de DB.
+
+### Autorización editorial y revalidación de enlaces (candidato inactivo)
+
+Roles por subject autenticado y configuración privada del servidor; actor no tomado del formulario. Recibo privado ligado a snapshot/campos/revisiones, reconsulta D1 antes de cada futura operación; no MAC ni autorización global. Sin verificar: integración de guard/roles y configuración real, persistencia privada del recibo, carrera entre D1 y GitHub, proyección H-11, pruebas end-to-end. No conectado a rutas ni runner y no desplegado.
