@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import {parseLinkzipCache} from '../../src/lib/linkzip-cache-contract.ts';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { parseDocument, isMap, isScalar } from 'yaml';
@@ -21,7 +22,8 @@ const { commit, records } = readDebtCatalog(ref);
 // The plan reads the exact committed cache, not the working directory.
 const cacheText=readCommittedText(commit,'src/linkzip-cache.json');
 if(cacheText===null)throw Error('missing_committed_linkzip_cache');
-const linkzip=JSON.parse(cacheText) as Record<string,string>;
+const linkzip=parseLinkzipCache(cacheText);
+if(!linkzip)throw Error('invalid_committed_linkzip_cache');
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 type Change = { slug: string; field: ClinicLinkField; before: string; after: string; kind: string;
   pageHrefUnchanged: boolean; shortenedHrefUnchanged: boolean; displayTextUnchanged: boolean; linkzipHit: boolean };

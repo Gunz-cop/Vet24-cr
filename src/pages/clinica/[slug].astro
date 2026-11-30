@@ -7,6 +7,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import BadgeHorario from '../../components/BadgeHorario.astro';
 import { clinicPageHref, clinicLinkLabel } from '../../lib/clinic-links';
 import linkzipCacheData from '../../linkzip-cache.json';
+import {validLinkzipCache} from '../../lib/linkzip-cache-contract';
+if(!validLinkzipCache(linkzipCacheData))throw new Error('LINKZIP_CACHE_INVALID');
 const linkzipCache: Record<string, string> = linkzipCacheData;
 import { absoluteUrl, canonicalUrl, normalizeSlug } from '../../lib/seo';
 import { getClinicZoneSlug, getPriorityZoneBySlug, publishedProvinces } from '../../lib/zones';

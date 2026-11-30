@@ -1,3 +1,4 @@
+import {parseLinkzipCache} from '../../src/lib/linkzip-cache-contract.ts';
 import {verifyCommittedLinkInputs} from './plan-simulated-git-objects.ts';
 import {prepareEditoriallyBoundSimulatedLinkBlob} from './prepare-simulated-link-blob.ts';
 import {readLinkPublicationIntent} from '../../src/lib/admin/link-publication-outbox.ts';
@@ -28,15 +29,8 @@ async function prepareBoundProvenancedSimulatedLinkBlob(db:D1Database,lease:Leas
   const sourceBytes=Uint8Array.from(source.sourceBytes),cacheBytes=Uint8Array.from(source.cacheBytes);
   if(!verifyCommittedLinkInputs({snapshot,baseCommitBytes:source.baseCommitBytes,baseEntries:source.baseEntries,sourceBytes,cacheBytes}))
    return {status:'hold',reason:'provenance'};
-  let linkzip:Record<string,string>;
-  try{
-   const value:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(cacheBytes));
-   if(!value||typeof value!=='object'||Array.isArray(value))return {status:'hold',reason:'cache'};
-   const entries=Object.entries(value);
-   if(entries.length>4096||entries.some(([k,v])=>!k||k.length>2048||['__proto__','constructor','prototype'].includes(k)||
-    typeof v!=='string'||!v||v.length>2048))return {status:'hold',reason:'cache'};
-   linkzip=Object.assign(Object.create(null),Object.fromEntries(entries));
-  }catch{return {status:'hold',reason:'cache'};}
+  const linkzip=parseLinkzipCache(cacheBytes);
+  if(!linkzip)return {status:'hold',reason:'cache'};
   return await prepareEditoriallyBoundSimulatedLinkBlob(db,lease,{baseHead:obs.headSha,sourcePath:'src/content/clinicas/'+snapshot.slug+'.md',
    sourceBytes,linkzip,publisher:authority.publisher,registry:authority.registry,approvalRef:authority.approvalRef},clock);
  }catch{return {status:'unavailable',reason:'storage'};}

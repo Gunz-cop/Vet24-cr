@@ -121,3 +121,9 @@ test('stale lock requires manual reconciliation and blocks all requests',()=>fix
  assert.ok(!existsSync(join(dir,'.git/requests')));
  assert.equal(readFileSync(join(dir,'.git/vet24-linkzip.lock'),'utf8'),'99999999');
 }));
+
+test('H26.4-02 duplicate decoded destination keys fail before any provider request',()=>fixture((dir,sha)=>{
+ const run=execute(dir,['--public-commit',sha,'--confirm-public']);
+ assert.equal(run.status,1);assert.match(run.stdout,/LINKZIP_CACHE_INVALID/);
+ assert.ok(!existsSync(join(dir,'.git/requests')));
+},{cache:'{"a":"https://linkzip.uk/x","\\u0061":"https://linkzip.uk/y"}'}));

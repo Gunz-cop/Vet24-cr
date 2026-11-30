@@ -1,14 +1,9 @@
 // Verify the bytes returned by GitHub's Contents API against its blob id
 // and the cache actually bundled into the public page. Never follow cache URLs.
+import {parseLinkzipCache,validLinkzipCache,LINKZIP_CACHE_MAX_BYTES as MAX_BYTES} from '../linkzip-cache-contract.ts';
 const SHA=/^[a-f0-9]{40}$/;
-const MAX_BYTES=256*1024;
 type Result={status:'verified';cache:Readonly<Record<string,string>>}|{status:'invalid'|'mismatch'};
-function cacheEntries(value:unknown):[string,string][]|null{
- if(!value||typeof value!=='object'||Array.isArray(value))return null;
- const entries=Object.entries(value);
- if(entries.length>4096||entries.some(([k,v])=>!k||k.length>2048||['__proto__','constructor','prototype'].includes(k)||typeof v!=='string'||v.length>2048))return null;
- return (entries as [string,string][]).sort(([a],[b])=>a<b?-1:a>b?1:0);
-}
+const cacheEntries=(value:Record<string,string>)=>Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0);
 export async function verifyCommittedLinkCache(raw:unknown,bundled:unknown):Promise<Result>{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {status:'invalid'};
  const x=raw as Record<string,unknown>;
@@ -24,9 +19,9 @@ export async function verifyCommittedLinkCache(raw:unknown,bundled:unknown):Prom
   const input=new Uint8Array(header.length+bytes.length);input.set(header);input.set(bytes,header.length);
   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',input)),b=>b.toString(16).padStart(2,'0')).join('');
   if(actual!==x.sha)return {status:'mismatch'};
-  const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const parsed=parseLinkzipCache(bytes);
+  if(!parsed||!validLinkzipCache(bundled))return {status:'invalid'};
   const remote=cacheEntries(parsed),local=cacheEntries(bundled);
-  if(!remote||!local)return {status:'invalid'};
   if(JSON.stringify(remote)!==JSON.stringify(local))return {status:'mismatch'};
   return {status:'verified',cache:Object.fromEntries(remote)};
  }catch{return {status:'invalid'};}

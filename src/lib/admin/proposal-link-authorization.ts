@@ -1,3 +1,4 @@
+import {validLinkzipCache} from '../linkzip-cache-contract.ts';
 import { clinicPageHref,type ClinicLinkField } from '../clinic-links.ts';
 import { parsedClinicReviewHref } from '../clinic-link-review.ts';
 import { diagnoseProposalLinks,type LinkSnapshot,type ProposalLinkDiagnostic } from './proposal-link-review.ts';
@@ -34,7 +35,7 @@ export function proposalLinkTargets(base:Pick<TrustedBase,'current'>,patch:Reado
 export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedBase,
  patch:Readonly<Record<string,unknown>>,now:Date):Promise<CheckResult>{
  const {snapshot,current,linkzip}=base;
- if(!validSnapshot(snapshot)||(snapshot.blobSha===null)!==(current===null)||!Number.isFinite(now.getTime()))return {status:'invalid',diagnostics:[]};
+ if(!validLinkzipCache(linkzip)||!validSnapshot(snapshot)||(snapshot.blobSha===null)!==(current===null)||!Number.isFinite(now.getTime()))return {status:'invalid',diagnostics:[]};
  const {targets,values}=proposalLinkTargets(base,patch);
  const read=await loadLinkReviewContext(db,snapshot,targets,linkzip,now);
  if(read.status!=='available')return {status:read.status,diagnostics:[]};

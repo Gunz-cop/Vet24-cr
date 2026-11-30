@@ -611,3 +611,34 @@ test('H26.4-01 inspector rejects SQL clock regression below confirmed journal ti
  assert.deepEqual(await inspectSimulatedLinkJournal(finalInspectorSqlClock(db,t-1),lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'approval',stage:'tree'});
  assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
 }));
+
+
+test('H26.4-02 exact committed provenance cannot authorize a malformed cache',async()=>withDb(async db=>{
+ const badCache=Buffer.from('{"a":"https://linkzip.uk/x","b":"https://linkzip.uk/x"}');
+ const badSrcTree=gitHash('tree',Buffer.concat([Buffer.from('40000 content\0'),Buffer.from(contentTree,'hex'),
+  Buffer.from('100644 linkzip-cache.json\0'),Buffer.from(blob(badCache),'hex')]));
+ const badRoot=singleTree('src','40000',badSrcTree);
+ const badCommitBytes=Buffer.from(baseCommitBytes.toString('utf8').replace(root,badRoot));
+ const badSnapshot={...snapshot,baseCommit:gitHash('commit',badCommitBytes)};
+ const badSource={...committedSource,cacheBytes:badCache,baseCommitBytes:badCommitBytes,
+  baseEntries:[manifest.baseEntries[0],{path:cachePath,mode:'100644' as const,sha:blob(badCache)}],
+  observation:{...committedSource.observation,headSha:badSnapshot.baseCommit}};
+ // Seed a valid approval for exact malicious cache provenance using an empty
+ // trusted map only in the fixture. The committed-byte gate must reject it.
+ assert.equal((await appendLinkReview(db,{...review,snapshot:badSnapshot},clock())).status,'recorded');
+ const current=inspectClinicDocument(sourcePath,sourceBytes).clinic;assert.ok(current);
+ const receipt=await checkProposalLinkAuthorization(db,{snapshot:badSnapshot,current,linkzip:{}},patch,clock());
+ if(receipt.status!=='ready_for_editor')return assert.fail(receipt.status);
+ const projected=projectReviewedLinkPatch(badSnapshot,sourceBytes,patch);if(projected.status!=='projected')return assert.fail(projected.reason);
+ const queued=await enqueueApprovedLinkIntent(db,publisher,registry,{snapshot:badSnapshot,patch,approvalRef,receiptDigest:receipt.receipt.digest,
+  projectedSha256:projected.sha256,projectedBlobSha:blob(projected.bytes),policyVersion:1,expiresAt:t+3600},clock());
+ if(queued.status!=='recorded')return assert.fail(queued.status);
+ const read=await readLinkPublicationIntent(db,queued.operationId);if(read.status!=='available')return assert.fail(read.status);
+ assert.equal((await recordExactLinkApproval(db,publisher,registry,queued.operationId,await linkPublicationIntentFingerprint(read.intent),clock())).status,'recorded');
+ const lease=await claim(db,queued.operationId);
+ assert.deepEqual(await prepareProvenancedSimulatedLinkBlob(db,lease,badSource,authority,clock),{status:'hold',reason:'cache'});
+ assert.equal((await simulateJournaledLinkBlob(db,lease,badSource,authority,clock)).status,'hold');
+ assert.deepEqual(await journalStatuses(db,blobJournal),[]);
+ const badMap=JSON.parse(badCache.toString('utf8'));
+ assert.equal((await checkProposalLinkAuthorization(db,{snapshot:badSnapshot,current,linkzip:badMap},patch,clock())).status,'invalid');
+}));

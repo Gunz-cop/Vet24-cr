@@ -3,9 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseDocument, isMap, isScalar } from 'yaml';
+import {parseLinkzipCache,validLinkzipCache as validCache,isLinkzipAlias as alias,LINKZIP_CACHE_MAX_BYTES as maxBytes,LINKZIP_CACHE_MAX_ENTRIES} from '../src/lib/linkzip-cache-contract.ts';
 
 const cachePath='src/linkzip-cache.json';
-const maxBytes=256*1024;
 const fields=['web','facebook','instagram'];
 const git=(args,maxBuffer=2*1024*1024)=>execFileSync('git',args,{encoding:'utf8',maxBuffer,stdio:['ignore','pipe','ignore']});
 const report=(code)=>console.log(code);
@@ -38,15 +38,6 @@ function readLinks(text){
   return url?[{url,field}]:[];
  });
 }
-const alias=(value)=>typeof value==='string'&&/^https:\/\/linkzip\.uk\/[A-Za-z0-9_-]{1,128}$/.test(value);
-// The cache is a one-to-one mapping: never accept an alias owned by a
-// different exact destination, even if both URLs have the same host.
-function validCache(cache){
- if(!cache||typeof cache!=='object'||Array.isArray(cache)||Object.keys(cache).length>4096)return false;
- const entries=Object.entries(cache);
- return entries.every(([key,val])=>!!key&&key.length<=2048&&!['__proto__','constructor','prototype'].includes(key)&&alias(val))&&
-  new Set(entries.map(([,val])=>val)).size===entries.length;
-}
 function exactCheckout(commit){
  return git(['rev-parse','--verify','refs/remotes/origin/main^{commit}']).trim()===commit&&
   git(['rev-parse','--verify','HEAD^{commit}']).trim()===commit&&
@@ -70,13 +61,13 @@ function replaceCache(cache,expected){
  const data=JSON.stringify(cache,null,2);
  if(Buffer.byteLength(data)>maxBytes)throw Error('CACHE_LIMIT');
  const stat=fs.lstatSync(cachePath);
- if(!stat.isFile()||fs.readFileSync(cachePath,'utf8')!==expected)throw Error('CACHE_CHANGED');
+ if(!stat.isFile()||!fs.readFileSync(cachePath).equals(expected))throw Error('CACHE_CHANGED');
  const temp=join(dirname(cachePath),'.linkzip-cache-'+randomUUID()+'.tmp');
  let fd=null,created=false;
  try{
   fd=fs.openSync(temp,'wx',stat.mode&0o777);created=true;
   fs.writeFileSync(fd,data,'utf8');fs.fsyncSync(fd);fs.closeSync(fd);fd=null;
-  if(!fs.lstatSync(cachePath).isFile()||fs.readFileSync(cachePath,'utf8')!==expected)throw Error('CACHE_CHANGED');
+  if(!fs.lstatSync(cachePath).isFile()||!fs.readFileSync(cachePath).equals(expected))throw Error('CACHE_CHANGED');
   fs.renameSync(temp,cachePath);created=false;
  }finally{
   if(fd!==null)fs.closeSync(fd);
@@ -102,9 +93,9 @@ async function run(){
  }
  const apiKey=process.env.LINKZIP_API_KEY;
  if(!apiKey){fatal('LINKZIP_KEY_REQUIRED');return;}
- const expected=git(['show',commit+':'+cachePath],maxBytes);
- const cache=JSON.parse(expected);
- if(!validCache(cache)||!fs.lstatSync(cachePath).isFile()||fs.readFileSync(cachePath,'utf8')!==expected){
+ const expected=execFileSync('git',['show',commit+':'+cachePath],{maxBuffer:maxBytes,stdio:['ignore','pipe','ignore']});
+ const cache=parseLinkzipCache(expected);
+ if(!cache||!fs.lstatSync(cachePath).isFile()||!fs.readFileSync(cachePath).equals(expected)){
   fatal('LINKZIP_CACHE_INVALID');return;
  }
  const usedAliases=new Set(Object.values(cache));
@@ -121,7 +112,7 @@ async function run(){
    if(!Object.hasOwn(cache,item.url)&&!missing.has(item.url))missing.set(item.url,item);
   }
  }
- if(Object.keys(cache).length+missing.size>4096){fatal('LINKZIP_CATALOG_LIMIT');return;}
+ if(Object.keys(cache).length+missing.size>LINKZIP_CACHE_MAX_ENTRIES){fatal('LINKZIP_CATALOG_LIMIT');return;}
  report('LINKZIP_CANDIDATES_'+missing.size+'_SKIPPED_FILES_'+skipped);
  let success=0,failed=0;
  for(const [index,item] of [...missing.values()].entries()){

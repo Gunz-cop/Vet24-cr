@@ -341,3 +341,7 @@ Auditoría H26.4 comunicada por el propietario: 0 P0, 1 P1 (H-11), 4 P2, 1 P3. I
 ## H26.5b — Reloj del inspector
 
 CI #188 aprobada, H26.5a validado. H26.4-01: observación final primaria comprueba simultáneamente vigencia SQL de lease, aprobación y recibo exactos, conservando la comparación del diario. Cuatro contrapruebas nuevas. Informe `docs/admin/auditorias/h26-5b-inspector-clock.md`. CI propia pendiente; H-11 abierta, piloto bloqueado. Siguiente H26.4-02 (contrato de caché compartido).
+
+## H26.5c — Contrato transversal Linkzip
+
+CI #189 aprobada, H26.5b validado. H26.4-02: lector de bytes estricto compartido y validación de mapas en CLI, procedencia sintética, autorización administrativa, planificación y build/fichas. Ocho contrapruebas nuevas, caché sin cambios. Informe `docs/admin/auditorias/h26-5c-linkzip-contract.md`. CI propia pendiente. Siguiente H26.4-03 y H26.4-04. H-11 abierta, piloto bloqueado.
