@@ -250,10 +250,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     for(const path of ['/api/admin/clinic-proposals/','/api/admin/operations/'+operationId+'/retry/']){
       for(const body of ['not JSON',JSON.stringify({slug,newClinic:false,evidence:marker,reason:marker})]){
         const response=await post(path,body);
-        assert.equal(response.status,410);
+        const malformed=body==='not JSON';
+        assert.equal(response.status,malformed?422:410);
         assert.equal(response.headers.get('cache-control'),'private, no-store');
         const result=await response.json();
-        assert.equal(result.error,'LEGACY_PROPOSALS_RETIRED');
+        assert.equal(result.error,malformed?'INVALID_BODY':'LEGACY_PROPOSALS_RETIRED');
         assert.ok(!JSON.stringify(result).includes(marker));
       }
     }
