@@ -859,13 +859,15 @@ export async function linkDiagnostics(request:Request,subject:string){
   let metadata:unknown;
   try{
    const cacheResponse=await fetch(cfg.GITHUB_API_URL!.replace(/\/$/,'')+'/repos/'+cfg.GITHUB_REPOSITORY+'/contents/src/linkzip-cache.json?ref='+encodeURIComponent(x.baseCommit),{
-    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},redirect:'error',signal:controller.signal
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},redirect:'manual',signal:controller.signal
    });
    if(!cacheResponse.ok)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el caché de enlaces.');
    // Contents metadata is trusted infrastructure, not an arbitrary URL;
    // still bound the response before parsing.
+   stage='cache_body';
    const bytes=await cacheResponse.arrayBuffer();
    if(bytes.byteLength>1024*1024)return fail(503,'LIVE_UNAVAILABLE','Caché de enlaces no disponible.');
+   stage='cache_json';
    metadata=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }finally{clearTimeout(timer);}
   stage='cache_verify';

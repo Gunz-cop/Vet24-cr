@@ -109,6 +109,8 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   const expectedCommit = 'a'.repeat(40);
   let expectedBlobSha = null;
   let githubBlobSha = null;
+  let cacheRequests=0;
+  let cacheMode='normal';
   const cacheBytes=readFileSync('src/linkzip-cache.json');
   const cacheSha=createHash('sha1').update(`blob ${cacheBytes.byteLength}\0`).update(cacheBytes).digest('hex');
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
@@ -122,7 +124,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
       if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
       if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
-      if (request.url.includes('/contents/src/linkzip-cache.json?')) return Response.json({sha:cacheSha,type:'file',path:'src/linkzip-cache.json',encoding:'base64',size:cacheBytes.byteLength,content:cacheBytes.toString('base64')});
+      if (request.url.includes('/contents/src/linkzip-cache.json?')) {
+        cacheRequests++;
+        if(cacheMode==='redirect') return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({sha:cacheMode==='mismatch'?'b'.repeat(40):cacheSha,type:'file',path:'src/linkzip-cache.json',encoding:'base64',size:cacheBytes.byteLength,content:cacheBytes.toString('base64')});
+      }
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
@@ -152,7 +158,10 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const diagnose=(body,extra={})=>fetch('/api/admin/link-diagnostics/',{method:'POST',headers:{'Content-Type':'application/json','X-Vet24-Admin':'1',...extra},body:JSON.stringify(body)});
     assert.equal((await diagnose({...diagnosticBody,authority:'editor_reviewed'})).status,422);
     assert.equal((await diagnose({...diagnosticBody,blobSha:'b'.repeat(40)})).status,409);
-    assert.equal((await diagnose(diagnosticBody)).status,503,'missing migration fails closed');
+    const noMigration=await diagnose(diagnosticBody);
+    assert.equal(noMigration.status,503,'missing migration fails closed');
+    assert.equal((await noMigration.json()).message,'Revisiones no disponibles.','must reach D1, not an unrelated transport failure');
+    assert.equal(cacheRequests,1);
     const linkMigration=readFileSync('migrations/0003_private_link_reviews.sql','utf8').replace(/^--.*$/gm,'');
     for(const statement of linkMigration.split(';').map(sql=>sql.trim()).filter(Boolean))await db.prepare(statement).run();
     const diagnostic=await diagnose(diagnosticBody);
@@ -163,6 +172,10 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(diagnosticReport.diagnostics.find(d=>d.field==='web').reason,'review_required');
     assert.equal(diagnosticReport.scope,'links_only_no_publication_authority');
     assert.ok(!('receipt' in diagnosticReport));assert.ok(!JSON.stringify(diagnosticReport).includes(diagnosticBody.links.web));
+    assert.equal(cacheRequests,2);
+    cacheMode='redirect';assert.equal((await diagnose(diagnosticBody)).status,503);
+    cacheMode='mismatch';assert.equal((await diagnose(diagnosticBody)).status,409);
+    cacheMode='normal';
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_review_events').first()).n,0);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM clinic_proposals').first()).n,0);
 

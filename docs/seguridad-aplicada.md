@@ -220,3 +220,5 @@ CI 46334055522: 288/288 unitarias; Worker compilado 2/3, falla el contrato D1 al
 ### Frontera de publicación H-11 (candidato inactivo)
 
 Proyector Node solo de enlaces existentes: verifica blob y equivalencia, no copia cuerpo/evidencia privada ni escribe Git. No representa control de privacidad integral ni prueba autoridad; H-11 sigue abierta, escritor legacy no conectado, pendientes pruebas de marcador en solicitudes Git, outbox, revalidación y revisión independiente. [Contrato](admin/frontera-publicacion-privada.md).
+
+- CI 46334497461: 290/290 unitarias, Worker 2/3. Los códigos nuevos sitúan el fallo en cache_fetch, no se confirma todavía causa raíz. Se cambia redirect:error a manual (ninguna redirección se sigue, status no 2xx falla), separa etapa cache_body/cache_json y amplía fixture: contador de solicitudes, 302, hash alterado, comprobación de que ausencia de migración alcanza D1 y no falla por transporte. No rebajar expectativa 200 ni desactivar prueba. CI pendiente.
