@@ -224,3 +224,7 @@ Proyector Node solo de enlaces existentes: verifica blob y equivalencia, no copi
 - CI 46334497461: 290/290 unitarias, Worker 2/3. Los códigos nuevos sitúan el fallo en cache_fetch, no se confirma todavía causa raíz. Se cambia redirect:error a manual (ninguna redirección se sigue, status no 2xx falla), separa etapa cache_body/cache_json y amplía fixture: contador de solicitudes, 302, hash alterado, comprobación de que ausencia de migración alcanza D1 y no falla por transporte. No rebajar expectativa 200 ni desactivar prueba. CI pendiente.
 
 - CI 46334758619 y 46334864840: 292/293 unitarias, falla caso positivo de proyección CRLF (blocked, sin código en aserción); Worker y E2E no ejecutados. Se conserva prueba positiva CRLF y se añade LF, imprime motivo cerrado si falla. Se compara mapa Astro por entradas propias (no prototipo del contenedor), y se exige además equivalencia de datos completos mediante clinicSchema.strict antes/después contra lector estricto, sin normalizar finales de línea ni relajar comparación de cuerpo/bytes. Se distinguen fallos de parseo, equivalencia Astro y lector estricto; causa raíz por confirmar en CI. No se activa escritor.
+
+### Outbox de publicación de enlaces (diseño, sin aplicar)
+
+Cola segregada y aprobación específica, CAS/lease, revalidación y reconciliación antes de efectos Git; sin código ni migración nueva, legacy no modificado. Sin verificar: implementación, transición legacy, retención, atomicidad no disponible entre D1/GitHub, gate de merge y auditoría. [Contrato](admin/frontera-publicacion-privada.md).

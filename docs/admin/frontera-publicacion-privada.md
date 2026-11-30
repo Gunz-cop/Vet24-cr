@@ -22,3 +22,44 @@ La cola legacy acepta cuerpo Markdown y evidence v1 proporcionados por cliente. 
 - Revisión independiente de autoridad y semántica (un teléfono puede ser comercial o privado); la validación de formato no equivale a anonimización.
 - Prueba integrada de revocación antes del primer blob, entre etapas y después de respuesta perdida, CAS/lease y detección de PR/refs inesperadas. Ningún bypass por payload v1, reintento, fila anterior o editor alternativo.
 - Definir migración de evidencia, retención/respaldos, separación de roles y respuesta a exposición accidental. No publicar P1 real antes de completar H-11.
+
+
+## Hito 24b — contrato de outbox de publicación de enlaces (diseño, no activado)
+
+Decisión: crear una tabla y un ejecutor distintos de clinic_proposals/payload_json. La migración futura será aditiva, sin copiar ni promover filas legacy; su cron actual no recibe las filas nuevas. No modificar el comportamiento existente sin una decisión explícita de transición. Antes de habilitar cualquier escritura nueva se debe cerrar la vía legacy o limitarla de modo que no pueda eludir la frontera H-11. Las propuestas antiguas pendientes o en ejecución requieren inventario y decisión humana (conservar, cancelar, o recrear desde expediente revisado). Nunca confiar en su evidence v1 ni en un SHA registrado sin comprobar el objeto remoto.
+
+### Sobre inmutable de intención (versión 1, solo enlace de ficha existente)
+
+- operationId generado por servidor (UUID v4), slug y ruta derivada de la identidad, baseCommit y blobSha exactos; no admitir altas ni rutas de cliente.
+- patch en orden fijo web/facebook/instagram (ausente equivale a conservar, cadena vacía equivale a retirar), solo valores aprobados. Guardar en D1 privado, no en una PR ni en mensajes. No conservar cuerpo, sidecar, raw HTML, texto libre, informante ni credenciales. No se puede reconstruir un href a partir de la huella de revisión: resolver primero el candidato privado.
+- enlace a decisión editorial de publicación y actor opaco, distinto del mero rol review_links o propose. Definir permiso publish_links de servidor y verificarlo al aprobar y al revalidar. Aprobación explícita sobre artefacto exacto; una retirada también requiere autorización de publicación. Configuración sin rol o desconocida deniega.
+- digest del recibo de checkProposalLinkAuthorization, SHA256 de bytes proyectados, Git blob SHA1 esperado, versión de política/proyector y huella canónica de toda la intención. El hash no es MAC y no autentica una fila alterada por un actor con acceso a SQL; la autoridad es el almacén protegido y las decisiones verificadas. No aceptar recibos/huellas de cliente. Congelar intención después de aprobar; cambio de contenido, política, base o decisión exige nueva intención.
+- Instantes UTC en segundos, aprobación y plazo máximo de ejecución propuesto de 24h (decisión técnica por revisar; no amplía vigencia de fuentes). La expiración de cualquiera de sus revisiones prevalece. Validar con reloj del servidor, sin reutilizar una autorización antigua.
+
+### Estado mutable separado (CAS)
+
+| Estado | Acción admitida |
+|---|---|
+| ready | Tomar lease con state_version y clock; ninguna escritura Git aún. |
+| leased | Revalidar autorización, base, snapshot y bytes; si no coinciden, hold. |
+| blob_verified | Git confirmó el blob esperado o se reconcilió por SHA y bytes; comprobar permiso otra vez. |
+| tree_verified | Árbol derivado del árbol Git real del commit base, diff exacto a un solo path; sidecar y resto de árbol intactos. |
+| commit_verified | Commit confirmado con árbol y padre esperados; no adoptar commit desconocido. |
+| ref_verified | Ref de operación creada desde commit verificado, sin force; comprobar que apunta al SHA esperado. |
+| pr_open | PR draft identificada por repositorio, base, head/ref y SHA exactos; sin auto-merge. |
+| hold | Invalidez/expiración/revocación/conflicto; no se reanuda sin nueva decisión. |
+| reconcile_required | Efecto remoto incierto, lease perdida, PR o ref divergente: no reintentar escritura a ciegas. |
+| cancelled | Estado terminal; conserva trazabilidad privada según retención aprobada. |
+
+Cada transición compara operationId, state_version, lease_owner, lease_until vigente y estado anterior; incrementar versión. Obtener reloj justo antes de cada efecto, comprobar lease y releer D1 en primary; lease no sustituye autorización. Revalidar base actual en todas las etapas, no únicamente al inicio. No mantener transacciones abiertas durante HTTP. Usar un registro de intención de efecto antes de POST/PATCH, y reconciliar por identificadores deterministas o lectura de objetos exactos si se pierde respuesta. Una respuesta remota corrupta, objeto ausente inesperado o cambio de ref requiere hold/reconcile, no aceptación por existencia. No usar commit SHA como base_tree, sino tree.sha comprobado del commit. No crear ramas antes de comprobar privacidad y proyectar bytes.
+
+### Carrera de revocación y compensación
+
+La revalidación D1 y el efecto Git son sistemas distintos: no se promete exclusión atómica. Revalidar inmediatamente antes y después de cada efecto; si la autorización cambió durante la llamada, detener, registrar solo códigos y referencias opacas, impedir posteriores efectos. Si ya existe ref/PR, reconciliar y retirar/cerrar según decisión de operador, nunca force ni borrar historial automáticamente. Mantener PR draft hasta un gate requerido de publicación sobre base y head actuales (incl. expiración y retiro), aún no implementado. Si ya se expusieron bytes privados, cierre de PR no elimina blobs ni cachés; activar protocolo de incidente y revocación de credenciales según alcance. Git no recibe evidencia privada en ningún paso.
+
+### Pruebas previas a habilitación
+
+1. D1 local: migración separada, unicidad, validación estricta, CAS concurrente, lease vencida, cambio de versión, revocación/retiro/expiración, payload alterado, fila legacy no elegible.
+2. Ejecutor falso: contar todas las llamadas Git, exigir cero mutaciones ante falla de autorización/proyección/privacidad, y cero marcadores privados en peticiones, logs, respuestas, objetos/PR y artefactos. Validar bytes exactos y paths, distinguir árbol/commit/blob.
+3. Simular pérdida de respuesta antes/después de mutación, concurrencia con revocación, ref/PR inesperados, avance de base y cambio de política. No duplicar PR ni reintentar a ciegas; estado reconcile_required cuando no se pueda demostrar equivalencia.
+4. Worker integrado y panel autenticado: diagnóstico y aprobación separados; mensajes de alcance, no exponer recibos ni actores ni datos privados. No habilitar permiso o cron hasta auditoría independiente del camino completo, retención y reversión.
