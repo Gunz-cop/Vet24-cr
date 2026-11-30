@@ -26,7 +26,7 @@ test("token ausente, vacío o no string → missing-token sin llamar a la red", 
 });
 
 test("success:true → ok, con POST a siteverify con secret y response", async () => {
-  const { impl, calls } = fakeFetch(() => json({ success: true }));
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   const r = await verifyTurnstile({ token: "tok", secret: "sec", fetchImpl: impl });
   assert.deepEqual(r, { ok: true });
   assert.equal(calls.length, 1);
@@ -82,7 +82,41 @@ test("hostname vet24cr.com → ok; localhost y example.com solo con allowDevHost
 });
 
 test("remoteip se envía cuando se conoce", async () => {
-  const { impl, calls } = fakeFetch(() => json({ success: true }));
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   await verifyTurnstile({ token: "t", secret: "s", remoteIp: "203.0.113.7", fetchImpl: impl });
   assert.equal((calls[0].init?.body as FormData).get("remoteip"), "203.0.113.7");
+});
+
+test("success:true sin hostname, con null, vacío o no cadena → rejected (también con allowDevHostnames)", async () => {
+  const bodies: unknown[] = [
+    { success: true },
+    { success: true, hostname: null },
+    { success: true, hostname: "" },
+    { success: true, hostname: 123 },
+    { success: true, hostname: ["vet24cr.com"] },
+  ];
+  for (const body of bodies) {
+    for (const allowDevHostnames of [false, true]) {
+      const { impl } = fakeFetch(() => json(body));
+      assert.deepEqual(
+        await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl, allowDevHostnames }),
+        { ok: false, reason: "rejected" },
+        JSON.stringify(body),
+      );
+    }
+  }
+});
+
+test("siteverify se llama con un signal de aborto", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
+  await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl });
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
+  assert.equal(calls[0].init?.signal?.aborted, false);
+});
+
+test("TimeoutError o AbortError del fetch → unavailable", async () => {
+  for (const name of ["TimeoutError", "AbortError"]) {
+    const { impl } = fakeFetch(() => { throw new DOMException("agotado", name); });
+    assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" }, name);
+  }
 });

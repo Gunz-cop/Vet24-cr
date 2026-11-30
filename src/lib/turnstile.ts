@@ -14,6 +14,8 @@ export const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const ALLOWED_HOSTNAME = "vet24cr.com";
+/** Tiempo máximo de la llamada a `siteverify`; al agotarse falla cerrado (`unavailable`). */
+export const TURNSTILE_VERIFY_TIMEOUT_MS = 5000;
 
 export type TurnstileResult =
   | { ok: true }
@@ -43,7 +45,11 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
 
   let response: Response;
   try {
-    response = await fetchImpl(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
+    response = await fetchImpl(TURNSTILE_VERIFY_URL, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(TURNSTILE_VERIFY_TIMEOUT_MS),
+    });
   } catch {
     return { ok: false, reason: "unavailable" };
   }
@@ -60,10 +66,10 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
   const result = data as { success?: unknown; hostname?: unknown };
   if (result.success !== true) return { ok: false, reason: "rejected" };
 
-  if (result.hostname !== undefined) {
-    const host = result.hostname;
-    const hostOk = host === ALLOWED_HOSTNAME || (allowDevHostnames && (host === "localhost" || host === "example.com"));
-    if (!hostOk) return { ok: false, reason: "rejected" };
-  }
+  // El hostname es obligatorio: ausente, no cadena o distinto → rejected (falla cerrado).
+  const host = result.hostname;
+  if (typeof host !== "string") return { ok: false, reason: "rejected" };
+  const hostOk = host === ALLOWED_HOSTNAME || (allowDevHostnames && (host === "localhost" || host === "example.com"));
+  if (!hostOk) return { ok: false, reason: "rejected" };
   return { ok: true };
 }
