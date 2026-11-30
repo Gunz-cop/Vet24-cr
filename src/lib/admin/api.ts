@@ -8,6 +8,7 @@ import { authorizeEditorialRole } from "./editorial-authorization.ts";
 import { checkProposalLinkAuthorization } from "./proposal-link-authorization.ts";
 import bundledLinkCache from "../../linkzip-cache.json";
 import { verifyCommittedLinkCache } from "./verified-link-cache.ts";
+import {readBoundedGithubJson,GITHUB_READ_BUDGET_MS} from "./bounded-github-read.ts";
 import { isOverrideUnexpired, parseOverrideExpiration } from "../override-utils.ts";
 
 export const ADMIN_HEADERS = {
@@ -172,23 +173,24 @@ const baseCommit = () => {
   };
   return values.ADMIN_BASE_COMMIT || values.CF_PAGES_COMMIT_SHA || null;
 };
-async function verifyGithubSource(slug: string, expectedCommit: string, expectedBlob: string | null) {
+async function verifyGithubSource(slug: string, expectedCommit: string, expectedBlob: string | null, deadline=Date.now()+GITHUB_READ_BUDGET_MS) {
   const values = env as unknown as { GITHUB_API_URL?: string; GITHUB_REPOSITORY?: string; GITHUB_TOKEN?: string };
   if (!values.GITHUB_API_URL || !values.GITHUB_REPOSITORY || !values.GITHUB_TOKEN)
     return { configured: false, commit: false, blob: null as string | null };
   const api = values.GITHUB_API_URL.replace(/\/$/, "");
   const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${values.GITHUB_TOKEN}` };
   try {
-    const commitResponse = await fetch(`${api}/repos/${values.GITHUB_REPOSITORY}/commits/${encodeURIComponent(expectedCommit)}`, { headers });
-    if (!commitResponse.ok) return { configured: true, commit: false, blob: null };
-    const commit = (await commitResponse.json()) as { sha?: unknown };
+    const commitResponse = await readBoundedGithubJson(`${api}/repos/${values.GITHUB_REPOSITORY}/commits/${encodeURIComponent(expectedCommit)}`,headers,deadline);
+    if (commitResponse.status!==200) return { configured: true, commit: false, blob: null };
+    const commit = commitResponse.value as { sha?: unknown };
     if (commit.sha !== expectedCommit) return { configured: true, commit: false, blob: null };
     if (expectedBlob === null) return { configured: true, commit: true, blob: null };
     for (const extension of ["md", "mdx"]) {
       const path = `src/content/clinicas/${slug}.${extension}`;
-      const response = await fetch(`${api}/repos/${values.GITHUB_REPOSITORY}/contents/${path}?ref=${encodeURIComponent(expectedCommit)}`, { headers });
-      if (!response.ok) continue;
-      const content = (await response.json()) as { sha?: unknown };
+      const response = await readBoundedGithubJson(`${api}/repos/${values.GITHUB_REPOSITORY}/contents/${path}?ref=${encodeURIComponent(expectedCommit)}`,headers,deadline);
+      if (response.status===404) continue;
+      if (response.status!==200) return { configured: true, commit: false, blob: null };
+      const content = response.value as { sha?: unknown };
       return { configured: true, commit: true, blob: typeof content.sha === "string" ? content.sha : null };
     }
     return { configured: true, commit: true, blob: null };
@@ -848,28 +850,17 @@ export async function linkDiagnostics(request:Request,subject:string){
   const localBlob=await sourceBlobSha(x.slug);
   if(localBlob!==x.blobSha)return fail(409,'CONFLICT','El contenido de la ficha cambió.');
   stage='source_verify';
-  const source=await verifyGithubSource(x.slug,x.baseCommit,x.blobSha);
+  const deadline=Date.now()+GITHUB_READ_BUDGET_MS;
+  const source=await verifyGithubSource(x.slug,x.baseCommit,x.blobSha,deadline);
   if(!source.configured||!source.commit)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el commit.');
   if(source.blob!==x.blobSha)return fail(409,'CONFLICT','El contenido fuente cambió.');
   // Fixed path, no redirects, bounded wait. Verify the committed bytes and
   // compare the parsed mapping with the JSON actually bundled by Astro.
   stage='cache_fetch';
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),5000);
-  let metadata:unknown;
-  try{
-   const cacheResponse=await fetch(cfg.GITHUB_API_URL!.replace(/\/$/,'')+'/repos/'+cfg.GITHUB_REPOSITORY+'/contents/src/linkzip-cache.json?ref='+encodeURIComponent(x.baseCommit),{
-    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},redirect:'manual',signal:controller.signal
-   });
-   if(!cacheResponse.ok)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el caché de enlaces.');
-   // Contents metadata is trusted infrastructure, not an arbitrary URL;
-   // still bound the response before parsing.
-   stage='cache_body';
-   const bytes=await cacheResponse.arrayBuffer();
-   if(bytes.byteLength>1024*1024)return fail(503,'LIVE_UNAVAILABLE','Caché de enlaces no disponible.');
-   stage='cache_json';
-   metadata=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-  }finally{clearTimeout(timer);}
+  const cacheResponse=await readBoundedGithubJson(cfg.GITHUB_API_URL!.replace(/\/$/,'')+'/repos/'+cfg.GITHUB_REPOSITORY+'/contents/src/linkzip-cache.json?ref='+encodeURIComponent(x.baseCommit),
+   {Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},deadline);
+  if(cacheResponse.status!==200)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el caché de enlaces.');
+  const metadata=cacheResponse.value;
   stage='cache_verify';
   const verified=await verifyCommittedLinkCache(metadata,bundledLinkCache);
   if(verified.status==='mismatch')return fail(409,'CONFLICT','El caché de enlaces no coincide con la revisión.');

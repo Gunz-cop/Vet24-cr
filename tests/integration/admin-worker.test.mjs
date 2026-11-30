@@ -111,6 +111,7 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   let githubBlobSha = null;
   let cacheRequests=0;
   let cacheMode='normal';
+  let sourceMode='normal';
   const cacheBytes=readFileSync('src/linkzip-cache.json');
   const cacheSha=createHash('sha1').update(`blob ${cacheBytes.byteLength}\0`).update(cacheBytes).digest('hex');
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
@@ -122,10 +123,19 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
-      if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
-      if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
+      if (request.url.includes('/commits/')) {
+        if(sourceMode==='oversize_commit')return new Response('x'.repeat(1048577));
+        if(sourceMode==='redirect_commit')return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({ sha: expectedCommit });
+      }
+      if (request.url.includes('/contents/src/content/clinicas/')) {
+        if(sourceMode==='oversize_clinic')return new Response('x'.repeat(1048577));
+        if(sourceMode==='redirect_clinic')return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({ sha: githubBlobSha });
+      }
       if (request.url.includes('/contents/src/linkzip-cache.json?')) {
         cacheRequests++;
+        if(cacheMode==='oversize')return new Response('x'.repeat(1048577));
         if(cacheMode==='redirect') return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
         return Response.json({sha:cacheMode==='mismatch'?'b'.repeat(40):cacheSha,type:'file',path:'src/linkzip-cache.json',encoding:'base64',size:cacheBytes.byteLength,content:cacheBytes.toString('base64')});
       }
@@ -175,7 +185,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(cacheRequests,2);
     cacheMode='redirect';assert.equal((await diagnose(diagnosticBody)).status,503);
     cacheMode='mismatch';assert.equal((await diagnose(diagnosticBody)).status,409);
+    cacheMode='oversize';assert.equal((await diagnose(diagnosticBody)).status,503);
     cacheMode='normal';
+    const beforeRejectedSource=cacheRequests;
+    for(const mode of ['oversize_commit','redirect_commit','oversize_clinic','redirect_clinic']){sourceMode=mode;assert.equal((await diagnose(diagnosticBody)).status,503);}
+    sourceMode='normal';assert.equal(cacheRequests,beforeRejectedSource);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_review_events').first()).n,0);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM clinic_proposals').first()).n,0);
 
