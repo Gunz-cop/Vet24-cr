@@ -5,12 +5,13 @@ import {createHash} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {appendLinkReview} from '../../src/lib/admin/link-review-store.ts';
 import {checkProposalLinkAuthorization} from '../../src/lib/admin/proposal-link-authorization.ts';
-import {enqueueApprovedLinkIntent,claimLinkPublicationIntent} from '../../src/lib/admin/link-publication-outbox.ts';
+import {enqueueApprovedLinkIntent,claimLinkPublicationIntent,readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../src/lib/admin/link-publication-outbox.ts';
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {simulateJournaledLinkBlob} from '../../scripts/clinics/simulate-journaled-link-blob.ts';
 import {simulateJournaledLinkStage} from '../../scripts/clinics/simulate-journaled-link-stage.ts';
-import {prepareProvenancedSimulatedLinkBlob} from '../../scripts/clinics/prepare-provenanced-simulated-link-blob.ts';
+import {recordExactLinkApproval,checkExactLinkApproval,revokeExactLinkApproval} from '../../src/lib/admin/link-publication-approval.ts';
+import {prepareProvenancedSimulatedLinkBlob,prepareApprovedProvenancedSimulatedLinkBlob} from '../../scripts/clinics/prepare-provenanced-simulated-link-blob.ts';
 import {prepareSimulatedLinkBlob} from '../../scripts/clinics/prepare-simulated-link-blob.ts';
 const clock=()=>new Date('2026-11-29T12:00:00Z'),t=clock().getTime()/1000;
 const registry=[{sub:'publisher',actorRef:'actor-publisher',roles:['publish_links']}];
@@ -35,13 +36,13 @@ const review={snapshot,field:'web',href,expectedRevision:0,finding:'matched_bran
 async function withDb(fn:(db:D1Database)=>Promise<void>){
  const mf=new Miniflare(convertV4MiniflareOptions({name:'simulate-publication-blob',script:"export default { fetch(){return new Response('ok')} }",modules:true,d1Databases:['DB']}));
  try{const db=await mf.getD1Database('DB');
- for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql','0005_link_blob_simulation.sql','0006_link_stage_simulation.sql']){
+ for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql','0005_link_blob_simulation.sql','0006_link_stage_simulation.sql','0007_link_publication_approval.sql']){
   const sql=readFileSync(new URL('../../migrations/'+name,import.meta.url),'utf8');
   for(const q of sql.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
  }
  await fn(db);}finally{await mf.dispose();}
 }
-async function seed(db:D1Database,overrides:Record<string,unknown>={}){
+async function seedReady(db:D1Database,overrides:Record<string,unknown>={}){
  assert.equal((await appendLinkReview(db,review,clock())).status,'recorded');
  const current=inspectClinicDocument(sourcePath,sourceBytes).clinic;assert.ok(current);
  const receipt=await checkProposalLinkAuthorization(db,{snapshot,current,linkzip:{}},patch,clock());
@@ -50,8 +51,14 @@ async function seed(db:D1Database,overrides:Record<string,unknown>={}){
  const queued=await enqueueApprovedLinkIntent(db,publisher,registry,{snapshot,patch,approvalRef,receiptDigest:receipt.receipt.digest,
  projectedSha256:projected.sha256,projectedBlobSha:blob(projected.bytes),policyVersion:1,expiresAt:t+3600,...overrides},clock());
  if(queued.status!=='recorded')return assert.fail(queued.status);
- const claim=await claimLinkPublicationIntent(db,queued.operationId,0,clock());if(claim.status!=='claimed')return assert.fail(claim.status);
- return {operationId:queued.operationId,owner:claim.owner,version:claim.version};
+ return queued.operationId;
+}
+async function claim(db:D1Database,operationId:string){
+ const claimed=await claimLinkPublicationIntent(db,operationId,0,clock());if(claimed.status!=='claimed')return assert.fail(claimed.status);
+ return {operationId,owner:claimed.owner,version:claimed.version};
+}
+async function seed(db:D1Database,overrides:Record<string,unknown>={}){
+ return claim(db,await seedReady(db,overrides));
 }
 test('pre-effect simulation reprojects exact committed bytes and exposes no private envelope',async()=>withDb(async db=>{
  const lease=await seed(db),r=await prepareSimulatedLinkBlob(db,lease,verified,clock);
@@ -165,4 +172,41 @@ test('verified provenance cannot override revoked links, missing publisher autho
   assert.equal((await prepareProvenancedSimulatedLinkBlob(db,lease,committedSource,a,clock)).status,'hold');
  assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
  assert.deepEqual(await prepareProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock),{status:'hold',reason:'receipt'});
+}));
+
+async function approvalFixture(db:D1Database){
+ const operationId=await seedReady(db);
+ const read=await readLinkPublicationIntent(db,operationId);
+ if(read.status!=='available')return assert.fail(read.status);
+ return {operationId,digest:await linkPublicationIntentFingerprint(read.intent)};
+}
+test('exact approval requires an explicit matching decision, is unique, and binds the entire intent',async()=>withDb(async db=>{
+ const {operationId,digest}=await approvalFixture(db);
+ assert.deepEqual(await checkExactLinkApproval(db,publisher,registry,operationId,clock()),{status:'hold'});
+ assert.equal((await recordExactLinkApproval(db,publisher,registry,operationId,'f'.repeat(64),clock())).status,'hold');
+ assert.equal((await recordExactLinkApproval(db,publisher,[],operationId,digest,clock())).status,'denied');
+ const attempts=await Promise.all([recordExactLinkApproval(db,publisher,registry,operationId,digest,clock()),recordExactLinkApproval(db,publisher,registry,operationId,digest,clock())]);
+ assert.deepEqual(attempts.map(r=>r.status).sort(),['conflict','recorded']);
+ assert.deepEqual(await checkExactLinkApproval(db,publisher,registry,operationId,clock()),{status:'approved'});
+ const row=await db.prepare('SELECT * FROM admin_link_publication_approvals').first();
+ assert.equal(row?.intent_digest,digest);assert.ok(!JSON.stringify(row).includes(href));
+ const lease=await claim(db,operationId);
+ assert.equal((await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock)).status,'ready_for_simulated_blob');
+}));
+test('approval absence, revocation, role change and expiration block the combined preflight',async()=>withDb(async db=>{
+ const {operationId,digest}=await approvalFixture(db);
+ assert.equal((await recordExactLinkApproval(db,publisher,registry,operationId,digest,clock())).status,'recorded');
+ const lease=await claim(db,operationId);
+ assert.equal((await checkExactLinkApproval(db,publisher,[],operationId,clock())).status,'denied');
+ assert.equal((await checkExactLinkApproval(db,publisher,registry,operationId,new Date(NaN))).status,'hold');
+ assert.equal((await checkExactLinkApproval(db,publisher,registry,operationId,new Date((t+3600)*1000))).status,'hold');
+ assert.equal((await revokeExactLinkApproval(db,publisher,registry,operationId,clock())).status,'revoked');
+ assert.deepEqual(await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock),{status:'hold',reason:'approval'});
+ assert.equal((await revokeExactLinkApproval(db,publisher,registry,operationId,clock())).status,'conflict');
+ assert.equal((await recordExactLinkApproval(db,publisher,registry,operationId,digest,clock())).status,'hold');
+}));
+test('an existing leased intent without a recorded approval is never promoted automatically',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.deepEqual(await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock),{status:'hold',reason:'approval'});
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_publication_approvals').first())?.n,0);
 }));

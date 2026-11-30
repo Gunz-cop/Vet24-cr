@@ -2,6 +2,8 @@ import {verifyCommittedLinkInputs} from './plan-simulated-git-objects.ts';
 import {prepareSimulatedLinkBlob} from './prepare-simulated-link-blob.ts';
 import {readLinkPublicationIntent} from '../../src/lib/admin/link-publication-outbox.ts';
 
+import {checkExactLinkApproval} from '../../src/lib/admin/link-publication-approval.ts';
+
 type Lease=Parameters<typeof prepareSimulatedLinkBlob>[1];
 type Authority=Pick<Parameters<typeof prepareSimulatedLinkBlob>[2],'publisher'|'registry'|'approvalRef'>;
 type Source=Omit<Parameters<typeof verifyCommittedLinkInputs>[0],'snapshot'>&{
@@ -37,5 +39,20 @@ export async function prepareProvenancedSimulatedLinkBlob(db:D1Database,lease:Le
   }catch{return {status:'hold',reason:'cache'};}
   return await prepareSimulatedLinkBlob(db,lease,{baseHead:obs.headSha,sourcePath:'src/content/clinicas/'+snapshot.slug+'.md',
    sourceBytes,linkzip,publisher:authority.publisher,registry:authority.registry,approvalRef:authority.approvalRef},clock);
+ }catch{return {status:'unavailable',reason:'storage'};}
+}
+
+/** Candidate combined gate. Check independent approval before and after the
+ * exact committed projection. Still no trusted live Git adapter or atomic
+ * cross-system guarantee; existing journal intentionally remains untouched. */
+export async function prepareApprovedProvenancedSimulatedLinkBlob(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date):Promise<Result>{
+ try{
+  const before=await checkExactLinkApproval(db,authority.publisher,authority.registry,lease.operationId,clock());
+  if(before.status!=='approved')return {status:before.status==='unavailable'?'unavailable':'hold',reason:'approval'};
+  const projected=await prepareProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
+  if(projected.status!=='ready_for_simulated_blob')return projected;
+  const after=await checkExactLinkApproval(db,authority.publisher,authority.registry,lease.operationId,clock());
+  if(after.status!=='approved')return {status:after.status==='unavailable'?'unavailable':'hold',reason:'approval'};
+  return projected;
  }catch{return {status:'unavailable',reason:'storage'};}
 }

@@ -16,7 +16,7 @@ const intent=approved.extend({operationId:uuid,actorRef:z.string().regex(/^actor
 type Intent=z.output<typeof intent>;
 const time=(now:Date)=>Math.floor(now.getTime()/1000);
 const sha=async(x:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
-const fingerprint=(i:Intent)=>sha(JSON.stringify(['vet24:link-publication:v1',i.operationId,i.approvalRef,i.actorRef,i.snapshot.slug,i.snapshot.baseCommit,i.snapshot.blobSha,
+export const linkPublicationIntentFingerprint=(i:Intent)=>sha(JSON.stringify(['vet24:link-publication:v1',i.operationId,i.approvalRef,i.actorRef,i.snapshot.slug,i.snapshot.baseCommit,i.snapshot.blobSha,
  fields.map(f=>i.patch[f]??null),i.receiptDigest,i.projectedSha256,i.projectedBlobSha,i.policyVersion,i.approvedAt,i.expiresAt]));
 const validWindow=(i:Intent,t:number)=>sec.safeParse(t).success&&i.approvedAt<=t&&t<i.expiresAt&&i.expiresAt-i.approvedAt<=86400;
 type Outcome={status:'recorded';operationId:string}|{status:'denied'|'invalid'|'conflict'|'unavailable'};
@@ -33,7 +33,7 @@ export async function enqueueApprovedLinkIntent(db:D1Database,identity:AdminIden
  const i:Intent={...parsed.data,operationId:crypto.randomUUID(),actorRef:auth.actorRef,approvedAt:t};
  if(!validWindow(i,t)||i.projectedBlobSha===i.snapshot.blobSha)return {status:'invalid'};
  try{
-  const d=await fingerprint(i);
+  const d=await linkPublicationIntentFingerprint(i);
   const result=await db.batch([
    db.prepare('INSERT INTO admin_link_publication_intents (operation_id,approval_ref,actor_ref,slug,base_commit,blob_sha,web,facebook,instagram,receipt_digest,projected_sha256,projected_blob_sha,intent_digest,policy_version,approved_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(approval_ref) DO NOTHING')
     .bind(i.operationId,i.approvalRef,i.actorRef,i.snapshot.slug,i.snapshot.baseCommit,i.snapshot.blobSha,i.patch.web??null,i.patch.facebook??null,i.patch.instagram??null,i.receiptDigest,i.projectedSha256,i.projectedBlobSha,d,i.policyVersion,i.approvedAt,i.expiresAt),
@@ -60,7 +60,7 @@ export async function readLinkPublicationIntent(db:D1Database,operationId:string
   const p=Object.fromEntries(fields.flatMap(f=>x[f]===null?[]:[[f,x[f]]]));
   const i=intent.parse({operationId:x.operation_id,approvalRef:x.approval_ref,actorRef:x.actor_ref,snapshot:{slug:x.slug,baseCommit:x.base_commit,blobSha:x.blob_sha},patch:p,
    receiptDigest:x.receipt_digest,projectedSha256:x.projected_sha256,projectedBlobSha:x.projected_blob_sha,policyVersion:x.policy_version,approvedAt:x.approved_at,expiresAt:x.expires_at});
-  if(!validWindow(i,i.approvedAt)||i.projectedBlobSha===i.snapshot.blobSha||await fingerprint(i)!==x.intent_digest||x.updated_at<i.approvedAt||
+  if(!validWindow(i,i.approvedAt)||i.projectedBlobSha===i.snapshot.blobSha||await linkPublicationIntentFingerprint(i)!==x.intent_digest||x.updated_at<i.approvedAt||
     (x.status==='leased'?(x.lease_owner===null||x.lease_until===null||x.lease_until<=x.updated_at||x.lease_until>i.expiresAt):(x.lease_owner!==null||x.lease_until!==null)))return {status:'invalid'};
   return {status:'available',intent:i,state:{status:x.status,version:x.state_version,owner:x.lease_owner,until:x.lease_until,updatedAt:x.updated_at}};
  }catch{return {status:'unavailable'};}
