@@ -25,13 +25,15 @@ test("token ausente, vacío o no string → missing-token sin llamar a la red", 
   }
 });
 
-test("success:true → ok, con POST a siteverify con secret y response", async () => {
-  const { impl, calls } = fakeFetch(() => json({ success: true }));
+test("success:true y hostname válido → ok, con POST a siteverify", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   const r = await verifyTurnstile({ token: "tok", secret: "sec", fetchImpl: impl });
   assert.deepEqual(r, { ok: true });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, TURNSTILE_VERIFY_URL);
   assert.equal(calls[0].init?.method, "POST");
+  assert.equal(calls[0].init?.redirect, "manual");
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
   const body = calls[0].init?.body as FormData;
   assert.equal(body.get("secret"), "sec");
   assert.equal(body.get("response"), "tok");
@@ -85,4 +87,33 @@ test("remoteip se envía cuando se conoce", async () => {
   const { impl, calls } = fakeFetch(() => json({ success: true }));
   await verifyTurnstile({ token: "t", secret: "s", remoteIp: "203.0.113.7", fetchImpl: impl });
   assert.equal((calls[0].init?.body as FormData).get("remoteip"), "203.0.113.7");
+});
+
+test("hostname ausente o mal tipado → rejected incluso en desarrollo", async () => {
+  for (const hostname of [undefined, null, "", 123, {}, ["vet24cr.com"]]) {
+    for (const allowDevHostnames of [false, true]) {
+      const { impl } = fakeFetch(() => json({ success: true, hostname }));
+      assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl, allowDevHostnames }), { ok: false, reason: "rejected" });
+    }
+  }
+});
+test("siteverify no sigue redirecciones", async () => {
+  const { impl } = fakeFetch(() => new Response(null, { status: 302, headers: { Location: "https://unexpected.example.org/" } }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
+});
+test("siteverify cancela petición pendiente al vencer los cinco segundos", async (ctx) => {
+  ctx.mock.timers.enable({apis:["setTimeout"]});
+  try {
+    let signal: AbortSignal | null | undefined;
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      signal=init?.signal;
+      return new Promise<Response>((_resolve,reject)=>signal?.addEventListener("abort",()=>reject(new Error("aborted")),{once:true}));
+    }) as unknown as typeof fetch;
+    const pending=verifyTurnstile({token:"t",secret:"s",fetchImpl});
+    ctx.mock.timers.tick(4999);
+    assert.equal(signal?.aborted,false);
+    ctx.mock.timers.tick(1);
+    assert.deepEqual(await pending,{ok:false,reason:"unavailable"});
+    assert.equal(signal?.aborted,true);
+  } finally { ctx.mock.timers.reset(); }
 });

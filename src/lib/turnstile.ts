@@ -14,6 +14,7 @@ export const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const ALLOWED_HOSTNAME = "vet24cr.com";
+const VERIFY_TIMEOUT_MS = 5000;
 
 export type TurnstileResult =
   | { ok: true }
@@ -41,29 +42,28 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
   form.append("response", token);
   if (remoteIp) form.append("remoteip", remoteIp);
 
-  let response: Response;
-  try {
-    response = await fetchImpl(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
-  if (!response.ok) return { ok: false, reason: "unavailable" };
-
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS);
   let data: unknown;
   try {
+    const response = await fetchImpl(TURNSTILE_VERIFY_URL, {
+      method: "POST", body: form, signal: controller.signal, redirect: "manual"
+    });
+    if (!response.ok || controller.signal.aborted) return { ok: false, reason: "unavailable" };
     data = await response.json();
+    if (controller.signal.aborted) return { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };
+  } finally {
+    clearTimeout(timer);
   }
   if (!data || typeof data !== "object") return { ok: false, reason: "unavailable" };
 
   const result = data as { success?: unknown; hostname?: unknown };
   if (result.success !== true) return { ok: false, reason: "rejected" };
 
-  if (result.hostname !== undefined) {
-    const host = result.hostname;
-    const hostOk = host === ALLOWED_HOSTNAME || (allowDevHostnames && (host === "localhost" || host === "example.com"));
-    if (!hostOk) return { ok: false, reason: "rejected" };
-  }
+  const host = result.hostname;
+  const hostOk = typeof host === "string" && (host === ALLOWED_HOSTNAME || (allowDevHostnames && (host === "localhost" || host === "example.com")));
+  if (!hostOk) return { ok: false, reason: "rejected" };
   return { ok: true };
 }

@@ -111,6 +111,8 @@ La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run che
 
 ## 7. Pendientes
 
+0. **Turnstile: exigir `hostname` y poner tiempo máximo a `siteverify` (prioridad baja, detectado el 2026-11-30).** En `src/lib/turnstile.ts` la comprobación del dominio solo se ejecuta si Cloudflare devuelve el campo (`if (result.hostname !== undefined)`); si faltara en una respuesta `success: true`, se acepta sin comprobar. No es explotable hoy (la verificación es servidor a servidor con la clave secreta y Cloudflare siempre incluye `hostname`), pero contradice el «falla cerrado». Corrección: exigir que exista, sea una cadena y coincida; si falta, `rejected`; y una prueba para «hostname ausente», que no existe hoy. Además, la llamada a `siteverify` no tiene tiempo máximo (en linkzip.uk sí: `AbortSignal.timeout(5000)`). Lo detectó otra sesión; se hará junto con la misma corrección en linkzip.uk, después de cerrar el panel de CuidaTuPerroViejo.
+
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. Confirmar que DNSSEC pasó a `active` y anotar la fecha.
@@ -182,6 +184,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-29 | **Creado el secreto `REPORT_IP_SALT`** en el Worker `vet24-cr` (valor aleatorio de 64 caracteres generado en el momento, no guardado en ningún sitio; creado con la API de Cloudflare a petición del dueño). Verificado que existe (aparece en la lista de secretos), que el sitio sigue sirviendo y que el filtro de origen sigue dando 403. **Su efecto no se probó escribiendo un reporte de prueba** (para no enviar un correo ni dejar datos): se comprobará con el próximo reporte real, cuyo `ip_hash` debe seguir midiendo 64 hex y dejar de coincidir con el HMAC calculado con la sal de reserva pública. |
 | 2026-11-30 | `seguridad/vet24-turnstile` auditada de forma independiente (sin bloqueantes: 142 pruebas unitarias, e2e 109 pasan, falla cerrado sin secreto, con secreto que rechaza no se guarda nada) e integrada a `main`. Verificada en producción sin guardar datos. |
 | 2026-11-29 | Propuesto el gate de deuda de fichas con validador de confianza y bootstrap verificable (ADR-001). Sin activar; sin cambios en la configuración remota. |
+| 2026-11-30 | Anotado el pendiente de exigir `hostname` en la verificación de Turnstile y de añadir tiempo máximo a `siteverify` (prioridad baja). |
 
 ### Candidato de control de adquisición P1 (inactivo)
 
@@ -237,3 +240,10 @@ Cola segregada y aprobación específica, CAS/lease, revalidación y reconciliac
 ## Hito 24c — primera unidad del outbox privado (inactivo)
 
 Base estable aeb54fe, CI 46337955947 success: 295/295 unitarias, 3/3 Worker, verificador URL y dry-run aprobados; 109 E2E primera ejecución + una flaky de proximidad aprobada, 11 omitidas. Se confirma corrección de padding Astro LF/CRLF y contrato del Worker. Migración aditiva 0004, tablas separadas intención/estado, permiso publish_links sin asignación real, escritura interna de sobre estricto con UUID servidor, aprobación única, hash canónico, plazo máximo 24h y batch transaccional. CAS de lease 120s acotado a vencimiento, hold por caducidad y cuarentena reconcile_required sin reintento automático. Cuatro pruebas Miniflare, CI pendiente. El módulo no acredita por sí solo aprobación humana, origen del artefacto ni hashes contra bytes, no revalida D1/roles para efectos Git y no ejecuta red. No hay endpoints, cron, avance de etapas remotas ni migración aplicada. La autoridad debe venir del futuro servicio privado de aprobación exacta y revalidación antes de cada efecto. No cambia legacy ni resuelve H-11. Pendiente prueba de filas legacy, operación de efectos, retención y auditoría. No activar producción.
+
+### Endurecimiento Turnstile (solo rama, pendiente CI)
+
+
+## Hito 24d — sincronización de main y endurecimiento Turnstile
+
+CI 46338815768 success: 299/299 unitarias, 3/3 Worker, 110 E2E aprobadas, 11 omitidas, 0 flaky. Main 1eb0e5b solo añadió dos líneas al registro (hostname ausente y timeout pendientes); blobs de Turnstile y pruebas sin cambios respecto de b0e2bdb. Se incorpora main como segundo padre y se preserva su nota. En rama de integración se exige hostname exacto string incluso en dev (allowlist dev existente), se cancela fetch/lectura a los 5s con AbortController y se rechazan 3xx sin seguirlos. Tres pruebas nuevas (hostname ausente/mal tipado, redirect, timeout simulado) y ajuste del caso positivo. No se consulta secreto ni se envía reporte real; CI pendiente y no desplegado. No se modifica main ni linkzip.uk; pendiente del mantenedor coordinar cambio con otros repos. No activar el flujo de publicación.
