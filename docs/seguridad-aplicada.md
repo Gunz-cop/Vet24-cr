@@ -216,3 +216,7 @@ Consulta explícita de solo lectura, mapeo de códigos cerrados y render por tex
 ## Hito 23d — fallo de integración del diagnóstico y comprobación del caché
 
 CI 46334055522: 288/288 unitarias; Worker compilado 2/3, falla el contrato D1 al esperar 200 tras migración (503 genérico), E2E no ejecutadas. No se confirma causa raíz: el catch anterior ocultaba etapa. Se sustituye dependencia de import JSON ?raw y metadato SHA por verificación de bytes Contents API (base64, tamaño, blob SHA-1 Git, path/tipo/encoding), equivalencia exacta con el JSON del bundle y timeout AbortController; fixture devuelve metadatos completos. Dos pruebas de equivalencia y contrapruebas. Códigos internos cerrados de etapa sin valores ni errores externos. Límite de respuesta se comprueba tras lectura de API fija confiable, no es límite de streaming. CI pendiente; no declarar corregido hasta verificar. Sin cambios en main, Turnstile, fichas, D1 remoto ni escritor.
+
+### Frontera de publicación H-11 (candidato inactivo)
+
+Proyector Node solo de enlaces existentes: verifica blob y equivalencia, no copia cuerpo/evidencia privada ni escribe Git. No representa control de privacidad integral ni prueba autoridad; H-11 sigue abierta, escritor legacy no conectado, pendientes pruebas de marcador en solicitudes Git, outbox, revalidación y revisión independiente. [Contrato](admin/frontera-publicacion-privada.md).
