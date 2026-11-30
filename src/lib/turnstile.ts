@@ -14,7 +14,8 @@ export const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const ALLOWED_HOSTNAME = "vet24cr.com";
-const VERIFY_TIMEOUT_MS = 5000;
+/** Tiempo máximo de la llamada a siteverify, incluida lectura de respuesta. */
+export const TURNSTILE_VERIFY_TIMEOUT_MS = 5000;
 
 export type TurnstileResult =
   | { ok: true }
@@ -43,7 +44,7 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
   if (remoteIp) form.append("remoteip", remoteIp);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), TURNSTILE_VERIFY_TIMEOUT_MS);
   let data: unknown;
   try {
     const response = await fetchImpl(TURNSTILE_VERIFY_URL, {

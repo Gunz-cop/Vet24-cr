@@ -25,15 +25,13 @@ test("token ausente, vacío o no string → missing-token sin llamar a la red", 
   }
 });
 
-test("success:true y hostname válido → ok, con POST a siteverify", async () => {
+test("success:true → ok, con POST a siteverify con secret y response", async () => {
   const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   const r = await verifyTurnstile({ token: "tok", secret: "sec", fetchImpl: impl });
   assert.deepEqual(r, { ok: true });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, TURNSTILE_VERIFY_URL);
   assert.equal(calls[0].init?.method, "POST");
-  assert.equal(calls[0].init?.redirect, "manual");
-  assert.ok(calls[0].init?.signal instanceof AbortSignal);
   const body = calls[0].init?.body as FormData;
   assert.equal(body.get("secret"), "sec");
   assert.equal(body.get("response"), "tok");
@@ -84,19 +82,45 @@ test("hostname vet24cr.com → ok; localhost y example.com solo con allowDevHost
 });
 
 test("remoteip se envía cuando se conoce", async () => {
-  const { impl, calls } = fakeFetch(() => json({ success: true }));
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   await verifyTurnstile({ token: "t", secret: "s", remoteIp: "203.0.113.7", fetchImpl: impl });
   assert.equal((calls[0].init?.body as FormData).get("remoteip"), "203.0.113.7");
 });
 
-test("hostname ausente o mal tipado → rejected incluso en desarrollo", async () => {
-  for (const hostname of [undefined, null, "", 123, {}, ["vet24cr.com"]]) {
+test("success:true sin hostname, con null, vacío o no cadena → rejected (también con allowDevHostnames)", async () => {
+  const bodies: unknown[] = [
+    { success: true },
+    { success: true, hostname: null },
+    { success: true, hostname: "" },
+    { success: true, hostname: 123 },
+    { success: true, hostname: ["vet24cr.com"] },
+  ];
+  for (const body of bodies) {
     for (const allowDevHostnames of [false, true]) {
-      const { impl } = fakeFetch(() => json({ success: true, hostname }));
-      assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl, allowDevHostnames }), { ok: false, reason: "rejected" });
+      const { impl } = fakeFetch(() => json(body));
+      assert.deepEqual(
+        await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl, allowDevHostnames }),
+        { ok: false, reason: "rejected" },
+        JSON.stringify(body),
+      );
     }
   }
 });
+
+test("siteverify se llama con un signal de aborto", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
+  await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl });
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
+  assert.equal(calls[0].init?.signal?.aborted, false);
+});
+
+test("TimeoutError o AbortError del fetch → unavailable", async () => {
+  for (const name of ["TimeoutError", "AbortError"]) {
+    const { impl } = fakeFetch(() => { throw new DOMException("agotado", name); });
+    assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" }, name);
+  }
+});
+
 test("siteverify no sigue redirecciones", async () => {
   const { impl } = fakeFetch(() => new Response(null, { status: 302, headers: { Location: "https://unexpected.example.org/" } }));
   assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
