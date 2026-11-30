@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -53,6 +55,8 @@ jobs:
           name: clinic-url-plan
           path: clinic-url-plan.json
           retention-days: 7
+      - name: Verify committed mechanical URL migration
+        run: node scripts/clinics/verify-url-normalization.ts fa9d36c4f039959cc7935976f9fff514b67839bd a826a1021f2b6b815c56b3a36dd09aae71896e68
       - run: node scripts/clinics/check-sidecar-migration.ts HEAD
       - run: node scripts/clinics/research-simulate.ts --synthetic > clinic-simulation.json
       - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-simulation.json","utf8"));console.log(JSON.stringify({scope:r.scope,caseCount:r.caseCount,passed:r.passed,cases:r.cases.map(c=>({name:c.name,pass:c.pass}))},null,2))'
