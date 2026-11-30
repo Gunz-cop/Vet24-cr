@@ -67,6 +67,26 @@ const reviewRow=z.strictObject({field:fieldSchema,finding:findingSchema,review_r
  observed_at:sec,recorded_at:sec,expires_at:sec});
 const retireRow=z.strictObject({scope:z.enum(['href','host']),recorded_at:sec});
 type Target={field:ClinicLinkField;href:string};
+/** Internal read-only query builder shared by receipt evaluation and the
+ * synthetic inspector. Exact target keys only, at most six statements.
+ * Caller must use a primary session. No private values leave the caller. */
+export async function prepareLinkReviewQueries(session:D1DatabaseSession,snapshot:LinkSnapshot,targets:readonly Target[]){
+ if(!snapshotSchema.safeParse(snapshot).success||targets.length>3||new Set(targets.map(x=>x.field)).size!==targets.length)return null;
+  const keys=await Promise.all(targets.map(async x=>{
+   if(!fieldSchema.safeParse(x.field).success||typeof x.href!=='string')return null;
+   const u=parsedClinicReviewHref(x.field,x.href);
+   return u?{x,u,key:await reviewKey(x.href),retiredHref:await retiredKey('href',u),retiredHost:await retiredKey('host',u)}:null;
+  }));
+  if(keys.some(k=>k===null))return null;
+  const matched=keys.filter(k=>k!==null);
+  const statements=matched.flatMap(k=>[
+   session.prepare("SELECT field,finding,review_ref,observed_at,recorded_at,expires_at FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1")
+    .bind(snapshot.slug,k.x.field,snapshot.baseCommit,snapshot.blobSha??'',k.key),
+   session.prepare("SELECT scope,recorded_at FROM admin_link_retirements WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?)) ORDER BY scope")
+    .bind(snapshot.slug,k.x.field,k.retiredHref,k.retiredHost)
+  ]);
+ return {matched,statements};
+}
 /** Read only exact requested targets, bounded to three. Read all latest events
  * and retirement matches in one D1 batch on the primary. Never select an old
  * approval just because its latest replacement expired or was revoked.
@@ -78,22 +98,11 @@ export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,
  const context:TrustedLinkReviewContext={snapshot:{...snapshot},reviews:[],retiredHrefs:{},retiredHosts:{},linkzip};
  const reviews:LinkReview[]=[];
  try{
-  const keys=await Promise.all(targets.map(async x=>{
-   if(!fieldSchema.safeParse(x.field).success||typeof x.href!=='string')return null;
-   const u=parsedClinicReviewHref(x.field,x.href);
-   return u?{x,u,key:await reviewKey(x.href),retiredHref:await retiredKey('href',u),retiredHost:await retiredKey('host',u)}:null;
-  }));
-  if(keys.some(k=>k===null))return {status:'invalid'};
-  const matched=keys.filter(k=>k!==null);
-  if(!matched.length)return {status:'available',context};
-  // The first-primary session avoids authorizing from a stale read replica.
   const session=db.withSession('first-primary');
-  const statements=matched.flatMap(k=>[
-   session.prepare("SELECT field,finding,review_ref,observed_at,recorded_at,expires_at FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1")
-    .bind(snapshot.slug,k.x.field,snapshot.baseCommit,snapshot.blobSha??'',k.key),
-   session.prepare("SELECT scope,recorded_at FROM admin_link_retirements WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?))")
-    .bind(snapshot.slug,k.x.field,k.retiredHref,k.retiredHost)
-  ]);
+  const queries=await prepareLinkReviewQueries(session,snapshot,targets);
+  if(!queries)return {status:'invalid'};
+  const {matched,statements}=queries;
+  if(!matched.length)return {status:'available',context};
   const results=await session.batch<Record<string,unknown>>(statements);
   if(results.length!==statements.length||results.some(r=>!r.success))return {status:'unavailable'};
   for(let i=0;i<matched.length;i++){

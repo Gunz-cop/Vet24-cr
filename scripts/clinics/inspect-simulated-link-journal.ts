@@ -1,13 +1,16 @@
 import {readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../src/lib/admin/link-publication-outbox.ts';
 
 import {planJournaledLinkStages} from './simulate-journaled-link-stage.ts';
+import {inspectClinicDocument} from './clinic-frontmatter.ts';
+import {proposalLinkTargets} from '../../src/lib/admin/proposal-link-authorization.ts';
+import {prepareLinkReviewQueries} from '../../src/lib/admin/link-review-store.ts';
 
 type Source=Parameters<typeof planJournaledLinkStages>[2];
 type Authority=Parameters<typeof planJournaledLinkStages>[3];
 type Stage='blob'|'tree'|'commit'|'ref'|'pr';
 type Result={status:'no_journal_observed'|'unavailable'|'missing'}|
  {status:'synthetic_prefix_matched'|'synthetic_complete_matched';verifiedStages:number}|
- {status:'reconcile_required';reason:'prepared'|'quarantined'|'legacy'|'inconsistent'|'lease'|'approval'|'verification'|'digest_mismatch'|'observation_changed';stage:Stage};
+ {status:'reconcile_required';reason:'prepared'|'quarantined'|'legacy'|'inconsistent'|'lease'|'approval'|'verification'|'digest_mismatch'|'observation_changed'|'receipt_changed'|'journal_window';stage:Stage};
 const names:readonly Stage[]=['blob','tree','commit','ref','pr'];
 const hex64=/^[a-f0-9]{64}$/;
 const sec=(d:Date)=>Math.floor(d.getTime()/1000);
@@ -25,8 +28,8 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
   if(read.status!=='available')return {status:'unavailable'};
   const i=read.intent,s=read.state,digest=await linkPublicationIntentFingerprint(i);
   // Single primary query for the whole journal and approval observation.
-  const observe=()=>db.withSession('first-primary').prepare("SELECT j.*,s.status AS current_status,s.state_version AS current_version,s.lease_owner AS current_owner,s.lease_until AS current_until,s.updated_at AS current_updated,i.intent_digest AS current_digest,a.intent_digest AS decision_digest,a.approval_ref AS decision_ref,a.actor_ref AS decision_actor,a.decided_at AS decision_at,a.expires_at AS decision_expires,a.revoked_at AS decision_revoked,a.revoked_by AS decision_revoker FROM (SELECT operation_id,0 AS stage,lease_owner,lease_version,approval_digest,status,prepared_at,finished_at,expected_sha256 AS effect_digest,expected_blob_sha AS blob_sha FROM admin_link_blob_simulations UNION ALL SELECT operation_id,stage,lease_owner,lease_version,approval_digest,status,prepared_at,finished_at,effect_digest,NULL AS blob_sha FROM admin_link_stage_simulations) j JOIN admin_link_publication_state s USING(operation_id) JOIN admin_link_publication_intents i USING(operation_id) LEFT JOIN admin_link_publication_approvals a USING(operation_id) WHERE j.operation_id=? ORDER BY j.stage").bind(operationId).all();
-  const result=await observe();
+  const journal=(session:D1DatabaseSession)=>session.prepare("SELECT j.*,s.status AS current_status,s.state_version AS current_version,s.lease_owner AS current_owner,s.lease_until AS current_until,s.updated_at AS current_updated,i.intent_digest AS current_digest,a.intent_digest AS decision_digest,a.approval_ref AS decision_ref,a.actor_ref AS decision_actor,a.decided_at AS decision_at,a.expires_at AS decision_expires,a.revoked_at AS decision_revoked,a.revoked_by AS decision_revoker FROM (SELECT operation_id,0 AS stage,lease_owner,lease_version,approval_digest,status,prepared_at,finished_at,expected_sha256 AS effect_digest,expected_blob_sha AS blob_sha FROM admin_link_blob_simulations UNION ALL SELECT operation_id,stage,lease_owner,lease_version,approval_digest,status,prepared_at,finished_at,effect_digest,NULL AS blob_sha FROM admin_link_stage_simulations) j JOIN admin_link_publication_state s USING(operation_id) JOIN admin_link_publication_intents i USING(operation_id) LEFT JOIN admin_link_publication_approvals a USING(operation_id) WHERE j.operation_id=? ORDER BY j.stage").bind(operationId);
+  const result=await journal(db.withSession('first-primary')).all();
   if(!result.success)return {status:'unavailable'};
   const rows=result.results;
   if(rows.length===0)return {status:'no_journal_observed'};
@@ -54,7 +57,34 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
    return {status:'reconcile_required',reason:'approval',stage};
   if(s.status!=='leased'||s.owner===null||s.owner!==first.lease_owner||s.version!==first.lease_version||s.until===null||s.until<=t||s.updatedAt>t)
    return {status:'reconcile_required',reason:'lease',stage};
-  const plan=await planJournaledLinkStages(db,{operationId,owner:s.owner,version:s.version},source,authority,clock);
+  // Confirmed stages must fall within the exact lease and decision window.
+  // Quarantined rows are never promoted, even if their timestamps are outside it.
+  for(const [n,r] of rows.entries()){
+   if(typeof r.prepared_at!=='number'||typeof r.finished_at!=='number'||
+    r.prepared_at<Math.max(s.updatedAt,first.decision_at)||r.finished_at>=Math.min(s.until,i.expiresAt))
+    return {status:'reconcile_required',reason:'journal_window',stage:names[n]};
+  }
+  if(first.decision_at>s.updatedAt)return {status:'reconcile_required',reason:'journal_window',stage:'blob'};
+  if(!(source.sourceBytes instanceof Uint8Array)||source.sourceBytes.byteLength>256*1024)
+   return {status:'reconcile_required',reason:'verification',stage:'blob'};
+  const stableSource={...source,sourceBytes:Uint8Array.from(source.sourceBytes)};
+  const current=inspectClinicDocument('src/content/clinicas/'+i.snapshot.slug+'.md',stableSource.sourceBytes).clinic;
+  if(!current)return {status:'reconcile_required',reason:'verification',stage:'blob'};
+  const {targets}=proposalLinkTargets({current},i.patch);
+  // Read journal and exact receipt inputs together, on the primary. Both
+  // observations bracket the ordinary approved plan/receipt validation.
+  const observe=async()=>{
+   const session=db.withSession('first-primary');
+   const queries=await prepareLinkReviewQueries(session,i.snapshot,targets);
+   if(!queries)return null;
+   const batch=await session.batch<Record<string,unknown>>([journal(session),...queries.statements]);
+   if(batch.length!==1+queries.statements.length||batch.some(r=>!r.success))return null;
+   return {journal:batch[0].results,reviews:batch.slice(1).map(r=>r.results)};
+  };
+  const before=await observe();
+  if(!before)return {status:'unavailable'};
+  if(JSON.stringify(before.journal)!==JSON.stringify(rows))return {status:'reconcile_required',reason:'observation_changed',stage};
+  const plan=await planJournaledLinkStages(db,{operationId,owner:s.owner,version:s.version},stableSource,authority,clock);
   if(!plan||plan.approvalDigest!==digest||plan.blobSha!==i.projectedBlobSha||plan.sha256!==i.projectedSha256||plan.digests.length!==4)
    return {status:'reconcile_required',reason:'verification',stage:'blob'};
   for(let n=1;n<verified;n++){
@@ -63,10 +93,20 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
   // Detect changes to observed journal/intent state/decision during replay.
   // This is a read-only observation, not an atomic cross-system guarantee.
   const again=await observe();
-  if(!again.success)return {status:'unavailable'};
-  if(JSON.stringify(again.results)!==JSON.stringify(rows))return {status:'reconcile_required',reason:'observation_changed',stage};
+  if(!again)return {status:'unavailable'};
+  if(JSON.stringify(again.journal)!==JSON.stringify(rows))return {status:'reconcile_required',reason:'observation_changed',stage};
+  if(JSON.stringify(again.reviews)!==JSON.stringify(before.reviews))return {status:'reconcile_required',reason:'receipt_changed',stage};
   const end=sec(clock());
   if(!Number.isSafeInteger(end)||end<t||end>=s.until)return {status:'reconcile_required',reason:'lease',stage};
+  // A review can expire without a new row. Every observed latest review
+  // that was active at the start must remain active through the final read.
+  for(let n=0;n<again.reviews.length;n+=2){
+   for(const review of again.reviews[n]){
+    if(typeof review.expires_at!=='number'||typeof review.recorded_at!=='number'||review.recorded_at>t||
+     (review.finding!=='revoked'&&review.expires_at>t&&review.expires_at<=end))
+     return {status:'reconcile_required',reason:'receipt_changed',stage};
+   }
+  }
   return {status:verified===5?'synthetic_complete_matched':'synthetic_prefix_matched',verifiedStages:verified};
  }catch{return {status:'unavailable'};}
 }

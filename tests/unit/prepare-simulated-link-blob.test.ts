@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {withFixtureSqlClock} from '../helpers/fixture-sql-clock.ts';
-import {appendLinkReview} from '../../src/lib/admin/link-review-store.ts';
+import {appendLinkReview,recordLinkRetirement} from '../../src/lib/admin/link-review-store.ts';
 import {checkProposalLinkAuthorization} from '../../src/lib/admin/proposal-link-authorization.ts';
 import {enqueueApprovedLinkIntent,claimLinkPublicationIntent,readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../src/lib/admin/link-publication-outbox.ts';
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
@@ -44,8 +44,8 @@ async function withDb(fn:(db:D1Database)=>Promise<void>){
  }
  await fn(db);}finally{await mf.dispose();}
 }
-async function seedReady(db:D1Database,overrides:Record<string,unknown>={}){
- assert.equal((await appendLinkReview(db,review,clock())).status,'recorded');
+async function seedReady(db:D1Database,overrides:Record<string,unknown>={},reviewExpiry=review.expiresAt){
+ assert.equal((await appendLinkReview(db,{...review,expiresAt:reviewExpiry},clock())).status,'recorded');
  const current=inspectClinicDocument(sourcePath,sourceBytes).clinic;assert.ok(current);
  const receipt=await checkProposalLinkAuthorization(db,{snapshot,current,linkzip:{}},patch,clock());
  if(receipt.status!=='ready_for_editor')return assert.fail(receipt.status);
@@ -59,8 +59,8 @@ async function claim(db:D1Database,operationId:string){
  const claimed=await claimLinkPublicationIntent(withFixtureSqlClock(db,()=>t),operationId,0,clock());if(claimed.status!=='claimed')return assert.fail(claimed.status);
  return {operationId,owner:claimed.owner,version:claimed.version};
 }
-async function seed(db:D1Database,overrides:Record<string,unknown>={}){
- const operationId=await seedReady(db,overrides);
+async function seed(db:D1Database,overrides:Record<string,unknown>={},reviewExpiry=review.expiresAt){
+ const operationId=await seedReady(db,overrides,reviewExpiry);
  const read=await readLinkPublicationIntent(db,operationId);if(read.status!=='available')return assert.fail(read.status);
  assert.equal((await recordExactLinkApproval(db,publisher,registry,operationId,await linkPublicationIntentFingerprint(read.intent),clock())).status,'recorded');
  return claim(db,operationId);
@@ -383,4 +383,56 @@ test('inspector reports absence as observation only, after reservation request f
  }});
  assert.deepEqual(await simulateJournaledLinkBlob(wrapped,lease,committedSource,authority,clock),{status:'reconcile_required',reason:'journal'});
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'no_journal_observed'});
+}));
+
+// Intercept only the second joint journal+review observation. Ordinary
+// receipt reads use smaller batches and never contain the journal query.
+function beforeFinalInspectorBatch(db:D1Database,action:()=>Promise<void>):D1Database{
+ let observations=0;
+ return new Proxy(db,{get(target,key){
+  if(key!=='withSession'){const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;}
+  return (...args:Parameters<D1Database['withSession']>)=>{
+   const session=target.withSession(...args);
+   let joint=false;
+   return new Proxy(session,{get(s,k){
+    if(k==='prepare')return (sql:string)=>{if(sql.startsWith('SELECT j.*'))joint=true;return s.prepare(sql);};
+    if(k==='batch')return async(statements:D1PreparedStatement[])=>{
+     if(joint&&++observations===2)await action();
+     return s.batch(statements);
+    };
+    const v=Reflect.get(s,k,s);return typeof v==='function'?v.bind(s):v;
+   }});
+  };
+ }});
+}
+test('inspector final primary batch detects a review revoked after plan validation',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ let fired=false;
+ const wrapped=beforeFinalInspectorBatch(db,async()=>{
+  fired=true;assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-finalrevoked',finding:'revoked'},clock())).status,'recorded');
+ });
+ assert.deepEqual(await inspectSimulatedLinkJournal(wrapped,lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'receipt_changed',stage:'tree'});
+ assert.ok(fired);
+}));
+test('inspector final observation detects a newly retired href',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ const wrapped=beforeFinalInspectorBatch(db,async()=>{
+  assert.equal((await recordLinkRetirement(db,{slug:snapshot.slug,field:'web',href,scope:'href',reason:'wrong_branch',reviewRef:'review-finalretired',provenanceRef:'src-synthetic',actorRef:'actor-reviewer'},clock())).status,'recorded');
+ });
+ assert.deepEqual(await inspectSimulatedLinkJournal(wrapped,lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'receipt_changed',stage:'tree'});
+}));
+test('inspector rejects expiry during final observation without a review row change',async()=>withDb(async db=>{
+ const lease=await seed(db,{},t+10);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ let seconds=t;
+ const wrapped=beforeFinalInspectorBatch(db,async()=>{seconds=t+10;});
+ assert.deepEqual(await inspectSimulatedLinkJournal(wrapped,lease.operationId,committedSource,authority,()=>new Date(seconds*1000)),{status:'reconcile_required',reason:'receipt_changed',stage:'tree'});
+}));
+test('inspector refuses verified journal timestamps before actual lease or decision',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ await db.prepare("UPDATE admin_link_publication_state SET updated_at=? WHERE operation_id=?").bind(t+1,lease.operationId).run();
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,()=>new Date((t+2)*1000)),{status:'reconcile_required',reason:'journal_window',stage:'blob'});
 }));

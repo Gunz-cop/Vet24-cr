@@ -11,15 +11,9 @@ type Receipt={version:1;digest:string};
 type CheckResult={status:'ready_for_editor';diagnostics:ProposalLinkDiagnostic[];receipt:Receipt}|
  {status:'hold'|'unavailable'|'invalid';diagnostics:ProposalLinkDiagnostic[]};
 const digest=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
-/** The caller must obtain base from verified committed content and the exact
- * cache for that commit, not from an HTTP body or D1 proposal payload.
- * Receipt covers only the three link fields and current review decisions.
- * It is NOT a MAC, approval of an entire proposal, or publication authority.
- * Persist it only in trusted private storage, never accept it from a client. */
-export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedBase,
- patch:Readonly<Record<string,unknown>>,now:Date):Promise<CheckResult>{
- const {snapshot,current,linkzip}=base;
- if(!validSnapshot(snapshot)||(snapshot.blobSha===null)!==(current===null)||!Number.isFinite(now.getTime()))return {status:'invalid',diagnostics:[]};
+/** Shared exact field selection for receipt evaluation and reconciliation. */
+export function proposalLinkTargets(base:Pick<TrustedBase,'current'>,patch:Readonly<Record<string,unknown>>){
+ const {current}=base;
  const targets:{field:ClinicLinkField;href:string}[]=[];
  const values=fields.map(field=>{
   const before=current?.[field]??'';
@@ -30,6 +24,18 @@ export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedB
   }
   return {field,before,proposed};
  });
+ return {targets,values};
+}
+/** The caller must obtain base from verified committed content and the exact
+ * cache for that commit, not from an HTTP body or D1 proposal payload.
+ * Receipt covers only the three link fields and current review decisions.
+ * It is NOT a MAC, approval of an entire proposal, or publication authority.
+ * Persist it only in trusted private storage, never accept it from a client. */
+export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedBase,
+ patch:Readonly<Record<string,unknown>>,now:Date):Promise<CheckResult>{
+ const {snapshot,current,linkzip}=base;
+ if(!validSnapshot(snapshot)||(snapshot.blobSha===null)!==(current===null)||!Number.isFinite(now.getTime()))return {status:'invalid',diagnostics:[]};
+ const {targets,values}=proposalLinkTargets(base,patch);
  const read=await loadLinkReviewContext(db,snapshot,targets,linkzip,now);
  if(read.status!=='available')return {status:read.status,diagnostics:[]};
  const result=diagnoseProposalLinks(snapshot,current,patch,read.context,now);
