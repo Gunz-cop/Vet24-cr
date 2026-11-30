@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { parseDocument,isMap,isScalar } from 'yaml';
 import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
+import { clinicSchema } from '../../src/lib/clinic-schema.ts';
 import { inspectClinicDocument } from './clinic-frontmatter.ts';
 import { parsedClinicReviewHref } from '../../src/lib/clinic-link-review.ts';
 import type { ClinicLinkField } from '../../src/lib/clinic-links.ts';
@@ -10,7 +11,7 @@ const fields=['web','facebook','instagram'] as const;
 const blobSha=(bytes:Uint8Array)=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const sha256=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 type Snapshot={slug:string;baseCommit:string;blobSha:string};
-type BlockReason='invalid_snapshot'|'source_mismatch'|'invalid_source'|'invalid_patch'|'unsupported_field_layout'|'no_change'|'projection_mismatch';
+type BlockReason='invalid_snapshot'|'source_mismatch'|'invalid_source'|'invalid_patch'|'unsupported_field_layout'|'no_change'|'projection_mismatch'|'astro_projection_mismatch'|'projection_parse_failed';
 type Result={status:'blocked';reason:BlockReason}|{status:'projected';path:string;bytes:Uint8Array;sha256:string;changedFields:ClinicLinkField[]};
 const block=(reason:BlockReason):Result=>({status:'blocked',reason});
 
@@ -61,12 +62,17 @@ export function projectReviewedLinkPatch(snapshot:Snapshot,source:Uint8Array,app
   const expected={...original.clinic,...patch};
   const astroBefore=parseFrontmatter(text,{frontmatter:'empty-with-spaces'});
   const expectedRaw={...astroBefore.frontmatter,...Object.fromEntries(edits.map(e=>[e.field,patch[e.field]]))};
+  // Compare own enumerable mapping values, not the parser's top-level object prototype.
+  const actualBefore=clinicSchema.strict().safeParse(astroBefore.frontmatter);
+  if(!actualBefore.success||!isDeepStrictEqual(actualBefore.data,original.clinic))return block('astro_projection_mismatch');
   for(const e of [...edits].sort((a,b)=>b.start-a.start))text=text.slice(0,e.start)+e.value+text.slice(e.end);
   const bytes=new TextEncoder().encode(text),after=inspectClinicDocument(path,bytes);
   const astroAfter=parseFrontmatter(text,{frontmatter:'empty-with-spaces'});
   if(!after.clinic||after.issues.some(i=>i.severity==='error')||after.body!==original.body||
-    !isDeepStrictEqual(expected,after.clinic)||!isDeepStrictEqual(expectedRaw,astroAfter.frontmatter)||
-    astroBefore.content!==astroAfter.content)return block('projection_mismatch');
+    !isDeepStrictEqual(expected,after.clinic))return block('projection_mismatch');
+  const actualAfter=clinicSchema.strict().safeParse(astroAfter.frontmatter);
+  if(!actualAfter.success||!isDeepStrictEqual(actualAfter.data,after.clinic)||
+    !isDeepStrictEqual(expectedRaw,{...astroAfter.frontmatter})||astroBefore.content!==astroAfter.content)return block('astro_projection_mismatch');
   return {status:'projected',path,bytes,sha256:sha256(bytes),changedFields:edits.map(e=>e.field)};
- }catch{return block('projection_mismatch');}
+ }catch{return block('projection_parse_failed');}
 }
