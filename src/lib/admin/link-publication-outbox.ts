@@ -2,13 +2,14 @@ import {z} from 'zod';
 import type {AdminIdentity} from './auth.ts';
 import {authorizeEditorialRole} from './editorial-authorization.ts';
 import {parsedClinicReviewHref} from '../clinic-link-review.ts';
+import {isKnownShortenerHref} from '../known-shortener.ts';
 
 const fields=['web','facebook','instagram'] as const;
 const hex40=z.string().regex(/^[a-f0-9]{40}$/),hex64=z.string().regex(/^[a-f0-9]{64}$/);
 const uuid=z.uuidv4(),sec=z.number().int().min(0).max(253402300799);
 const snapshot=z.strictObject({slug:z.string().max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),baseCommit:hex40,blobSha:hex40});
 const patch=z.strictObject({web:z.string().max(2048).optional(),facebook:z.string().max(2048).optional(),instagram:z.string().max(2048).optional()})
- .refine(p=>fields.some(f=>typeof p[f]==='string')&&fields.every(f=>!Object.hasOwn(p,f)||typeof p[f]==='string'&&(p[f]===''||!!parsedClinicReviewHref(f,p[f]))));
+ .refine(p=>fields.some(f=>typeof p[f]==='string')&&fields.every(f=>!Object.hasOwn(p,f)||typeof p[f]==='string'&&(p[f]===''||(!!parsedClinicReviewHref(f,p[f])&&!isKnownShortenerHref(p[f])))));
 const approved=z.strictObject({snapshot,patch,approvalRef:z.string().regex(/^approval-[a-z]{8,48}$/),
  receiptDigest:hex64,projectedSha256:hex64,projectedBlobSha:hex40,policyVersion:z.literal(1),expiresAt:sec});
 type Approved=z.output<typeof approved>;

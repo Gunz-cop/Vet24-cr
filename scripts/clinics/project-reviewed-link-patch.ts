@@ -5,6 +5,7 @@ import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { clinicSchema } from '../../src/lib/clinic-schema.ts';
 import { inspectClinicDocument } from './clinic-frontmatter.ts';
 import { parsedClinicReviewHref } from '../../src/lib/clinic-link-review.ts';
+import {isKnownShortenerHref} from '../../src/lib/known-shortener.ts';
 import type { ClinicLinkField } from '../../src/lib/clinic-links.ts';
 
 const fields=['web','facebook','instagram'] as const;
@@ -31,7 +32,7 @@ export function projectReviewedLinkPatch(snapshot:Snapshot,source:Uint8Array,app
  ![Object.prototype,null].includes(Object.getPrototypeOf(approvedPatch)))return block('invalid_patch');
  const pairs=Object.entries(approvedPatch);
  if(!pairs.length||pairs.length>3||pairs.some(([key,value])=>!(fields as readonly string[]).includes(key)||typeof value!=='string'||
-  (value!==''&&!parsedClinicReviewHref(key as ClinicLinkField,value))))return block('invalid_patch');
+  (value!==''&&(!parsedClinicReviewHref(key as ClinicLinkField,value)||isKnownShortenerHref(value)))))return block('invalid_patch');
  const patch=Object.fromEntries(pairs) as Partial<Record<ClinicLinkField,string>>;
  const path='src/content/clinicas/'+snapshot.slug+'.md';
  const original=inspectClinicDocument(path,source);

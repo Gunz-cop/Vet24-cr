@@ -115,3 +115,16 @@ test('H26.4-03 prior negative history is scoped to exact snapshot and field; ret
  assert.equal((await recordEditorialLinkDecision(db,identity,config,'retire',{slug:snapshot.slug,field:'web',href,scope:'href',reason:'wrong_branch',reviewRef:'review-retiredhistory',provenanceRef:'src-synthetic'},later)).status,'recorded');
  assert.equal((await checkProposalLinkAuthorization(db,next,{},later)).status,'hold');
 }));
+
+test('H26.4-04 ordinary positive review cannot authorize a direct shortener, even from legacy storage',async()=>withDb(async db=>{
+ const alias='https://linkzip.uk/abc',o={...observation,href:alias};
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',o,now)).status,'invalid');
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...o,finding:'redirect'},now)).status,'recorded');
+ // Simulate pre-policy persisted ordinary approval, not a supported writer.
+ assert.ok((await db.prepare("UPDATE admin_link_review_events SET finding='matched_branch'").run()).success);
+ const result=await checkProposalLinkAuthorization(db,base,{web:alias},now);
+ assert.equal(result.status,'hold');assert.equal(result.diagnostics[0].reason,'shortener_review_required');
+ const old={...base,current:{...base.current,web:alias}};
+ assert.equal((await checkProposalLinkAuthorization(db,old,{},now)).status,'hold');
+ assert.equal((await checkProposalLinkAuthorization(db,old,{web:''},now)).status,'ready_for_editor');
+}));

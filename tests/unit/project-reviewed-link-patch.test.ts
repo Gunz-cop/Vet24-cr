@@ -45,3 +45,8 @@ test('Astro source-map padding is not the Markdown body: changing scalar length 
  assert.equal(parseFrontmatter(before,{frontmatter:'remove'}).content,parseFrontmatter(after,{frontmatter:'remove'}).content);
  assert.notEqual(parseFrontmatter(before,{frontmatter:'remove'}).content,parseFrontmatter(after.replace('Cuerpo público','Cuerpo cambiado'),{frontmatter:'remove'}).content);
 });
+
+test('H26.4-04 byte projection rejects direct shortener patch',()=>{
+ for(const web of ['https://linkzip.uk/x','https://bit.ly/x','https://sub.linkzip.uk/x'])
+  assert.deepEqual(run({web}),{status:'blocked',reason:'invalid_patch'});
+});

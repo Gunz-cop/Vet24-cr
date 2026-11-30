@@ -36,3 +36,11 @@ test('reviewed retirement wins over rediscovery and domain www alias; no leaked 
  const r=decide({proposedHref:'https://clinic.example.org/?PRIVATE_SYNTHETIC_MARKER'});
  assert.ok(!JSON.stringify(r).includes('PRIVATE_SYNTHETIC_MARKER'));
 });
+
+test('H26.4-04 known shorteners cannot be ordinary matched destinations',()=>{
+ for(const proposedHref of ['https://linkzip.uk/abc','https://WWW.LINKZIP.UK/abc','https://sub.linkzip.uk/x','https://linkzip.uk./abc','https://bit.ly/x','https://tinyurl.com/x']){
+  assert.deepEqual(decide({proposedHref},{href:proposedHref,finalHref:proposedHref}),{action:'hold',reason:'shortener_review_required'});
+ }
+ const direct='https://linkzip.uk.clinic.example.org/';
+ assert.equal(decide({proposedHref:direct},{href:direct,finalHref:direct}).action,'ready_for_editor');
+});

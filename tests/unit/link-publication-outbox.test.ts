@@ -175,3 +175,9 @@ test('real D1 clock rejects premature quarantine despite an application clock fa
  const after=await readLinkPublicationIntent(db,id);if(after.status!=='available')return assert.fail(after.status);
  assert.equal(after.state.updatedAt,claim.until);assert.equal(after.state.owner,null);assert.equal(after.state.until,null);
 }));
+
+test('H26.4-04 outbox rejects direct shortener intentions before persistence',async()=>withDb(async db=>{
+ for(const web of ['https://linkzip.uk/x','https://sub.linkzip.uk/x','https://bit.ly/x'])
+  assert.equal((await enqueue(db,{...approved,patch:{web}})).status,'invalid');
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_publication_intents').first())?.n,0);
+}));

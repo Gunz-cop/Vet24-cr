@@ -36,3 +36,16 @@ test('unchanged known retired URL is flagged, never silently erased; explicit re
  assert.equal(diagnoseProposalLinks(fresh,null,{web:href},{...ctx,snapshot:fresh},now).status,'ready_for_editor');
  assert.equal(diagnoseProposalLinks(fresh,current,{},ctx,now).status,'hold');
 });
+
+test('H26.4-04 direct alias held with or without cached mapping, including unchanged legacy values',()=>{
+ const alias='https://linkzip.uk/abc';
+ const context={...ctx,reviews:[{...review,href:alias,finalHref:alias}]};
+ for(const linkzip of [{},{[href]:alias}]){
+  const c={...context,linkzip};
+  assert.equal(run({web:alias},c).diagnostics[0].reason,'shortener_review_required');
+  assert.equal(run({web:alias},c).status,'hold');
+  const old={...current,web:alias};
+  assert.equal(run({},c,snapshot,old).status,'hold');
+  assert.equal(run({web:''},c,snapshot,old).status,'ready_for_editor');
+ }
+});

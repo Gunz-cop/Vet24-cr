@@ -7,7 +7,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 
 const root=resolve(import.meta.dirname,'../..');
 const script=join(root,'scripts/shorten-links.js');
-function fixture(fn:(dir:string,sha:string)=>void,options:{cache?:string;second?:boolean}={}){
+function fixture(fn:(dir:string,sha:string)=>void,options:{cache?:string;second?:boolean;web?:string}={}){
  const dir=mkdtempSync(join(tmpdir(),'vet24-linkzip-'));
  try{
   const git=(...args:string[])=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
@@ -15,7 +15,7 @@ function fixture(fn:(dir:string,sha:string)=>void,options:{cache?:string;second?
   mkdirSync(join(dir,'src/content/clinicas'),{recursive:true});
   writeFileSync(join(dir,'src/linkzip-cache.json'),options.cache??'{}');
   writeFileSync(join(dir,'src/content/clinicas/sede.md'),[
-   '---','nombre: PRIVATE_TITLE_MARKER','web: https://public-vet.com/',
+   '---','nombre: PRIVATE_TITLE_MARKER','web: '+(options.web??'https://public-vet.com/'),
    'facebook: https://facebook.com/profile.php?id=123&token=PRIVATE_QUERY_MARKER',
    'instagram: https://instagram.com/sede#PRIVATE_FRAGMENT_MARKER','---','PRIVATE_BODY_MARKER',''
   ].join('\n'));
@@ -127,3 +127,10 @@ test('H26.4-02 duplicate decoded destination keys fail before any provider reque
  assert.equal(run.status,1);assert.match(run.stdout,/LINKZIP_CACHE_INVALID/);
  assert.ok(!existsSync(join(dir,'.git/requests')));
 },{cache:'{"a":"https://linkzip.uk/x","\\u0061":"https://linkzip.uk/y"}'}));
+
+test('H26.4-04 CLI never shortens a known shortener again',()=>fixture((dir,sha)=>{
+ const run=execute(dir,['--public-commit',sha,'--confirm-public']);
+ assert.equal(run.status,0,run.stdout+run.stderr);
+ assert.ok(!existsSync(join(dir,'.git/requests')));
+ assert.equal(readFileSync(join(dir,'src/linkzip-cache.json'),'utf8'),'{}');
+},{web:'https://bit.ly/x'}));

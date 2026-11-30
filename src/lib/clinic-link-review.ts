@@ -1,4 +1,5 @@
 import { normalizeClinicLink, type ClinicLinkField } from './clinic-links.ts';
+import {isKnownShortenerHref} from './known-shortener.ts';
 
 export type LinkFinding = 'matched_branch'|'redirect'|'unrelated_content'|'expired_domain'|'wrong_branch'|'unavailable'|'ambiguous';
 export type LinkReview = {
@@ -18,7 +19,7 @@ export type LinkReviewInput = {
 export type LinkReviewDecision = {
   action:'omit'|'hold'|'ready_for_editor'|'propose_remove';
   reason:'no_link'|'invalid_link'|'retired_link'|'review_required'|'review_stale'|
-    'redirect_review'|'unrelated_content'|'expired_domain'|'wrong_branch'|'unavailable'|'ambiguous'|'matched_branch';
+    'redirect_review'|'shortener_review_required'|'unrelated_content'|'expired_domain'|'wrong_branch'|'unavailable'|'ambiguous'|'matched_branch';
 };
 /** This is a pure editorial decision, not an SSRF filter or network client.
  * The caller must obtain an independently reviewed finding using the approved
@@ -46,6 +47,7 @@ export function evaluateClinicLink(input:LinkReviewInput,now:Date):LinkReviewDec
   const out=(action:LinkReviewDecision['action'],reason:LinkReviewDecision['reason']):LinkReviewDecision=>({action,reason});
   const raw=input.proposedHref;
   if(raw===null||raw==='')return out('omit','no_link');
+  if(isKnownShortenerHref(raw))return out('hold','shortener_review_required');
   const u=parsedClinicReviewHref(input.field,raw);
   if(!u)return out('hold','invalid_link');
   const current=input.currentHref===raw;

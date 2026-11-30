@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseDocument, isMap, isScalar } from 'yaml';
+import {isKnownShortenerHost} from '../src/lib/known-shortener.ts';
 import {parseLinkzipCache,validLinkzipCache as validCache,isLinkzipAlias as alias,LINKZIP_CACHE_MAX_BYTES as maxBytes,LINKZIP_CACHE_MAX_ENTRIES} from '../src/lib/linkzip-cache-contract.ts';
 
 const cachePath='src/linkzip-cache.json';
@@ -19,7 +20,7 @@ function publicUrl(field,value){
   if(!/^https:\/\//.test(raw)||u.protocol!=='https:'||u.username||u.password||u.port||u.hash||raw.includes('#')||
    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||
    /\.(?:local|localhost|internal|invalid|test|example|onion|arpa)$/.test(u.hostname)||
-   u.hostname==='linkzip.uk'||u.hostname.endsWith('.linkzip.uk'))return null;
+   isKnownShortenerHost(u.hostname))return null;
   if(raw.includes('?')&&!(field==='facebook'&&u.pathname==='/profile.php'&&/^\?id=\d{1,24}$/.test(u.search)))return null;
   if(field!=='web'&&(![field+'.com','www.'+field+'.com','m.'+field+'.com'].includes(u.hostname)||
    u.pathname==='/'||/^\/(?:share|sharer(?:\.php)?|share\.php|dialog)(?:\/|$)/i.test(u.pathname)))return null;

@@ -49,6 +49,7 @@ export function diagnoseProposalLinks(snapshot:LinkSnapshot,current:Readonly<Rec
     if(reviews.length>1)return result(unchanged?'unchanged':'replace',unchanged?'preserve':'hold','ambiguous_review');
     const decision=evaluateClinicLink({slug:snapshot.slug,field,proposedHref:href,currentHref:oldHref,
       retiredHrefs:context?.retiredHrefs[field],retiredHosts:context?.retiredHosts[field],review:reviews[0]},now);
+    if(decision.reason==='shortener_review_required')return result(unchanged?'unchanged':'replace','hold',decision.reason);
     if(unchanged&&href&&context?.unresolvedNegativeHrefs?.[field]?.includes(href)){
       const reason=['retired_link','unrelated_content','expired_domain','wrong_branch'].includes(decision.reason)
        ?decision.reason:'unresolved_negative_review';

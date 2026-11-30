@@ -79,3 +79,7 @@ CI #189 aprobada, H26.5b validado. H26.4-02: lector de bytes estricto compartido
 ## H26.5d — Historial editorial negativo
 
 CI #191 aprobada: 410 unitarias, 4 Worker, 110 E2E, 11 omitidas. H26.4-03: hallazgos negativos del snapshot exacto no caducan como bloqueo; requieren resolución positiva vigente o retiro/sustitución. Bit histórico incluido en CAS y nuevo dominio exact-rows:v2. Seis tests nuevos. Informe `docs/admin/auditorias/h26-5d-negative-review.md`. CI propia pendiente. Siguiente H26.4-04. H-11 abierta, piloto bloqueado.
+
+## H26.5e — Destino directo versus alias
+
+CI #192 aprobada, H26.5d validado. H26.4-04: acortadores conocidos no pueden recibir autorización ordinaria como destino directo; diagnóstico, almacén editorial, outbox, proyector y CLI comparten política explícita. Seis contrapruebas nuevas. Informe `docs/admin/auditorias/h26-5e-direct-shorteners.md`. CI propia pendiente; lista no exhaustiva, sin resolución de redirecciones en red. Tras validación, revisión focalizada H26.5 y retorno a desarrollo funcional aislado. H-11 abierta, piloto bloqueado.

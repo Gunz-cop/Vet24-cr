@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { parsedClinicReviewHref, type LinkReview } from '../clinic-link-review.ts';
+import {isKnownShortenerHref} from '../known-shortener.ts';
 import type { ClinicLinkField } from '../clinic-links.ts';
 import type { LinkSnapshot, TrustedLinkReviewContext } from './proposal-link-review.ts';
 
@@ -38,7 +39,7 @@ export async function appendLinkReview(db:D1Database,raw:unknown,now:Date):Promi
  const parsed=reviewSchema.safeParse(raw),t=nowSeconds(now);
  if(!parsed.success||!validClock(t))return {status:'invalid'};
  const x=parsed.data;
- if(!parsedClinicReviewHref(x.field,x.href)||x.observedAt>t||x.expiresAt<=t||x.expiresAt-x.observedAt>2592000)return {status:'invalid'};
+ if(!parsedClinicReviewHref(x.field,x.href)||(x.finding==='matched_branch'&&isKnownShortenerHref(x.href))||x.observedAt>t||x.expiresAt<=t||x.expiresAt-x.observedAt>2592000)return {status:'invalid'};
  try{
   const key=await reviewKey(x.href),blob=x.snapshot.blobSha??'';
   // Atomic optimistic concurrency. Only one writer with the expected revision
