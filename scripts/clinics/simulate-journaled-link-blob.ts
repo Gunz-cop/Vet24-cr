@@ -1,8 +1,10 @@
 import {createHash} from 'node:crypto';
-import {prepareSimulatedLinkBlob} from './prepare-simulated-link-blob.ts';
+import {prepareApprovedProvenancedSimulatedLinkBlob} from './prepare-provenanced-simulated-link-blob.ts';
+import {activeApprovalSql} from './simulated-link-approval-sql.ts';
 
-type Lease=Parameters<typeof prepareSimulatedLinkBlob>[1];
-type Context=Parameters<typeof prepareSimulatedLinkBlob>[2];
+type Lease=Parameters<typeof prepareApprovedProvenancedSimulatedLinkBlob>[1];
+type Source=Parameters<typeof prepareApprovedProvenancedSimulatedLinkBlob>[2];
+type Authority=Parameters<typeof prepareApprovedProvenancedSimulatedLinkBlob>[3];
 type Outcome='confirmed'|'lost_response'|'wrong_blob';
 type Result={status:'simulated_verified';blobSha:string}|
  {status:'hold'|'unavailable'|'reconcile_required';reason:'preflight'|'journal'|'duplicate'|'uncertain_effect'|'postflight'};
@@ -15,7 +17,7 @@ const sha256=(b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
  * automatic resume: an existing journal row always prevents another attempt.
  * In a crash, prepared stays prepared and requires manual reconciliation.
  * Does not advance outbox state or grant authority to publish. */
-export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,context:Context,clock:()=>Date,
+export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date,
  outcome:Outcome='confirmed'):Promise<Result>{
  if(!['confirmed','lost_response','wrong_blob'].includes(outcome))return {status:'hold',reason:'preflight'};
  let reserved=false,preparedAt=0;
@@ -29,31 +31,31 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,contex
   return {status:'reconcile_required',reason};
  };
  try{
-  const first=await prepareSimulatedLinkBlob(db,lease,context,clock);
+  const first=await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
   if(first.status!=='ready_for_simulated_blob')return {status:first.status,reason:'preflight'};
   const t=seconds(clock());
   if(!Number.isSafeInteger(t)||t<0)return {status:'hold',reason:'preflight'};
   preparedAt=t;
-  const insert=await db.prepare("INSERT INTO admin_link_blob_simulations (operation_id,lease_owner,lease_version,expected_blob_sha,expected_sha256,status,prepared_at) SELECT i.operation_id,s.lease_owner,s.state_version,i.projected_blob_sha,i.projected_sha256,'prepared',? FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.projected_blob_sha=? AND i.projected_sha256=? ON CONFLICT(operation_id) DO NOTHING")
-   .bind(t,lease.operationId,lease.owner,lease.version,t,t,t,t,first.blobSha,first.sha256).run();
+  const insert=await db.prepare("INSERT INTO admin_link_blob_simulations (operation_id,lease_owner,lease_version,expected_blob_sha,expected_sha256,status,prepared_at,approval_digest) SELECT i.operation_id,s.lease_owner,s.state_version,i.projected_blob_sha,i.projected_sha256,'prepared',?,i.intent_digest FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.projected_blob_sha=? AND i.projected_sha256=? AND i.intent_digest=? AND "+activeApprovalSql+" ON CONFLICT(operation_id) DO NOTHING")
+   .bind(t,lease.operationId,lease.owner,lease.version,t,t,t,t,first.blobSha,first.sha256,first.approvalDigest,t,t).run();
   if(!insert.success)return {status:'unavailable',reason:'journal'};
   if(Number(insert.meta.changes)!==1)return {status:'hold',reason:'duplicate'};
   reserved=true;
   // Repeat the full preflight after the durable reservation.
-  const checked=await prepareSimulatedLinkBlob(db,lease,context,clock);
-  if(checked.status!=='ready_for_simulated_blob'||checked.blobSha!==first.blobSha||checked.sha256!==first.sha256)
+  const checked=await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
+  if(checked.status!=='ready_for_simulated_blob'||checked.blobSha!==first.blobSha||checked.sha256!==first.sha256||checked.approvalDigest!==first.approvalDigest)
    return quarantine('postflight');
   if(gitBlob(checked.bytes)!==first.blobSha||sha256(checked.bytes)!==first.sha256)return quarantine('postflight');
   // The fake response is derived locally; no bytes are sent anywhere.
   if(outcome==='lost_response')return quarantine('uncertain_effect');
   const responseSha=outcome==='wrong_blob'?'0'.repeat(40):gitBlob(checked.bytes);
   if(responseSha!==first.blobSha)return quarantine('uncertain_effect');
-  const after=await prepareSimulatedLinkBlob(db,lease,context,clock);
-  if(after.status!=='ready_for_simulated_blob'||after.blobSha!==first.blobSha||after.sha256!==first.sha256)return quarantine('postflight');
+  const after=await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
+  if(after.status!=='ready_for_simulated_blob'||after.blobSha!==first.blobSha||after.sha256!==first.sha256||after.approvalDigest!==first.approvalDigest)return quarantine('postflight');
   const finished=seconds(clock());
   if(!Number.isSafeInteger(finished)||finished<preparedAt)return quarantine('postflight');
-  const result=await db.prepare("UPDATE admin_link_blob_simulations SET status='simulated_verified',finished_at=? WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared' AND expected_blob_sha=? AND expected_sha256=? AND EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>?)")
-   .bind(finished,lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,lease.operationId,lease.owner,lease.version,finished,finished,finished,finished).run();
+  const result=await db.prepare("UPDATE admin_link_blob_simulations SET status='simulated_verified',finished_at=? WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared' AND expected_blob_sha=? AND expected_sha256=? AND approval_digest=? AND EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.intent_digest=? AND "+activeApprovalSql+")")
+   .bind(finished,lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest,lease.operationId,lease.owner,lease.version,finished,finished,finished,finished,first.approvalDigest,finished,finished).run();
   if(!result.success||Number(result.meta.changes)!==1)return quarantine('journal');
   return {status:'simulated_verified',blobSha:first.blobSha};
  }catch{return reserved?quarantine('journal'):{status:'unavailable',reason:'journal'};}

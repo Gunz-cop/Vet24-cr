@@ -5,7 +5,7 @@ import {readLinkPublicationIntent,linkPublicationIntentFingerprint} from './link
 const hex64=/^[a-f0-9]{64}$/;
 const seconds=(d:Date)=>Math.floor(d.getTime()/1000);
 const validTime=(t:number)=>Number.isSafeInteger(t)&&t>=0&&t<=253402300799;
-type Result={status:'recorded'|'revoked'|'approved'|'denied'|'hold'|'conflict'|'unavailable'};
+type Result={status:'approved';intentDigest:string}|{status:'recorded'|'revoked'|'denied'|'hold'|'conflict'|'unavailable'};
 /** Internal candidate. The authenticated publisher must explicitly approve
  * the exact displayed artifact in a trusted future service. expectedDigest
  * binds the whole immutable intent, not just an approval reference. This
@@ -44,7 +44,7 @@ export async function checkExactLinkApproval(db:D1Database,identity:AdminIdentit
   const digest=await linkPublicationIntentFingerprint(i);
   const found=await db.withSession('first-primary').prepare("SELECT a.approval_ref FROM admin_link_publication_approvals a JOIN admin_link_publication_intents i USING(operation_id) JOIN admin_link_publication_state s USING(operation_id) WHERE a.operation_id=? AND a.approval_ref=? AND a.approval_ref=i.approval_ref AND a.intent_digest=? AND a.intent_digest=i.intent_digest AND a.actor_ref=? AND a.actor_ref=i.actor_ref AND a.decided_at>=i.approved_at AND a.decided_at<=? AND a.expires_at=i.expires_at AND a.expires_at>? AND a.revoked_at IS NULL AND a.revoked_by IS NULL AND s.state_version=? AND s.status=? AND s.updated_at<=?")
    .bind(operationId,i.approvalRef,digest,role.actorRef,t,t,read.state.version,read.state.status,t).first();
-  return {status:found?.approval_ref===i.approvalRef?'approved':'hold'};
+  return found?.approval_ref===i.approvalRef?{status:'approved',intentDigest:digest}:{status:'hold'};
  }catch{return {status:'unavailable'};}
 }
 /** Same authorized publisher may permanently revoke their own decision.
