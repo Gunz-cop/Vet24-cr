@@ -6,7 +6,8 @@ import { serializeSchedule } from "../schedule.ts";
 import { validIdempotencyKey } from "./auth.ts";
 import { authorizeEditorialRole } from "./editorial-authorization.ts";
 import { checkProposalLinkAuthorization } from "./proposal-link-authorization.ts";
-import committedLinkCacheRaw from "../../linkzip-cache.json?raw";
+import bundledLinkCache from "../../linkzip-cache.json";
+import { verifyCommittedLinkCache } from "./verified-link-cache.ts";
 import { isOverrideUnexpired, parseOverrideExpiration } from "../override-utils.ts";
 
 export const ADMIN_HEADERS = {
@@ -839,29 +840,47 @@ export async function linkDiagnostics(request:Request,subject:string){
  const x=parsed.data,db=database();
  if(!db)return fail(503,'LIVE_UNAVAILABLE','Registro privado no disponible.');
  if(x.baseCommit!==baseCommit())return fail(409,'CONFLICT','La revisión base cambió.');
+ let stage='clinic_lookup';
  try{
   const entries=await getCollection('clinicas');
   const matches=entries.filter(e=>e.data.slug===x.slug);
   if(matches.length!==1)return fail(matches.length?409:404,matches.length?'CONFLICT':'NOT_FOUND','Identidad de ficha no resuelta.');
   const localBlob=await sourceBlobSha(x.slug);
   if(localBlob!==x.blobSha)return fail(409,'CONFLICT','El contenido de la ficha cambió.');
+  stage='source_verify';
   const source=await verifyGithubSource(x.slug,x.baseCommit,x.blobSha);
   if(!source.configured||!source.commit)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el commit.');
   if(source.blob!==x.blobSha)return fail(409,'CONFLICT','El contenido fuente cambió.');
-  // Verify the exact cache bundled with the same commit. Only fixed repo path.
-  const cacheResponse=await fetch(cfg.GITHUB_API_URL!.replace(/\/$/,'')+'/repos/'+cfg.GITHUB_REPOSITORY+'/contents/src/linkzip-cache.json?ref='+encodeURIComponent(x.baseCommit),{
-   headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},redirect:'error',signal:AbortSignal.timeout(5000)
-  });
-  if(!cacheResponse.ok)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el caché de enlaces.');
-  const meta=await cacheResponse.json() as {sha?:unknown};
-  if(meta.sha!==await gitBlobSha(committedLinkCacheRaw))return fail(409,'CONFLICT','El caché de enlaces no coincide con la revisión.');
-  const cache=z.record(z.string(),z.string()).parse(JSON.parse(committedLinkCacheRaw));
+  // Fixed path, no redirects, bounded wait. Verify the committed bytes and
+  // compare the parsed mapping with the JSON actually bundled by Astro.
+  stage='cache_fetch';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  let metadata:unknown;
+  try{
+   const cacheResponse=await fetch(cfg.GITHUB_API_URL!.replace(/\/$/,'')+'/repos/'+cfg.GITHUB_REPOSITORY+'/contents/src/linkzip-cache.json?ref='+encodeURIComponent(x.baseCommit),{
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.GITHUB_TOKEN},redirect:'error',signal:controller.signal
+   });
+   if(!cacheResponse.ok)return fail(503,'LIVE_UNAVAILABLE','No se pudo comprobar el caché de enlaces.');
+   // Contents metadata is trusted infrastructure, not an arbitrary URL;
+   // still bound the response before parsing.
+   const bytes=await cacheResponse.arrayBuffer();
+   if(bytes.byteLength>1024*1024)return fail(503,'LIVE_UNAVAILABLE','Caché de enlaces no disponible.');
+   metadata=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  }finally{clearTimeout(timer);}
+  stage='cache_verify';
+  const verified=await verifyCommittedLinkCache(metadata,bundledLinkCache);
+  if(verified.status==='mismatch')return fail(409,'CONFLICT','El caché de enlaces no coincide con la revisión.');
+  if(verified.status!=='verified')return fail(503,'LIVE_UNAVAILABLE','Caché de enlaces no disponible.');
+  const cache=verified.cache;
+  stage='clinic_parse';
   const current=clinicSchema.parse({...matches[0].data,id:matches[0].id});
+  stage='review_lookup';
   const result=await checkProposalLinkAuthorization(db,{snapshot:{slug:x.slug,baseCommit:x.baseCommit,blobSha:x.blobSha},current,linkzip:cache},x.links,new Date());
   if(result.status==='unavailable')return fail(503,'LIVE_UNAVAILABLE','Revisiones no disponibles.');
   if(result.status==='invalid')return fail(422,'VALIDATION_ERROR','Diagnóstico no válido.');
   return json({status:result.status,diagnostics:result.diagnostics,scope:'links_only_no_publication_authority'});
- }catch{return fail(503,'LIVE_UNAVAILABLE','No se pudo completar el diagnóstico.');}
+ }catch{console.warn(JSON.stringify({event:'link_diagnostics_failed',stage}));return fail(503,'LIVE_UNAVAILABLE','No se pudo completar el diagnóstico.');}
 }
 
 export async function proposal(request: Request, subject: string) {

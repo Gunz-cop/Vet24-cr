@@ -122,7 +122,7 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
       if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
       if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
-      if (request.url.includes('/contents/src/linkzip-cache.json?')) return Response.json({ sha: cacheSha });
+      if (request.url.includes('/contents/src/linkzip-cache.json?')) return Response.json({sha:cacheSha,type:'file',path:'src/linkzip-cache.json',encoding:'base64',size:cacheBytes.byteLength,content:cacheBytes.toString('base64')});
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
