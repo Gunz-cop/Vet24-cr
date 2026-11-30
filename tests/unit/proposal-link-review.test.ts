@@ -40,7 +40,8 @@ test('unchanged known retired URL is flagged, never silently erased; explicit re
 test('H26.4-04 direct alias held with or without cached mapping, including unchanged legacy values',()=>{
  const alias='https://linkzip.uk/abc';
  const context={...ctx,reviews:[{...review,href:alias,finalHref:alias}]};
- for(const linkzip of [{},{[href]:alias}]){
+ const caches:ReadonlyArray<Readonly<Record<string,string>>>=[{},{[href]:alias}];
+ for(const linkzip of caches){
   const c={...context,linkzip};
   assert.equal(run({web:alias},c).diagnostics[0].reason,'shortener_review_required');
   assert.equal(run({web:alias},c).status,'hold');

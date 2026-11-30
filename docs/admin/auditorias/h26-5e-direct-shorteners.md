@@ -9,3 +9,7 @@ Seis contrapruebas nuevas: núcleo de revisión, diagnóstico con/sin caché y r
 ## Límites y siguiente
 
 Lista explícita no exhaustiva: no detecta acortadores personalizados o redirecciones desconocidas. El futuro servicio de revisión deberá verificar destino efectivo y cadena de redirecciones; autorización específica de alias no implementada. No se contactó al proveedor, no se tocaron fichas, caché, main ni producción. H-11 abierta y piloto bloqueado. Tras CI verde, revisión focalizada de los cuatro P2 y contención P1, no nueva auditoría integral; retomar desarrollo funcional independiente sin persistencia real. H26.4-06 sigue limitación operativa.
+
+## Ajuste CI #193
+
+CI #193 (`46536527002`) aprobó build y falló en `npm run check`: cuatro errores TS2345 en una sola prueba debido a la inferencia de una unión de mapas vacío y poblado, que introducía una clave opcional con valor `undefined`. Se tipa explícitamente la colección de fixtures como mapas readonly de strings, sin casts ni cambios de expectativas, código funcional o controles de seguridad. Las pruebas de ejecución no llegaron a correr. CI de corrección pendiente.
