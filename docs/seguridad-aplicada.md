@@ -160,3 +160,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 ### Candidato de control de adquisición P1 (inactivo)
 
 Revisión del 2026-11-29. El candidato Node exige grant por URL exacta, sede y procedencia, con vigencia y permiso de reutilización. DNS IPv4 cancelable, conexión por IP fijada, validación TLS del host, límites de respuesta y prohibición de redirecciones comprobados por pruebas sintéticas y HTTPS local. El control sigue inactivo y fuera del Worker. En «Sin verificar» para el piloto real quedan la política de salida, los grants editoriales y la revisión de privacidad antes de persistir resultados. [Auditoría de adquisición](auditorias/motor-fichas/transporte-revisado-p1.md)
+
+### Validación de enlaces de propuestas (candidato inactivo)
+
+Adaptador puro de diagnóstico por campo ligado a snapshot, sin red ni escrituras; no conectado al API/runner. En Sin verificar: autoridad del repositorio privado de revisiones, revalidación antes de encolar/escribir, alias del acortador, proyección pública de evidencia y pruebas de integración. No se considera control aplicado.
