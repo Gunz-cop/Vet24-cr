@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
 import {planSimulatedGitRef} from '../../scripts/clinics/plan-simulated-git-ref.ts';
+import {planSimulatedDraftPr} from '../../scripts/clinics/plan-simulated-draft-pr.ts';
 type Input=Parameters<typeof planSimulatedGitObjects>[0];
 function fixture(fn:(x:Input,git:(args:string[],input?:string|Uint8Array)=>string)=>void){
  const dir=mkdtempSync(join(tmpdir(),'vet24-sim-git-'));
@@ -97,4 +98,51 @@ test('existing exact or divergent refs and namespace collisions require reconcil
  for(const entry of [{ref,sha:'0'.repeat(40)},{ref:ref+'/nested',sha:objects.commitSha}])
   assert.deepEqual(planSimulatedGitRef({...input,observation:{...input.observation,entries:[entry]}}),{status:'reconcile_required',reason:'ref_conflict'});
  assert.equal(planSimulatedGitRef({...input,observation:{...input.observation,entries:[existing,existing]}}).status,'hold');
+}));
+
+function draftFixture(x:Input){
+ const objects=planSimulatedGitObjects(x);assert.equal(objects.status,'planned');if(objects.status!=='planned')throw new Error('fixture');
+ const ref=simulatedRef(operationId),repository='Gunz-cop/Vet24-cr',baseRef='refs/heads/main',baseSha=x.snapshot.baseCommit;
+ const entry={number:1,state:'open' as const,draft:true,headRepository:repository,headRef:ref,headSha:objects.commitSha,baseRepository:repository,baseRef,baseSha};
+ const input:Parameters<typeof planSimulatedDraftPr>[0]={
+  refPlanInput:{operationId,objects:x,currentBaseCommit:baseSha,simulatedCommitSha:objects.commitSha,observation:{ref,status:'complete',entries:[]}},
+  refConfirmation:{status:'complete',repository,ref,sha:objects.commitSha},
+  observation:{status:'complete',repository,headRef:ref,scope:'all',baseRef,baseSha,entries:[]}};
+ return {input,entry};
+}
+test('draft PR plan binds exact head and base, uses fixed public metadata and no Git writes',()=>fixture((x,git)=>{
+ const {input,entry}=draftFixture(x);
+ const r=planSimulatedDraftPr({...input,privateMarker:'PRIVATE_MARKER'} as typeof input);
+ assert.deepEqual(r,{status:'planned',repository:entry.headRepository,headRef:entry.headRef,headSha:entry.headSha,
+  baseRef:entry.baseRef,baseSha:entry.baseSha,draft:true,title:'Simulated link-only change',body:'Synthetic draft for editorial review. Not authorized for publication.'});
+ assert.deepEqual(planSimulatedDraftPr(input),r);
+ assert.ok(!JSON.stringify(r).includes(operationId));assert.ok(!JSON.stringify(r).includes('PRIVATE_MARKER'));
+ assert.equal(git(['for-each-ref','--format=%(refname)']),'');
+}));
+test('draft PR plan fails closed for uncertain ref, stale base, wrong repository or incomplete PR search',()=>fixture(x=>{
+ const {input}=draftFixture(x);
+ for(const refConfirmation of [{...input.refConfirmation,sha:'0'.repeat(40)},
+  {...input.refConfirmation,ref:'refs/heads/main'},{...input.refConfirmation,repository:'PRIVATE_MARKER'},
+  {...input.refConfirmation,status:'unavailable' as const}]){
+  const r=planSimulatedDraftPr({...input,refConfirmation});
+  assert.deepEqual(r,{status:'reconcile_required',reason:'ref_confirmation'});
+ }
+ for(const observation of [{...input.observation,baseSha:'0'.repeat(40)},
+  {...input.observation,baseRef:'refs/heads/other'},{...input.observation,repository:'PRIVATE_MARKER'},
+  {...input.observation,headRef:'refs/heads/main'},{...input.observation,status:'unavailable' as const}]){
+  const r=planSimulatedDraftPr({...input,observation});assert.equal(r.status,'hold');assert.ok(!JSON.stringify(r).includes('PRIVATE_MARKER'));
+ }
+ assert.equal(planSimulatedDraftPr({...input,refPlanInput:{...input.refPlanInput,simulatedCommitSha:'0'.repeat(40)}}).status,'hold');
+}));
+test('draft PR plan does not adopt matching, closed, non-draft or divergent PRs',()=>fixture(x=>{
+ const {input,entry}=draftFixture(x);
+ const observe=(entries:typeof input.observation.entries)=>planSimulatedDraftPr({...input,observation:{...input.observation,entries}});
+ assert.deepEqual(observe([entry]),{status:'reconcile_required',reason:'pr_exists'});
+ for(const other of [{...entry,state:'closed' as const},{...entry,draft:false},{...entry,headSha:'0'.repeat(40)},
+  {...entry,baseRef:'refs/heads/other'},{...entry,baseRepository:'other/repo'},{...entry,baseSha:'0'.repeat(40)}]){
+  assert.deepEqual(observe([other]),{status:'reconcile_required',reason:'pr_conflict'});
+ }
+ assert.deepEqual(observe([entry,{...entry,number:2}]),{status:'reconcile_required',reason:'pr_conflict'});
+ assert.equal(observe([entry,entry]).status,'hold');
+ assert.equal(observe([{...entry,headRepository:'other/repo'}]).status,'hold');
 }));
