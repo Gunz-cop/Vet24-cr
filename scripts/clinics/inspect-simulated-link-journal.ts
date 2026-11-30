@@ -3,6 +3,7 @@ import {readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../
 import {planJournaledLinkStages} from './simulate-journaled-link-stage.ts';
 import {inspectClinicDocument} from './clinic-frontmatter.ts';
 import {proposalLinkTargets} from '../../src/lib/admin/proposal-link-authorization.ts';
+import {activeEditorialReceiptSql} from './simulated-link-approval-sql.ts';
 import {prepareLinkReviewQueries} from '../../src/lib/admin/link-review-store.ts';
 
 type Source=Parameters<typeof planJournaledLinkStages>[2];
@@ -73,13 +74,17 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
   const {targets}=proposalLinkTargets({current},i.patch);
   // Read journal and exact receipt inputs together, on the primary. Both
   // observations bracket the ordinary approved plan/receipt validation.
-  const observe=async()=>{
+  const observe=async(editorial?:ReturnType<typeof activeEditorialReceiptSql>)=>{
    const session=db.withSession('first-primary');
    const queries=await prepareLinkReviewQueries(session,i.snapshot,targets);
    if(!queries)return null;
-   const batch=await session.batch<Record<string,unknown>>([journal(session),...queries.statements]);
-   if(batch.length!==1+queries.statements.length||batch.some(r=>!r.success))return null;
-   return {journal:batch[0].results,reviews:batch.slice(1).map(r=>r.results)};
+   const statements=[journal(session),...queries.statements];
+   if(editorial)statements.push(session.prepare("SELECT 1 AS active FROM admin_link_publication_intents i WHERE i.operation_id=? AND "+editorial.sql)
+    .bind(operationId,...editorial.bindings));
+   const batch=await session.batch<Record<string,unknown>>(statements);
+   if(batch.length!==statements.length||batch.some(r=>!r.success))return null;
+   return {journal:batch[0].results,reviews:batch.slice(1,1+queries.statements.length).map(r=>r.results),
+    receiptActive:!editorial||batch.at(-1)?.results[0]?.active===1};
   };
   const before=await observe();
   if(!before)return {status:'unavailable'};
@@ -92,10 +97,10 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
   }
   // Detect changes to observed journal/intent state/decision during replay.
   // This is a read-only observation, not an atomic cross-system guarantee.
-  const again=await observe();
+  const again=await observe(activeEditorialReceiptSql(plan.receiptDigest,plan.observation));
   if(!again)return {status:'unavailable'};
   if(JSON.stringify(again.journal)!==JSON.stringify(rows))return {status:'reconcile_required',reason:'observation_changed',stage};
-  if(JSON.stringify(again.reviews)!==JSON.stringify(before.reviews))return {status:'reconcile_required',reason:'receipt_changed',stage};
+  if(!again.receiptActive||JSON.stringify(again.reviews)!==JSON.stringify(before.reviews))return {status:'reconcile_required',reason:'receipt_changed',stage};
   const end=sec(clock());
   if(!Number.isSafeInteger(end)||end<t||end>=s.until)return {status:'reconcile_required',reason:'lease',stage};
   // A review can expire without a new row. Every observed latest review

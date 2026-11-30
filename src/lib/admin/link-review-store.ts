@@ -20,7 +20,7 @@ const reviewSchema=z.strictObject({snapshot:snapshotSchema,field:fieldSchema,hre
 const retirementSchema=z.strictObject({slug:slugSchema,field:fieldSchema,href:z.string().max(2048),
   scope:z.enum(['href','host']),reason:z.enum(['unrelated_content','expired_domain','wrong_branch']),...refs});
 type WriteResult={status:'recorded';revision?:number}|{status:'invalid'|'conflict'|'unavailable'};
-type ReadResult={status:'available';context:TrustedLinkReviewContext}|{status:'invalid'|'unavailable'};
+type ReadResult={status:'available';context:TrustedLinkReviewContext;observation:LinkReviewObservation}|{status:'invalid'|'unavailable'};
 const nowSeconds=(now:Date)=>Math.floor(now.getTime()/1000);
 const validClock=(t:number)=>sec.safeParse(t).success;
 const date=(t:number)=>new Date(t*1000).toISOString().replace('.000Z','Z');
@@ -63,10 +63,39 @@ export async function recordLinkRetirement(db:D1Database,raw:unknown,now:Date):P
   return Number(r.meta.changes)===1?{status:'recorded'}:{status:'conflict'};
  }catch{return {status:'unavailable'};}
 }
-const reviewRow=z.strictObject({field:fieldSchema,finding:findingSchema,review_ref:refs.reviewRef,
+const reviewRow=z.strictObject({field:fieldSchema,revision:z.number().int().min(1).max(2147483647),
+ finding:findingSchema,review_ref:refs.reviewRef,provenance_ref:refs.provenanceRef,actor_ref:refs.actorRef,
  observed_at:sec,recorded_at:sec,expires_at:sec});
 const retireRow=z.strictObject({scope:z.enum(['href','host']),recorded_at:sec});
 type Target={field:ClinicLinkField;href:string};
+type ReviewRow=z.output<typeof reviewRow>;
+const reviewFields=Object.keys(reviewRow.shape) as (keyof ReviewRow)[];
+const reviewColumns=reviewFields.join(',');
+const latestReviewSql=`SELECT ${reviewColumns} FROM admin_link_review_events
+ WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1`;
+const retirementsSql=`SELECT scope,recorded_at FROM admin_link_retirements
+ WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?))`;
+const reviewValues=(row:ReviewRow)=>reviewFields.map(field=>row[field]);
+export type LinkReviewObservation={
+ targets:readonly {reviewKey:string[];retirementKeys:string[];latest:ReturnType<typeof reviewValues>|null}[];
+ notBefore:number;
+ expiresAt:number|null;
+};
+
+/** Compare the exact latest rows read for a validated receipt, including
+ * absent rows. Review/retirement keys and lookup order match the primary read. */
+export function observedLinkReviewsSql(observation:LinkReviewObservation){
+ const targets=observation.targets.map(target=>({
+  sql:`(SELECT json_array(${reviewColumns}) FROM (${latestReviewSql})) IS ?
+       AND NOT EXISTS (${retirementsSql})`,
+  bindings:[...target.reviewKey,target.latest===null?null:JSON.stringify(target.latest),...target.retirementKeys],
+ }));
+ const now="unixepoch('now')";
+ return {
+  sql:[`${now}>=?`,`(? IS NULL OR ${now}<?)`,...targets.map(target=>target.sql)].join(' AND '),
+  bindings:[observation.notBefore,observation.expiresAt,observation.expiresAt,...targets.flatMap(target=>target.bindings)],
+ };
+}
 /** Internal read-only query builder shared by receipt evaluation and the
  * synthetic inspector. Exact target keys only, at most six statements.
  * Caller must use a primary session. No private values leave the caller. */
@@ -78,14 +107,15 @@ export async function prepareLinkReviewQueries(session:D1DatabaseSession,snapsho
    return u?{x,u,key:await reviewKey(x.href),retiredHref:await retiredKey('href',u),retiredHost:await retiredKey('host',u)}:null;
   }));
   if(keys.some(k=>k===null))return null;
-  const matched=keys.filter(k=>k!==null);
+  const matched=keys.filter(k=>k!==null).map(k=>({...k,
+   reviewKey:[snapshot.slug,k.x.field,snapshot.baseCommit,snapshot.blobSha??'',k.key],
+   retirementKeys:[snapshot.slug,k.x.field,k.retiredHref,k.retiredHost],
+  }));
   const statements=matched.flatMap(k=>[
-   session.prepare("SELECT field,finding,review_ref,observed_at,recorded_at,expires_at FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1")
-    .bind(snapshot.slug,k.x.field,snapshot.baseCommit,snapshot.blobSha??'',k.key),
-   session.prepare("SELECT scope,recorded_at FROM admin_link_retirements WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?)) ORDER BY scope")
-    .bind(snapshot.slug,k.x.field,k.retiredHref,k.retiredHost)
+   session.prepare(latestReviewSql).bind(...k.reviewKey),
+   session.prepare(retirementsSql+' ORDER BY scope').bind(...k.retirementKeys)
   ]);
- return {matched,statements};
+  return {matched,statements};
 }
 /** Read only exact requested targets, bounded to three. Read all latest events
  * and retirement matches in one D1 batch on the primary. Never select an old
@@ -102,11 +132,14 @@ export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,
   const queries=await prepareLinkReviewQueries(session,snapshot,targets);
   if(!queries)return {status:'invalid'};
   const {matched,statements}=queries;
-  if(!matched.length)return {status:'available',context};
-  const results=await session.batch<Record<string,unknown>>(statements);
-  if(results.length!==statements.length||results.some(r=>!r.success))return {status:'unavailable'};
+  const results=await session.batch<Record<string,unknown>>([...statements,session.prepare("SELECT unixepoch('now') AS effective_at")]);
+  if(results.length!==statements.length+1||results.some(r=>!r.success))return {status:'unavailable'};
+  const databaseTime=results[statements.length].results[0]?.effective_at;
+  if(typeof databaseTime!=='number'||!validClock(databaseTime))return {status:'unavailable'};
+  let notBefore=databaseTime,expiresAt:number|null=null;
+  const observedTargets:LinkReviewObservation['targets'][number][]=[];
   for(let i=0;i<matched.length;i++){
-   const {x,u}=matched[i];
+   const {x,u,reviewKey,retirementKeys}=matched[i];
    for(const row of results[i*2+1].results){
     const r=retireRow.parse(row);
     // An unexpected clock regression must not permit a retired value.
@@ -116,14 +149,18 @@ export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,
    }
    const rows=results[i*2].results;
    if(rows.length>1)return {status:'unavailable'};
-   if(!rows.length)continue;
-   const r=reviewRow.parse(rows[0]);
+   const r=rows.length?reviewRow.parse(rows[0]):null;
+   observedTargets.push({reviewKey,retirementKeys,latest:r?reviewValues(r):null});
+   if(!r)continue;
    if(r.field!==x.field||r.observed_at>r.recorded_at||r.recorded_at>t||r.expires_at<=r.recorded_at||r.expires_at-r.observed_at>2592000)return {status:'unavailable'};
-   if(r.finding==='revoked'||r.expires_at<=t)continue;
+   notBefore=Math.max(notBefore,r.recorded_at);
+   if(r.finding==='revoked')continue;
+   if(r.expires_at<=t){notBefore=Math.max(notBefore,r.expires_at);continue;}
+   expiresAt=Math.min(expiresAt??r.expires_at,r.expires_at);
    reviews.push({slug:snapshot.slug,field:x.field,href:x.href,
      finalHref:r.finding==='matched_branch'?x.href:undefined,
      finding:r.finding,authority:'editor_reviewed',observedAt:date(r.observed_at),expiresAt:date(r.expires_at),reviewRef:r.review_ref});
   }
-  return {status:'available',context:{...context,reviews}};
+  return {status:'available',context:{...context,reviews},observation:{targets:observedTargets,notBefore,expiresAt}};
  }catch{return {status:'unavailable'};}
 }

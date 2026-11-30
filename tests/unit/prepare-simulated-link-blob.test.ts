@@ -247,27 +247,11 @@ test('revocation immediately before journal confirmation defeats the SQL guard',
  const lease=await seed(db);
  assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
  let intercepted=false;
- const wrapped=new Proxy(db,{get(target,key){
-  if(key!=='prepare'){const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;}
-  return (query:string)=>{
-   const statement=target.prepare(query);
-   if(!query.startsWith("UPDATE admin_link_stage_simulations SET status='simulated_verified'"))return statement;
-   return new Proxy(statement,{get(stmt,k){
-    if(k!=='bind'){const value=Reflect.get(stmt,k,stmt);return typeof value==='function'?value.bind(stmt):value;}
-    return (...args:unknown[])=>{
-     const bound=stmt.bind(...args);
-     return new Proxy(bound,{get(b,prop){
-      if(prop==='run')return async()=>{
-       intercepted=true;
-       assert.equal((await revokeExactLinkApproval(db,publisher,registry,lease.operationId,clock())).status,'revoked');
-       return b.run();
-      };
-      const value=Reflect.get(b,prop,b);return typeof value==='function'?value.bind(b):value;
-     }});
-    };
-   }});
-  };
- }});
+ const wrapped=interceptWrite(db,"UPDATE admin_link_stage_simulations SET status='simulated_verified'",async run=>{
+  intercepted=true;
+  assert.equal((await revokeExactLinkApproval(db,publisher,registry,lease.operationId,clock())).status,'revoked');
+  return run();
+ });
  assert.deepEqual(await simulateJournaledLinkStage(wrapped,lease,committedSource,authority,clock,'tree'),{status:'reconcile_required',reason:'journal'});
  assert.ok(intercepted);
  assert.equal((await db.prepare('SELECT status FROM admin_link_stage_simulations').first())?.status,'reconcile_required');
@@ -300,7 +284,7 @@ test('diagnostic detects a journal gap and an expired lease without modifying st
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'inconsistent',stage:'tree'});
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_stage_simulations').first())?.n,1);
 }));
-function loseReservationResponse(db:D1Database,prefix:string):D1Database{
+function interceptWrite(db:D1Database,prefix:string,action:(run:()=>Promise<D1Result>)=>Promise<D1Result>):D1Database{
  return new Proxy(db,{get(target,key){
   if(key!=='prepare'){const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;}
   return (query:string)=>{
@@ -311,7 +295,7 @@ function loseReservationResponse(db:D1Database,prefix:string):D1Database{
     return (...args:unknown[])=>{
      const bound=stmt.bind(...args);
      return new Proxy(bound,{get(b,prop){
-      if(prop==='run')return async()=>{await b.run();throw new Error('synthetic lost reservation response');};
+      if(prop==='run')return ()=>action(()=>b.run());
       const value=Reflect.get(b,prop,b);return typeof value==='function'?value.bind(b):value;
      }});
     };
@@ -319,8 +303,14 @@ function loseReservationResponse(db:D1Database,prefix:string):D1Database{
   };
  }});
 }
+function loseWriteResponse(db:D1Database,prefix:string):D1Database{
+ return interceptWrite(db,prefix,async run=>{
+  await run();
+  throw new Error('synthetic lost write response');
+ });
+}
 test('lost durable blob reservation response is uncertain and cannot be blindly replayed',async()=>withDb(async db=>{
- const lease=await seed(db),wrapped=loseReservationResponse(db,'INSERT INTO admin_link_blob_simulations');
+ const lease=await seed(db),wrapped=loseWriteResponse(db,'INSERT INTO admin_link_blob_simulations');
  assert.deepEqual(await simulateJournaledLinkBlob(wrapped,lease,committedSource,authority,clock),{status:'reconcile_required',reason:'journal'});
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'prepared',stage:'blob'});
  assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'hold');
@@ -329,7 +319,7 @@ test('lost durable blob reservation response is uncertain and cannot be blindly 
 test('lost stage reservation response remains prepared and prevents subsequent stages',async()=>withDb(async db=>{
  const lease=await seed(db);
  assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
- const wrapped=loseReservationResponse(db,'INSERT INTO admin_link_stage_simulations');
+ const wrapped=loseWriteResponse(db,'INSERT INTO admin_link_stage_simulations');
  assert.deepEqual(await simulateJournaledLinkStage(wrapped,lease,committedSource,authority,clock,'tree'),{status:'reconcile_required',reason:'journal'});
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'prepared',stage:'tree'});
  assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'tree')).status,'hold');
@@ -364,7 +354,7 @@ test('inspector cannot report a match from a substituted cache or lost role',asy
 }));
 test('inspector distinguishes quarantine and lost confirmation from a prepared reservation',async()=>withDb(async db=>{
  const lease=await seed(db);
- const wrapped=loseReservationResponse(db,"UPDATE admin_link_blob_simulations SET status='simulated_verified'");
+ const wrapped=loseWriteResponse(db,"UPDATE admin_link_blob_simulations SET status='simulated_verified'");
  assert.deepEqual(await simulateJournaledLinkBlob(wrapped,lease,committedSource,authority,clock),{status:'reconcile_required',reason:'journal'});
  // A persisted confirmation is not an acknowledgement that the caller saw it.
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'synthetic_prefix_matched',verifiedStages:1});
@@ -461,4 +451,117 @@ test('stage confirmation cannot commit after SQL expiry even with valid applicat
  const expired=sqlClockAtWrite(db,"UPDATE admin_link_stage_simulations SET status='simulated_verified'",t+120);
  assert.equal((await simulateJournaledLinkStage(expired,lease,committedSource,authority,clock,'tree')).status,'reconcile_required');
  assert.equal((await db.prepare('SELECT status FROM admin_link_stage_simulations').first())?.status,'reconcile_required');
+}));
+
+const blobJournal='admin_link_blob_simulations',stageJournal='admin_link_stage_simulations';
+const confirmJournal=(table:string)=>"UPDATE "+table+" SET status='simulated_verified'";
+const reserveJournal=(table:string)=>'INSERT INTO '+table;
+const runBlob=(db:D1Database,lease:Awaited<ReturnType<typeof seed>>)=>
+ simulateJournaledLinkBlob(db,lease,committedSource,authority,clock);
+const runTree=(db:D1Database,lease:Awaited<ReturnType<typeof seed>>)=>
+ simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'tree');
+const journalStatuses=async(db:D1Database,table:string)=>
+ (await db.prepare('SELECT status FROM '+table).all()).results.map(row=>row.status);
+
+async function replaceReview(db:D1Database,finding:'revoked'|'matched_branch'){
+ assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-replacement',finding},clock())).status,'recorded');
+}
+async function retireReviewTarget(db:D1Database,scope:'href'|'host'){
+ assert.equal((await recordLinkRetirement(db,{slug:snapshot.slug,field:'web',href,scope,reason:'wrong_branch',
+  reviewRef:'review-retirement',provenanceRef:'src-synthetic',actorRef:'actor-reviewer'},clock())).status,'recorded');
+}
+
+for(const [table,run] of [[blobJournal,runBlob],[stageJournal,runTree]] as const){
+ for(const [label,prefix,mutate,expected] of [
+  ['revocation at reservation',reserveJournal(table),async (db:D1Database)=>replaceReview(db,'revoked'),[]],
+  ['revocation at confirmation',confirmJournal(table),async (db:D1Database)=>replaceReview(db,'revoked'),['reconcile_required']],
+  ['positive replacement at confirmation',confirmJournal(table),async (db:D1Database)=>replaceReview(db,'matched_branch'),['reconcile_required']],
+  ['URL retirement at reservation',reserveJournal(table),async (db:D1Database)=>retireReviewTarget(db,'href'),[]],
+  ['domain retirement at confirmation',confirmJournal(table),async (db:D1Database)=>retireReviewTarget(db,'host'),['reconcile_required']],
+ ] as const)test(`H26-02 ${table}: ${label}`,async()=>withDb(async db=>{
+  const lease=await seed(db);
+  if(table===stageJournal)assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+  let applied=false;
+  const wrapped=interceptWrite(db,prefix,async write=>{await mutate(db);applied=true;return write();});
+  assert.equal((await run(wrapped,lease)).status,expected.length?'reconcile_required':'hold');
+  assert.ok(applied);
+  assert.deepEqual(await journalStatuses(db,table),expected);
+  assert.equal((await db.prepare('SELECT status FROM admin_link_publication_state').first())?.status,'leased');
+ }));
+}
+
+test('H26-02 review expires inside the SQL clock window with lease and approval still active',async()=>withDb(async db=>{
+ const lease=await seed(db,{},t+10);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ const early=sqlClockAtWrite(db,reserveJournal(stageJournal),t+10);
+ assert.equal((await runTree(early,lease)).status,'hold');
+ assert.deepEqual(await journalStatuses(db,stageJournal),[]);
+ const late=sqlClockAtWrite(db,confirmJournal(stageJournal),t+10);
+ assert.equal((await runTree(late,lease)).status,'reconcile_required');
+ assert.deepEqual(await journalStatuses(db,stageJournal),['reconcile_required']);
+}));
+
+test('H26-02 clock regression below D1 editorial observation blocks reservation within the lease',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ const observed=withFixtureSqlClock(db,()=>t+20);
+ // Change only the clock expression of the reservation, keeping its original bindings.
+ const wrapped=new Proxy(observed,{get(target,key){
+  if(key==='prepare')return (sql:string)=>withFixtureSqlClock(db,()=>sql.startsWith(reserveJournal(blobJournal))?t+19:t+20).prepare(sql);
+  const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;
+ }});
+ assert.equal((await runBlob(wrapped,lease)).status,'hold');
+ assert.deepEqual(await journalStatuses(db,blobJournal),[]);
+}));
+
+for(const [label,mutation] of [
+ ['review revision','UPDATE admin_link_review_events SET revision=2'],
+ ['review provenance','UPDATE admin_link_review_events SET provenance_ref=\'src-corrupted\''],
+ ['receipt fingerprint',"UPDATE admin_link_publication_intents SET receipt_digest='"+'f'.repeat(64)+"'"],
+ ['lease version','UPDATE admin_link_publication_state SET state_version=state_version+1'],
+ ['missing latest review','DELETE FROM admin_link_review_events'],
+ ['unavailable review storage','DROP TABLE admin_link_review_events'],
+] as const)test(`H26-02 fails closed on ${label} at confirmation`,async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ let applied=false;
+ const wrapped=interceptWrite(db,confirmJournal(stageJournal),async run=>{
+  assert.ok((await db.prepare(mutation).run()).success);
+  applied=true;
+  return run();
+ });
+ assert.equal((await runTree(wrapped,lease)).status,'reconcile_required');
+ assert.ok(applied);
+ assert.deepEqual(await journalStatuses(db,stageJournal),['reconcile_required']);
+ assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
+}));
+
+test('H26-02 stage confirmation CAS admits one concurrent write and persists one result',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ const wrapped=interceptWrite(db,confirmJournal(stageJournal),async run=>{
+  const writes=await Promise.all([run(),run()]);
+  assert.deepEqual(writes.map(write=>write.meta.changes).sort(),[0,1]);
+  return writes.find(write=>write.meta.changes===1)!;
+ });
+ assert.equal((await runTree(wrapped,lease)).status,'simulated_verified');
+ assert.deepEqual(await journalStatuses(db,stageJournal),['simulated_verified']);
+}));
+
+test('H26-02 lost stage confirmation response leaves the persisted state for read-only reconciliation',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ assert.equal((await runTree(loseWriteResponse(db,confirmJournal(stageJournal)),lease)).status,'reconcile_required');
+ assert.deepEqual(await journalStatuses(db,stageJournal),['simulated_verified']);
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,clock),{status:'synthetic_prefix_matched',verifiedStages:2});
+ assert.equal((await runTree(db,lease)).status,'hold');
+}));
+
+test('H26-02 older receipt format cannot authorize a new journal reservation',async()=>withDb(async db=>{
+ const expiresAt=new Date(review.expiresAt*1000).toISOString().replace('.000Z','Z');
+ const binding=[['web','',href,null,review.reviewRef,review.finding,expiresAt],
+  ['facebook','','',null,null,null,null],['instagram','','',null,null,null,null]];
+ const receiptDigest=createHash('sha256').update(JSON.stringify(['vet24:proposal-links:v1',snapshot.slug,snapshot.baseCommit,snapshot.blobSha,binding])).digest('hex');
+ const lease=await seed(db,{receiptDigest});
+ assert.equal((await runBlob(db,lease)).status,'hold');
+ assert.deepEqual(await journalStatuses(db,blobJournal),[]);
 }));

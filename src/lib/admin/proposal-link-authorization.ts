@@ -1,14 +1,14 @@
 import { clinicPageHref,type ClinicLinkField } from '../clinic-links.ts';
 import { parsedClinicReviewHref } from '../clinic-link-review.ts';
 import { diagnoseProposalLinks,type LinkSnapshot,type ProposalLinkDiagnostic } from './proposal-link-review.ts';
-import { loadLinkReviewContext } from './link-review-store.ts';
+import { loadLinkReviewContext,type LinkReviewObservation } from './link-review-store.ts';
 
 const fields=['web','facebook','instagram'] as const;
 const validSnapshot=(s:LinkSnapshot)=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.slug)&&s.slug.length<=160&&
  /^[a-f0-9]{40}$/.test(s.baseCommit)&&(s.blobSha===null||/^[a-f0-9]{40}$/.test(s.blobSha));
 type TrustedBase={snapshot:LinkSnapshot;current:Readonly<Record<string,unknown>>|null;linkzip:Readonly<Record<string,string>>};
 type Receipt={version:1;digest:string};
-type CheckResult={status:'ready_for_editor';diagnostics:ProposalLinkDiagnostic[];receipt:Receipt}|
+type CheckResult={status:'ready_for_editor';diagnostics:ProposalLinkDiagnostic[];receipt:Receipt;observation:LinkReviewObservation}|
  {status:'hold'|'unavailable'|'invalid';diagnostics:ProposalLinkDiagnostic[]};
 const digest=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 /** Shared exact field selection for receipt evaluation and reconciliation. */
@@ -53,8 +53,8 @@ export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedB
    // resolved against base), exact snapshot and the current review identity.
    return [v.field,v.before,v.proposed,alias,r?.reviewRef??null,r?.finding??null,r?.expiresAt??null];
   });
-  const receipt={version:1 as const,digest:await digest(JSON.stringify(['vet24:proposal-links:v1',snapshot.slug,snapshot.baseCommit,snapshot.blobSha,decisionBinding]))};
-  return {status:'ready_for_editor',diagnostics:result.diagnostics,receipt};
+  const receipt={version:1 as const,digest:await digest(JSON.stringify(['vet24:proposal-links:exact-rows:v1',snapshot.slug,snapshot.baseCommit,snapshot.blobSha,decisionBinding,read.observation.targets]))};
+  return {status:'ready_for_editor',diagnostics:result.diagnostics,receipt,observation:read.observation};
  }catch{return {status:'unavailable',diagnostics:[]};}
 }
 /** Always re-read D1. A later review (even a positive one), expiry, retirement,
