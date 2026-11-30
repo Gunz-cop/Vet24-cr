@@ -5,6 +5,7 @@ import { relatedGuides } from '../../lib/blog-links';
 import { getPublishedBlogEntries } from '../../lib/blog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BadgeHorario from '../../components/BadgeHorario.astro';
+import { clinicPageHref, clinicLinkLabel } from '../../lib/clinic-links';
 import linkzipCacheData from '../../linkzip-cache.json';
 const linkzipCache: Record<string, string> = linkzipCacheData;
 import { absoluteUrl, canonicalUrl, normalizeSlug } from '../../lib/seo';
@@ -113,9 +114,9 @@ const cleanPhone = (num: string) => num.replace(/\D/g, '');
 const tel1Href = telefono1 ? `tel:+506${cleanPhone(telefono1)}` : null;
 const tel2Href = telefono2 ? `tel:+506${cleanPhone(telefono2)}` : null;
 const whatsappHref = whatsapp ? `https://wa.me/506${cleanPhone(whatsapp)}` : null;
-const webUrl = web ? (web.startsWith('http') ? web : `https://${web}`) : null;
-const facebookUrl = facebook ? (facebook.startsWith('http') ? facebook : `https://${facebook}`) : null;
-const instagramUrl = instagram ? (instagram.startsWith('http') ? instagram : `https://instagram.com/${instagram.replace('@', '')}`) : null;
+const webUrl = clinicPageHref('web', web);
+const facebookUrl = clinicPageHref('facebook', facebook);
+const instagramUrl = clinicPageHref('instagram', instagram);
 
 // Shortened links using Linkzip API cache (falling back to original URLs)
 const shortenedWeb = webUrl ? (linkzipCache[webUrl] || webUrl) : null;
@@ -829,7 +830,7 @@ const schemaFaq = {
                 <div>
                   <span class="block text-xs text-brand-text-muted font-semibold uppercase">Sitio Web</span>
                   <a href={shortenedWeb} target="_blank" rel="noopener noreferrer" class="text-brand-primary hover:text-brand-primary-hover transition-colors font-medium break-all" id="btn-web">
-                    {web}
+                    {clinicLinkLabel('web', web)}
                   </a>
                 </div>
               </li>
@@ -843,7 +844,7 @@ const schemaFaq = {
                 <div>
                   <span class="block text-xs text-brand-text-muted font-semibold uppercase">Facebook</span>
                   <a href={shortenedFacebook} target="_blank" rel="noopener noreferrer" class="text-brand-text-muted hover:text-brand-text transition-colors font-medium break-all" id="btn-fb">
-                    {facebook}
+                    {clinicLinkLabel('facebook', facebook)}
                   </a>
                 </div>
               </li>
@@ -857,7 +858,7 @@ const schemaFaq = {
                 <div>
                   <span class="block text-xs text-brand-text-muted font-semibold uppercase">Instagram</span>
                   <a href={shortenedInstagram} target="_blank" rel="noopener noreferrer" class="text-brand-text-muted hover:text-brand-text transition-colors font-medium break-all" id="btn-ig">
-                    {instagram}
+                    {clinicLinkLabel('instagram', instagram)}
                   </a>
                 </div>
               </li>

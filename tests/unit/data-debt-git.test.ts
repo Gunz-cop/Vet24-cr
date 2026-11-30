@@ -208,10 +208,14 @@ test('H-09: el simulador distingue la forma canónica (cambia el href) de la que
     r.commit('casos');
     const plan = (...a: string[]) => JSON.parse(execFileSync(process.execPath, [join(r.cwd, 'scripts/clinics/plan-url-normalization.ts'), 'HEAD', ...a], { cwd: r.cwd, encoding: 'utf8' }));
     const canonical = plan(), page = plan('--page-preserving');
+    r.write('src/linkzip-cache.json', '{"https://example.com":"https://short.example/x"}\n');
+    assert.equal(plan('--page-preserving').linkzipHits,page.linkzipHits,'cache de trabajo no cambia plan comprometido');
+    r.write('src/linkzip-cache.json', '{}\n');
     const pick = (p: { changes: { slug: string; field: string; after: string; pageHrefUnchanged: boolean }[] }) => p.changes.map(c => [c.slug, c.field, c.after, c.pageHrefUnchanged]);
     assert.deepEqual(pick(canonical), [['redes', 'instagram', 'https://instagram.com/vet_cr', true], ['sede', 'web', 'https://example.com/', false]]);
     assert.deepEqual(pick(page), [['redes', 'instagram', 'https://instagram.com/vet_cr', true], ['sede', 'web', 'https://example.com', true]]);
     assert.deepEqual([page.blocked, canonical.blocked], [0, 0]);
+    assert.equal(page.displayTextChanged,0);
     assert.equal(r.git('status', '--porcelain'), '', 'la simulación no escribe archivos');
   } finally { r.done(); }
 });

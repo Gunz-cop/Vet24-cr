@@ -44,3 +44,7 @@ El mantenedor acepta como estrategia preferente **eliminar las 63 incidencias an
 **Decisión editorial necesaria:** el texto visible pasa de `dominio.cr` o `@usuario` a la URL completa en las 63 apariciones. Si no se acepta, la alternativa es mostrar el host en `[slug].astro`, que es un cambio de presentación fuera de este alcance. Normalizar no verifica nada: un enlace puede seguir roto o ser de otra sede, y eso lo revisa I03.
 
 Esta PR **no modifica fichas**. La aplicación corresponde a la línea de fichas en una PR propia, con manifiesto.
+
+## Revisión de integración — preparación del saneamiento
+
+CI 46315352036: 259/259 unitarias, 108 E2E, 11 omitidas; simulador original 63/63 href y claves preservados. El nuevo plan usa `clinicPageHref` compartido con la página Astro y `clinicLinkLabel` para separar representación móvil y almacenamiento; lee caché comprometida en la revisión solicitada. `--exclude-gocha` aplaza solo el enlace web de Gocha por #61; no normalizarlo ni restaurar Medical Care. Se emiten rutas, blobs, SHA256 y campos del plan para revisión y reproducción. No se han escrito fichas. La representación de URLs ya completas puede abreviarse también; los consumidores JSON/Markdown mantienen valores almacenados, el formato de transporte no constituye verificación de contenido. El acortador conserva claves exactas; no se invoca API. Falta verificar CI y cambios reales byte a byte antes de declarar deuda cero.
