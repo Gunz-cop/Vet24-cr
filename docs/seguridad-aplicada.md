@@ -228,3 +228,5 @@ Proyector Node solo de enlaces existentes: verifica blob y equivalencia, no copi
 ### Outbox de publicación de enlaces (diseño, sin aplicar)
 
 Cola segregada y aprobación específica, CAS/lease, revalidación y reconciliación antes de efectos Git; sin código ni migración nueva, legacy no modificado. Sin verificar: implementación, transición legacy, retención, atomicidad no disponible entre D1/GitHub, gate de merge y auditoría. [Contrato](admin/frontera-publicacion-privada.md).
+
+- CI 46337015166 (#157): tipos aprobados, 292/294 unitarias, ambos positivos CRLF/LF fallan astro_projection_mismatch. Causa probable identificada en comparación del contenido con modo empty-with-spaces: relleno de posiciones de frontmatter cambia al cambiar longitud del escalar. Proyector utiliza modo remove para comparar cuerpo Astro sin relleno; mantiene comparación exacta de cuerpo lector estricto, mapas, schema y bytes esperados. Añade regresión específica que demuestra diferencia de padding y detección de cambio de cuerpo. Pendiente ejecución CI; no afirmar resuelto. Worker compilado sigue pendiente de ejecutar. No añadir funcionalidad hasta estabilizar.

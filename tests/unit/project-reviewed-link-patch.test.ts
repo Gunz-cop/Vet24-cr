@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {parseFrontmatter} from '@astrojs/internal-helpers/frontmatter';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 const fixture=['---','id: 1','nombre: Clínica de prueba','provincia: San José','zona: Centro','direccion: Calle de prueba',
  'horarioTexto: Por confirmar','categoriaHorario: Horario normal','emergencias24h: false','atiendeExoticos: false','cirugiaEmergencia: false',
@@ -33,4 +34,14 @@ test('source binding and unsupported layouts fail closed',()=>{
  assert.deepEqual(run({facebook:'https://facebook.com/sede'},clean.replace('facebook: ""\r\n','')),{status:'blocked',reason:'unsupported_field_layout'});
  assert.deepEqual(run({instagram:''},fixture.replace('id: 1','id: 1\r\nid: 2')),{status:'blocked',reason:'invalid_source'});
  assert.deepEqual(run({web:'https://clinic.example.org/'},fixture),{status:'blocked',reason:'invalid_source'},'unresolved other legacy link must not be carried forward');
+});
+
+test('Astro source-map padding is not the Markdown body: changing scalar length changes padding only',()=>{
+ const before=fixture.replace(/\r\n/g,'\n');
+ const after=before.replace('"https://old.example.org/"','"https://clinic.example.org/longer"');
+ const paddedBefore=parseFrontmatter(before,{frontmatter:'empty-with-spaces'});
+ const paddedAfter=parseFrontmatter(after,{frontmatter:'empty-with-spaces'});
+ assert.notEqual(paddedBefore.content,paddedAfter.content);
+ assert.equal(parseFrontmatter(before,{frontmatter:'remove'}).content,parseFrontmatter(after,{frontmatter:'remove'}).content);
+ assert.notEqual(parseFrontmatter(before,{frontmatter:'remove'}).content,parseFrontmatter(after.replace('Cuerpo público','Cuerpo cambiado'),{frontmatter:'remove'}).content);
 });

@@ -60,14 +60,16 @@ export function projectReviewedLinkPatch(snapshot:Snapshot,source:Uint8Array,app
   }
   if(!edits.length)return block('no_change');
   const expected={...original.clinic,...patch};
-  const astroBefore=parseFrontmatter(text,{frontmatter:'empty-with-spaces'});
+  // Compare the actual body, not the offset-preserving padding used for source maps.
+  // The strict reader separately checks the original body bytes without trimming.
+  const astroBefore=parseFrontmatter(text,{frontmatter:'remove'});
   const expectedRaw={...astroBefore.frontmatter,...Object.fromEntries(edits.map(e=>[e.field,patch[e.field]]))};
   // Compare own enumerable mapping values, not the parser's top-level object prototype.
   const actualBefore=clinicSchema.strict().safeParse(astroBefore.frontmatter);
   if(!actualBefore.success||!isDeepStrictEqual(actualBefore.data,original.clinic))return block('astro_projection_mismatch');
   for(const e of [...edits].sort((a,b)=>b.start-a.start))text=text.slice(0,e.start)+e.value+text.slice(e.end);
   const bytes=new TextEncoder().encode(text),after=inspectClinicDocument(path,bytes);
-  const astroAfter=parseFrontmatter(text,{frontmatter:'empty-with-spaces'});
+  const astroAfter=parseFrontmatter(text,{frontmatter:'remove'});
   if(!after.clinic||after.issues.some(i=>i.severity==='error')||after.body!==original.body||
     !isDeepStrictEqual(expected,after.clinic))return block('projection_mismatch');
   const actualAfter=clinicSchema.strict().safeParse(astroAfter.frontmatter);
