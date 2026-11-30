@@ -8,6 +8,7 @@ import {checkProposalLinkAuthorization} from '../../src/lib/admin/proposal-link-
 import {enqueueApprovedLinkIntent,claimLinkPublicationIntent} from '../../src/lib/admin/link-publication-outbox.ts';
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
+import {simulateJournaledLinkBlob} from '../../scripts/clinics/simulate-journaled-link-blob.ts';
 import {prepareSimulatedLinkBlob} from '../../scripts/clinics/prepare-simulated-link-blob.ts';
 const clock=()=>new Date('2026-11-29T12:00:00Z'),t=clock().getTime()/1000;
 const registry=[{sub:'publisher',actorRef:'actor-publisher',roles:['publish_links']}];
@@ -22,7 +23,7 @@ const review={snapshot,field:'web',href,expectedRevision:0,finding:'matched_bran
 async function withDb(fn:(db:D1Database)=>Promise<void>){
  const mf=new Miniflare(convertV4MiniflareOptions({name:'simulate-publication-blob',script:"export default { fetch(){return new Response('ok')} }",modules:true,d1Databases:['DB']}));
  try{const db=await mf.getD1Database('DB');
- for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql']){
+ for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql','0005_link_blob_simulation.sql']){
   const sql=readFileSync(new URL('../../migrations/'+name,import.meta.url),'utf8');
   for(const q of sql.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
  }
@@ -66,4 +67,27 @@ test('fresh revocation blocks a previously authorized blob',async()=>withDb(asyn
 test('a fabricated projected digest cannot authorize any blob',async()=>withDb(async db=>{
  const lease=await seed(db,{projectedSha256:'f'.repeat(64)});
  assert.deepEqual(await prepareSimulatedLinkBlob(db,lease,verified,clock),{status:'hold',reason:'projection'});
+}));
+
+test('simulation journal reserves exactly once under concurrent attempts',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ const results=await Promise.all([simulateJournaledLinkBlob(db,lease,verified,clock),simulateJournaledLinkBlob(db,lease,verified,clock)]);
+ assert.deepEqual(results.map(x=>x.status).sort(),['hold','simulated_verified']);
+ const rows=await db.prepare('SELECT * FROM admin_link_blob_simulations').all();
+ assert.equal(rows.results.length,1);assert.equal(rows.results[0].status,'simulated_verified');
+ assert.ok(!JSON.stringify(rows.results).includes(href));
+ assert.equal((await db.prepare('SELECT status FROM admin_link_publication_state').first())?.status,'leased');
+ assert.equal((await simulateJournaledLinkBlob(db,lease,verified,clock)).status,'hold');
+}));
+for(const outcome of ['lost_response','wrong_blob'] as const)test('simulation quarantines '+outcome+' without blind replay',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.deepEqual(await simulateJournaledLinkBlob(db,lease,verified,clock,outcome),{status:'reconcile_required',reason:'uncertain_effect'});
+ assert.equal((await db.prepare('SELECT status FROM admin_link_blob_simulations').first())?.status,'reconcile_required');
+ assert.equal((await simulateJournaledLinkBlob(db,lease,verified,clock)).status,'hold');
+}));
+test('revoked authorization cannot reserve a simulated blob effect',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
+ assert.deepEqual(await simulateJournaledLinkBlob(db,lease,verified,clock),{status:'hold',reason:'preflight'});
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_blob_simulations').first())?.n,0);
 }));
