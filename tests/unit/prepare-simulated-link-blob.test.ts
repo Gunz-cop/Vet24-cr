@@ -9,6 +9,7 @@ import {enqueueApprovedLinkIntent,claimLinkPublicationIntent} from '../../src/li
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {simulateJournaledLinkBlob} from '../../scripts/clinics/simulate-journaled-link-blob.ts';
+import {simulateJournaledLinkStage} from '../../scripts/clinics/simulate-journaled-link-stage.ts';
 import {prepareSimulatedLinkBlob} from '../../scripts/clinics/prepare-simulated-link-blob.ts';
 const clock=()=>new Date('2026-11-29T12:00:00Z'),t=clock().getTime()/1000;
 const registry=[{sub:'publisher',actorRef:'actor-publisher',roles:['publish_links']}];
@@ -17,13 +18,19 @@ const sourceBytes=new TextEncoder().encode(['---','id: 1','nombre: Clínica de p
  'horarioTexto: Por confirmar','categoriaHorario: Horario normal','emergencias24h: false','atiendeExoticos: false','cirugiaEmergencia: false',
  'slug: sede','estado: pendiente','copyDiferenciador: Texto público','latitude: 9.93','longitude: -84.08','web: ""','facebook: ""','instagram: ""','---','Cuerpo público',''].join('\n'));
 const blob=(b:Uint8Array)=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
-const snapshot={slug:'sede',baseCommit:'a'.repeat(40),blobSha:blob(sourceBytes)},sourcePath='src/content/clinicas/sede.md';
+const sourcePath='src/content/clinicas/sede.md';
+const gitHash=(type:string,b:Uint8Array)=>createHash('sha1').update(type+' '+b.length+'\0').update(b).digest('hex');
+const singleTree=(name:string,mode:string,sha:string)=>gitHash('tree',Buffer.concat([Buffer.from(mode+' '+name+'\0'),Buffer.from(sha,'hex')]));
+const root=singleTree('src','40000',singleTree('content','40000',singleTree('clinicas','40000',singleTree('sede.md','100644',blob(sourceBytes)))));
+const baseCommitBytes=Buffer.from('tree '+root+'\nauthor Fixture <fixture@example.invalid> 0 +0000\ncommitter Fixture <fixture@example.invalid> 0 +0000\n\nFixture\n');
+const snapshot={slug:'sede',baseCommit:gitHash('commit',baseCommitBytes),blobSha:blob(sourceBytes)};
+const manifest={baseCommitBytes,baseEntries:[{path:sourcePath,mode:'100644' as const,sha:snapshot.blobSha}]};
 const patch={web:href},approvalRef='approval-synthetic',verified={baseHead:snapshot.baseCommit,sourcePath,sourceBytes,linkzip:{},publisher,registry,approvalRef};
 const review={snapshot,field:'web',href,expectedRevision:0,finding:'matched_branch',reviewRef:'review-synthetic',provenanceRef:'src-synthetic',actorRef:'actor-reviewer',observedAt:t-10,expiresAt:t+3600};
 async function withDb(fn:(db:D1Database)=>Promise<void>){
  const mf=new Miniflare(convertV4MiniflareOptions({name:'simulate-publication-blob',script:"export default { fetch(){return new Response('ok')} }",modules:true,d1Databases:['DB']}));
  try{const db=await mf.getD1Database('DB');
- for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql','0005_link_blob_simulation.sql']){
+ for(const name of ['0003_private_link_reviews.sql','0004_link_publication_outbox.sql','0005_link_blob_simulation.sql','0006_link_stage_simulation.sql']){
   const sql=readFileSync(new URL('../../migrations/'+name,import.meta.url),'utf8');
   for(const q of sql.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
  }
@@ -90,4 +97,37 @@ test('revoked authorization cannot reserve a simulated blob effect',async()=>wit
  assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
  assert.deepEqual(await simulateJournaledLinkBlob(db,lease,verified,clock),{status:'hold',reason:'preflight'});
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_blob_simulations').first())?.n,0);
+}));
+
+test('journaled continuation requires confirmed blob and strict order, then verifies every stage exactly once',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ const run=(stage:Parameters<typeof simulateJournaledLinkStage>[5])=>simulateJournaledLinkStage(db,lease,verified,manifest,clock,stage);
+ assert.equal((await run('tree')).status,'hold');
+ assert.equal((await simulateJournaledLinkBlob(db,lease,verified,clock)).status,'simulated_verified');
+ assert.equal((await run('commit')).status,'hold');
+ const concurrent=await Promise.all([run('tree'),run('tree')]);
+ assert.deepEqual(concurrent.map(r=>r.status).sort(),['hold','simulated_verified']);
+ for(const stage of ['commit','ref','pr'] as const)assert.deepEqual(await run(stage),{status:'simulated_verified',stage});
+ assert.equal((await run('pr')).status,'hold');
+ const rows=await db.prepare('SELECT * FROM admin_link_stage_simulations ORDER BY stage').all();
+ assert.deepEqual(rows.results.map(r=>r.status),Array(4).fill('simulated_verified'));
+ assert.equal(new Set(rows.results.map(r=>r.effect_digest)).size,4);
+ assert.ok(!JSON.stringify(rows.results).includes(href));
+ assert.equal((await db.prepare('SELECT status FROM admin_link_publication_state').first())?.status,'leased');
+}));
+test('lost or wrong synthetic response quarantines stage and blocks following stages',async()=>withDb(async db=>{
+ const lease=await seed(db);assert.equal((await simulateJournaledLinkBlob(db,lease,verified,clock)).status,'simulated_verified');
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'tree')).status,'simulated_verified');
+ assert.deepEqual(await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'commit','lost_response'),{status:'reconcile_required',reason:'uncertain_effect'});
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'commit')).status,'hold');
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'ref')).status,'hold');
+ assert.deepEqual((await db.prepare('SELECT status FROM admin_link_stage_simulations ORDER BY stage').all()).results.map(r=>r.status),['simulated_verified','reconcile_required']);
+}));
+test('revocation between stages or altered manifest blocks subsequent journal reservation',async()=>withDb(async db=>{
+ const lease=await seed(db);assert.equal((await simulateJournaledLinkBlob(db,lease,verified,clock)).status,'simulated_verified');
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'tree')).status,'simulated_verified');
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,{...manifest,baseEntries:[]},clock,'commit')).status,'hold');
+ assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
+ assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'commit')).status,'hold');
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_stage_simulations').first())?.n,1);
 }));
