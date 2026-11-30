@@ -71,3 +71,13 @@ test('invalid metadata, expiry and unavailable schema fail without raw diagnosti
   assert.deepEqual(await loadLinkReviewContext(db,snapshot,target,{},now),{status:'unavailable'});
  },false);
 });
+
+test('a later revision cannot regress the recorded or observed timestamp',async()=>{
+ await withDb(async db=>{
+  assert.equal((await appendLinkReview(db,fixture,now)).status,'recorded');
+  const next={...fixture,expectedRevision:1,reviewRef:'review-regression'};
+  assert.equal((await appendLinkReview(db,next,new Date(now.getTime()-1000))).status,'conflict');
+  assert.equal((await appendLinkReview(db,{...next,observedAt:t-61},now)).status,'conflict');
+  assert.equal((await appendLinkReview(db,next,now)).status,'recorded');
+ });
+});

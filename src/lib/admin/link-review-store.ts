@@ -43,8 +43,8 @@ export async function appendLinkReview(db:D1Database,raw:unknown,now:Date):Promi
   const key=await reviewKey(x.href),blob=x.snapshot.blobSha??'';
   // Atomic optimistic concurrency. Only one writer with the expected revision
   // can append; previous rows are retained. No UPDATE or DELETE in this module.
-  const r=await db.prepare("INSERT INTO admin_link_review_events (slug,field,base_commit,blob_sha,href_sha256,revision,finding,review_ref,provenance_ref,actor_ref,observed_at,recorded_at,expires_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=?),0)=? ON CONFLICT DO NOTHING")
-    .bind(x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision+1,x.finding,x.reviewRef,x.provenanceRef,x.actorRef,x.observedAt,t,x.expiresAt,x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision).run();
+  const r=await db.prepare("INSERT INTO admin_link_review_events (slug,field,base_commit,blob_sha,href_sha256,revision,finding,review_ref,provenance_ref,actor_ref,observed_at,recorded_at,expires_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=?),0)=? AND NOT EXISTS (SELECT 1 FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? AND (recorded_at>? OR observed_at>?)) ON CONFLICT DO NOTHING")
+    .bind(x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision+1,x.finding,x.reviewRef,x.provenanceRef,x.actorRef,x.observedAt,t,x.expiresAt,x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision,x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,t,x.observedAt).run();
   if(!r.success)return {status:'unavailable'};
   return Number(r.meta.changes)===1?{status:'recorded',revision:x.expectedRevision+1}:{status:'conflict'};
  }catch{return {status:'unavailable'};}
