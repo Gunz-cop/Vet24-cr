@@ -9,6 +9,7 @@ const reasons={
  retired_link:'Enlace retirado; no restaurar automáticamente.',
  review_required:'Sin revisión editorial vigente.',
  review_stale:'Revisión vencida o fuera de vigencia.',
+ unresolved_negative_review:'Hallazgo negativo sin resolución editorial positiva vigente.',
  redirect_review:'Redirección pendiente de revisión.',
  unrelated_content:'Contenido no relacionado con la veterinaria.',
  expired_domain:'Dominio vencido o reutilizado.',

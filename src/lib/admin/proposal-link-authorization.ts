@@ -54,7 +54,7 @@ export async function checkProposalLinkAuthorization(db:D1Database,base:TrustedB
    // resolved against base), exact snapshot and the current review identity.
    return [v.field,v.before,v.proposed,alias,r?.reviewRef??null,r?.finding??null,r?.expiresAt??null];
   });
-  const receipt={version:1 as const,digest:await digest(JSON.stringify(['vet24:proposal-links:exact-rows:v1',snapshot.slug,snapshot.baseCommit,snapshot.blobSha,decisionBinding,read.observation.targets]))};
+  const receipt={version:1 as const,digest:await digest(JSON.stringify(['vet24:proposal-links:exact-rows:v2',snapshot.slug,snapshot.baseCommit,snapshot.blobSha,decisionBinding,read.observation.targets]))};
   return {status:'ready_for_editor',diagnostics:result.diagnostics,receipt,observation:read.observation};
  }catch{return {status:'unavailable',diagnostics:[]};}
 }

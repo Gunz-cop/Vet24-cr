@@ -10,6 +10,8 @@ export type TrustedLinkReviewContext={
   reviews:readonly LinkReview[];
   retiredHrefs:Partial<Record<ClinicLinkField,readonly string[]>>;
   retiredHosts:Partial<Record<ClinicLinkField,readonly string[]>>;
+  // Exact snapshot history, not a permanent cross-snapshot retirement.
+  unresolvedNegativeHrefs?:Partial<Record<ClinicLinkField,readonly string[]>>;
   // The exact committed public cache for snapshot.baseCommit.
   linkzip:Readonly<Record<string,string>>;
 };
@@ -17,7 +19,7 @@ export type ProposalLinkDiagnostic={
   field:ClinicLinkField;
   change:'unchanged'|'remove'|'replace';
   disposition:'preserve'|'allow_removal'|'ready_for_editor'|'hold';
-  reason:LinkReviewDecision['reason']|'unchanged'|'explicit_removal'|'snapshot_mismatch'|'shortener_review_required'|'ambiguous_review';
+  reason:LinkReviewDecision['reason']|'unchanged'|'explicit_removal'|'snapshot_mismatch'|'shortener_review_required'|'ambiguous_review'|'unresolved_negative_review';
 };
 const snapshotMatches=(a:LinkSnapshot,b:LinkSnapshot)=>a.slug===b.slug&&a.baseCommit===b.baseCommit&&a.blobSha===b.blobSha;
 const own=(o:object,key:PropertyKey)=>Object.hasOwn(o,key);
@@ -47,6 +49,11 @@ export function diagnoseProposalLinks(snapshot:LinkSnapshot,current:Readonly<Rec
     if(reviews.length>1)return result(unchanged?'unchanged':'replace',unchanged?'preserve':'hold','ambiguous_review');
     const decision=evaluateClinicLink({slug:snapshot.slug,field,proposedHref:href,currentHref:oldHref,
       retiredHrefs:context?.retiredHrefs[field],retiredHosts:context?.retiredHosts[field],review:reviews[0]},now);
+    if(unchanged&&href&&context?.unresolvedNegativeHrefs?.[field]?.includes(href)){
+      const reason=['retired_link','unrelated_content','expired_domain','wrong_branch'].includes(decision.reason)
+       ?decision.reason:'unresolved_negative_review';
+      return result('unchanged','hold',reason);
+    }
     if(unchanged)return result('unchanged','preserve',decision.reason==='matched_branch'?'unchanged':decision.reason);
     if(decision.action!=='ready_for_editor')return result('replace','hold',decision.reason);
     if(!context)return result('replace','hold','review_required');

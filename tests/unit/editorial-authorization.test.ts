@@ -68,3 +68,50 @@ test('known retired existing link requires explicit removal rather than silently
   assert.equal((await checkProposalLinkAuthorization(db,b,{web:''},now)).status,'ready_for_editor');
  });
 });
+
+
+for(const finding of ['wrong_branch','unrelated_content','expired_domain'] as const)test('H26.4-03 expired '+finding+' cannot authorize a new receipt preserving the link',async()=>withDb(async db=>{
+ const b={...base,current:{...base.current,web:href}};
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,finding,expiresAt:t+10},now)).status,'recorded');
+ const fb='https://facebook.com/sede';
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,field:'facebook',href:fb,reviewRef:'review-facebook'},now)).status,'recorded');
+ const patch={facebook:fb};
+ const active=await checkProposalLinkAuthorization(db,b,patch,now);
+ assert.equal(active.status,'hold');assert.equal(active.diagnostics[0].reason,finding);
+ const later=new Date((t+10)*1000);
+ const expired=await checkProposalLinkAuthorization(db,b,patch,later);
+ assert.equal(expired.status,'hold');assert.equal(expired.diagnostics[0].reason,'unresolved_negative_review');
+ assert.equal(expired.diagnostics[0].disposition,'hold');
+ assert.equal((await checkProposalLinkAuthorization(db,b,{...patch,web:''},later)).status,'ready_for_editor');
+ const replacement='https://other.example.org/contacto';
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,href:replacement,reviewRef:'review-newdestination'},later)).status,'recorded');
+ assert.equal((await checkProposalLinkAuthorization(db,b,{...patch,web:replacement},later)).status,'ready_for_editor');
+}));
+
+test('H26.4-03 only a current positive successor resolves adverse history; expiry and revocation fail closed',async()=>withDb(async db=>{
+ const b={...base,current:{...base.current,web:href}};
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,finding:'wrong_branch',expiresAt:t+10},now)).status,'recorded');
+ const later=new Date((t+10)*1000);
+ for(const [revision,finding,reviewRef] of [[1,'revoked','review-negativewithdrawn'],[2,'ambiguous','review-inconclusive']] as const){
+  assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,expectedRevision:revision,finding,reviewRef},later)).status,'recorded');
+  assert.equal((await checkProposalLinkAuthorization(db,b,{},later)).status,'hold');
+ }
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,expectedRevision:3,reviewRef:'review-resolved',expiresAt:t+20},later)).status,'recorded');
+ const positive=await checkProposalLinkAuthorization(db,b,{},later);
+ assert.equal(positive.status,'ready_for_editor');if(positive.status!=='ready_for_editor')return;
+ const expired=new Date((t+20)*1000);
+ assert.equal((await checkProposalLinkAuthorization(db,b,{},expired)).status,'hold');
+ assert.equal((await revalidateProposalLinks(db,b,{},positive.receipt,expired)).status,'hold');
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,expectedRevision:4,finding:'revoked',reviewRef:'review-resolutionrevoked'},expired)).status,'recorded');
+ assert.equal((await checkProposalLinkAuthorization(db,b,{},expired)).status,'hold');
+}));
+
+test('H26.4-03 prior negative history is scoped to exact snapshot and field; retirement remains permanent',async()=>withDb(async db=>{
+ const b={...base,current:{...base.current,web:href}};
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'review',{...observation,finding:'wrong_branch',expiresAt:t+10},now)).status,'recorded');
+ const next={...b,snapshot:{...snapshot,baseCommit:'c'.repeat(40)}};
+ const later=new Date((t+10)*1000);
+ assert.equal((await checkProposalLinkAuthorization(db,next,{},later)).status,'ready_for_editor');
+ assert.equal((await recordEditorialLinkDecision(db,identity,config,'retire',{slug:snapshot.slug,field:'web',href,scope:'href',reason:'wrong_branch',reviewRef:'review-retiredhistory',provenanceRef:'src-synthetic'},later)).status,'recorded');
+ assert.equal((await checkProposalLinkAuthorization(db,next,{},later)).status,'hold');
+}));

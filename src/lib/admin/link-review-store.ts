@@ -65,13 +65,21 @@ export async function recordLinkRetirement(db:D1Database,raw:unknown,now:Date):P
 }
 const reviewRow=z.strictObject({field:fieldSchema,revision:z.number().int().min(1).max(2147483647),
  finding:findingSchema,review_ref:refs.reviewRef,provenance_ref:refs.provenanceRef,actor_ref:refs.actorRef,
- observed_at:sec,recorded_at:sec,expires_at:sec});
+ observed_at:sec,recorded_at:sec,expires_at:sec,has_negative:z.union([z.literal(0),z.literal(1)])});
 const retireRow=z.strictObject({scope:z.enum(['href','host']),recorded_at:sec});
 type Target={field:ClinicLinkField;href:string};
 type ReviewRow=z.output<typeof reviewRow>;
 const reviewFields=Object.keys(reviewRow.shape) as (keyof ReviewRow)[];
 const reviewColumns=reviewFields.join(',');
-const latestReviewSql=`SELECT ${reviewColumns} FROM admin_link_review_events
+// Retain the existence of a confirmed adverse finding in the exact snapshot's
+// append-only history. An inconclusive/revoked/expired successor is not a
+// positive resolution. Bind the history bit along with the latest row in CAS.
+const reviewBaseColumns=reviewFields.filter(field=>field!=='has_negative').join(',');
+const latestReviewSql=`SELECT ${reviewBaseColumns}, EXISTS (
+ SELECT 1 FROM admin_link_review_events n WHERE n.slug=e.slug AND n.field=e.field
+ AND n.base_commit=e.base_commit AND n.blob_sha=e.blob_sha AND n.href_sha256=e.href_sha256
+ AND n.finding IN ('unrelated_content','expired_domain','wrong_branch')
+ ) AS has_negative FROM admin_link_review_events e
  WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1`;
 const retirementsSql=`SELECT scope,recorded_at FROM admin_link_retirements
  WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?))`;
@@ -125,7 +133,7 @@ export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,
  linkzip:Readonly<Record<string,string>>,now:Date):Promise<ReadResult>{
  const t=nowSeconds(now);
  if(!snapshotSchema.safeParse(snapshot).success||!validClock(t)||targets.length>3||new Set(targets.map(x=>x.field)).size!==targets.length)return {status:'invalid'};
- const context:TrustedLinkReviewContext={snapshot:{...snapshot},reviews:[],retiredHrefs:{},retiredHosts:{},linkzip};
+ const context:TrustedLinkReviewContext={snapshot:{...snapshot},reviews:[],retiredHrefs:{},retiredHosts:{},unresolvedNegativeHrefs:{},linkzip};
  const reviews:LinkReview[]=[];
  try{
   const session=db.withSession('first-primary');
@@ -154,6 +162,8 @@ export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,
    if(!r)continue;
    if(r.field!==x.field||r.observed_at>r.recorded_at||r.recorded_at>t||r.expires_at<=r.recorded_at||r.expires_at-r.observed_at>2592000)return {status:'unavailable'};
    notBefore=Math.max(notBefore,r.recorded_at);
+   if(r.has_negative===1&&(r.finding!=='matched_branch'||r.expires_at<=t))
+    context.unresolvedNegativeHrefs![x.field]=[x.href];
    if(r.finding==='revoked')continue;
    if(r.expires_at<=t){notBefore=Math.max(notBefore,r.expires_at);continue;}
    expiresAt=Math.min(expiresAt??r.expires_at,r.expires_at);

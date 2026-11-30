@@ -345,3 +345,7 @@ CI #188 aprobada, H26.5a validado. H26.4-01: observación final primaria comprue
 ## H26.5c — Contrato transversal Linkzip
 
 CI #189 aprobada, H26.5b validado. H26.4-02: lector de bytes estricto compartido y validación de mapas en CLI, procedencia sintética, autorización administrativa, planificación y build/fichas. Ocho contrapruebas nuevas, caché sin cambios. Informe `docs/admin/auditorias/h26-5c-linkzip-contract.md`. CI propia pendiente. Siguiente H26.4-03 y H26.4-04. H-11 abierta, piloto bloqueado.
+
+## H26.5d — Historial editorial negativo
+
+CI #191 aprobada: 410 unitarias, 4 Worker, 110 E2E, 11 omitidas. H26.4-03: hallazgos negativos del snapshot exacto no caducan como bloqueo; requieren resolución positiva vigente o retiro/sustitución. Bit histórico incluido en CAS y nuevo dominio exact-rows:v2. Seis tests nuevos. Informe `docs/admin/auditorias/h26-5d-negative-review.md`. CI propia pendiente. Siguiente H26.4-04. H-11 abierta, piloto bloqueado.

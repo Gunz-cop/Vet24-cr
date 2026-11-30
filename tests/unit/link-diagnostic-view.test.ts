@@ -30,3 +30,8 @@ test('editor diagnostic is explicitly read-only and renders text instead of resp
  assert.match(page,/no guarda cambios ni autoriza la publicación/);
  assert.doesNotMatch(page,/diagnosticResults\.innerHTML/);
 });
+
+test('H26.4-03 unresolved adverse history renders a closed diagnostic code',()=>{
+ const result=parseLinkDiagnosticView({...valid,diagnostics:[{...rows[0],change:'unchanged',reason:'unresolved_negative_review'},...rows.slice(1)]});
+ assert.ok(result);assert.match(result.rows[0].message,/Hallazgo negativo/);
+});
