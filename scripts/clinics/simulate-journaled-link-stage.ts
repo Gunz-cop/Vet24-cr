@@ -55,8 +55,8 @@ export async function simulateJournaledLinkStage(db:D1Database,lease:Lease,sourc
  const quarantine=async(reason:'journal'|'uncertain_effect'|'postflight'):Promise<Result>=>{
   try{
    const t=seconds(clock());
-   if(Number.isSafeInteger(t)&&t>=preparedAt)await db.prepare("UPDATE admin_link_stage_simulations SET status='reconcile_required',finished_at=? WHERE operation_id=? AND stage=? AND lease_owner=? AND lease_version=? AND effect_digest=? AND status='prepared'")
-    .bind(t,lease.operationId,n,lease.owner,lease.version,expected).run();
+   if(Number.isSafeInteger(t)&&t>=preparedAt)await db.prepare("UPDATE admin_link_stage_simulations SET status='reconcile_required',finished_at=unixepoch('now') WHERE operation_id=? AND stage=? AND lease_owner=? AND lease_version=? AND effect_digest=? AND status='prepared' AND prepared_at<=unixepoch('now')")
+    .bind(lease.operationId,n,lease.owner,lease.version,expected).run();
   }catch{/* prepared also blocks replay; never assert quarantine persisted */}
   return {status:'reconcile_required',reason};
  };
@@ -70,13 +70,13 @@ export async function simulateJournaledLinkStage(db:D1Database,lease:Lease,sourc
   preparedAt=t;
   // Every earlier stage must match the exact same lease, approval and plan.
   // Both writes repeat the full prefix check, not just the immediate predecessor.
-  const live="EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) JOIN admin_link_blob_simulations b USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND b.lease_owner=s.lease_owner AND b.lease_version=s.state_version AND b.status='simulated_verified' AND b.finished_at<=? AND b.expected_blob_sha=i.projected_blob_sha AND b.expected_sha256=i.projected_sha256 AND b.expected_blob_sha=? AND b.expected_sha256=? AND b.approval_digest=i.intent_digest AND i.intent_digest=? AND "+activeApprovalSql+")";
+  const live="EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) JOIN admin_link_blob_simulations b USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=unixepoch('now') AND s.lease_until>unixepoch('now') AND i.approved_at<=unixepoch('now') AND i.expires_at>unixepoch('now') AND b.lease_owner=s.lease_owner AND b.lease_version=s.state_version AND b.status='simulated_verified' AND b.prepared_at>=s.updated_at AND b.finished_at>=b.prepared_at AND b.finished_at<=unixepoch('now') AND b.expected_blob_sha=i.projected_blob_sha AND b.expected_sha256=i.projected_sha256 AND b.expected_blob_sha=? AND b.expected_sha256=? AND b.approval_digest=i.intent_digest AND i.intent_digest=? AND "+activeApprovalSql+")";
   const prior=stages.slice(0,n-1);
-  const predecessor=prior.length?prior.map(()=>"EXISTS (SELECT 1 FROM admin_link_stage_simulations p WHERE p.operation_id=? AND p.stage=? AND p.lease_owner=? AND p.lease_version=? AND p.effect_digest=? AND p.approval_digest=? AND p.status='simulated_verified' AND p.finished_at<=?)").join(' AND '):'1=1';
-  const gate=(at:number)=>[lease.operationId,lease.owner,lease.version,at,at,at,at,at,first.blobSha,first.sha256,first.approvalDigest,at,at,...prior.flatMap((_,i)=>[lease.operationId,i+1,lease.owner,lease.version,first.digests[i],first.approvalDigest,at])];
+  const predecessor=prior.length?prior.map(()=>"EXISTS (SELECT 1 FROM admin_link_stage_simulations p WHERE p.operation_id=? AND p.stage=? AND p.lease_owner=? AND p.lease_version=? AND p.effect_digest=? AND p.approval_digest=? AND p.status='simulated_verified' AND p.finished_at>=p.prepared_at AND p.finished_at<=unixepoch('now'))").join(' AND '):'1=1';
+  const gate=()=>[lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest,...prior.flatMap((_,i)=>[lease.operationId,i+1,lease.owner,lease.version,first.digests[i],first.approvalDigest])];
   reservationAttempted=true;
-  const ins=await db.prepare("INSERT INTO admin_link_stage_simulations (operation_id,stage,lease_owner,lease_version,effect_digest,status,prepared_at,approval_digest) SELECT ?,?,?,?,?,'prepared',?,? WHERE "+live+" AND "+predecessor+" ON CONFLICT(operation_id,stage) DO NOTHING")
-   .bind(lease.operationId,n,lease.owner,lease.version,expected,t,first.approvalDigest,...gate(t)).run();
+  const ins=await db.prepare("INSERT INTO admin_link_stage_simulations (operation_id,stage,lease_owner,lease_version,effect_digest,status,prepared_at,approval_digest) SELECT ?,?,?,?,?,'prepared',unixepoch('now'),? WHERE "+live+" AND "+predecessor+" ON CONFLICT(operation_id,stage) DO NOTHING")
+   .bind(lease.operationId,n,lease.owner,lease.version,expected,first.approvalDigest,...gate()).run();
   if(!ins.success)return {status:'reconcile_required',reason:'journal'};
   if(Number(ins.meta.changes)!==1)return {status:'hold',reason:'predecessor'};
   reserved=true;
@@ -86,8 +86,8 @@ export async function simulateJournaledLinkStage(db:D1Database,lease:Lease,sourc
   if(!same(await planJournaledLinkStages(db,lease,source,authority,clock)))return quarantine('postflight');
   const finished=seconds(clock());
   if(!Number.isSafeInteger(finished)||finished<preparedAt)return quarantine('postflight');
-  const result=await db.prepare("UPDATE admin_link_stage_simulations SET status='simulated_verified',finished_at=? WHERE operation_id=? AND stage=? AND lease_owner=? AND lease_version=? AND effect_digest=? AND approval_digest=? AND status='prepared' AND "+live+" AND "+predecessor)
-   .bind(finished,lease.operationId,n,lease.owner,lease.version,expected,first.approvalDigest,...gate(finished)).run();
+  const result=await db.prepare("UPDATE admin_link_stage_simulations SET status='simulated_verified',finished_at=unixepoch('now') WHERE operation_id=? AND stage=? AND lease_owner=? AND lease_version=? AND effect_digest=? AND approval_digest=? AND status='prepared' AND prepared_at<=unixepoch('now') AND "+live+" AND "+predecessor)
+   .bind(lease.operationId,n,lease.owner,lease.version,expected,first.approvalDigest,...gate()).run();
   if(!result.success||Number(result.meta.changes)!==1)return quarantine('journal');
   return {status:'simulated_verified',stage};
  }catch{return reserved?quarantine('journal'):reservationAttempted?{status:'reconcile_required',reason:'journal'}:{status:'unavailable',reason:'journal'};}

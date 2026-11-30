@@ -25,8 +25,8 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source
   try{
    const t=seconds(clock());
    if(!Number.isSafeInteger(t)||t<preparedAt)return {status:'reconcile_required',reason};
-   await db.prepare("UPDATE admin_link_blob_simulations SET status='reconcile_required',finished_at=? WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared'")
-    .bind(t,lease.operationId,lease.owner,lease.version).run();
+   await db.prepare("UPDATE admin_link_blob_simulations SET status='reconcile_required',finished_at=unixepoch('now') WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared' AND prepared_at<=unixepoch('now')")
+    .bind(lease.operationId,lease.owner,lease.version).run();
   }catch{/* prepared remains non-retryable; never claim cleanup succeeded */}
   return {status:'reconcile_required',reason};
  };
@@ -37,8 +37,8 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source
   if(!Number.isSafeInteger(t)||t<0)return {status:'hold',reason:'preflight'};
   preparedAt=t;
   reservationAttempted=true;
-  const insert=await db.prepare("INSERT INTO admin_link_blob_simulations (operation_id,lease_owner,lease_version,expected_blob_sha,expected_sha256,status,prepared_at,approval_digest) SELECT i.operation_id,s.lease_owner,s.state_version,i.projected_blob_sha,i.projected_sha256,'prepared',?,i.intent_digest FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.projected_blob_sha=? AND i.projected_sha256=? AND i.intent_digest=? AND "+activeApprovalSql+" ON CONFLICT(operation_id) DO NOTHING")
-   .bind(t,lease.operationId,lease.owner,lease.version,t,t,t,t,first.blobSha,first.sha256,first.approvalDigest,t,t).run();
+  const insert=await db.prepare("INSERT INTO admin_link_blob_simulations (operation_id,lease_owner,lease_version,expected_blob_sha,expected_sha256,status,prepared_at,approval_digest) SELECT i.operation_id,s.lease_owner,s.state_version,i.projected_blob_sha,i.projected_sha256,'prepared',unixepoch('now'),i.intent_digest FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=unixepoch('now') AND s.lease_until>unixepoch('now') AND i.approved_at<=unixepoch('now') AND i.expires_at>unixepoch('now') AND i.projected_blob_sha=? AND i.projected_sha256=? AND i.intent_digest=? AND "+activeApprovalSql+" ON CONFLICT(operation_id) DO NOTHING")
+   .bind(lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest).run();
   if(!insert.success)return {status:'reconcile_required',reason:'journal'};
   if(Number(insert.meta.changes)!==1)return {status:'hold',reason:'duplicate'};
   reserved=true;
@@ -55,8 +55,8 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source
   if(after.status!=='ready_for_simulated_blob'||after.blobSha!==first.blobSha||after.sha256!==first.sha256||after.approvalDigest!==first.approvalDigest)return quarantine('postflight');
   const finished=seconds(clock());
   if(!Number.isSafeInteger(finished)||finished<preparedAt)return quarantine('postflight');
-  const result=await db.prepare("UPDATE admin_link_blob_simulations SET status='simulated_verified',finished_at=? WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared' AND expected_blob_sha=? AND expected_sha256=? AND approval_digest=? AND EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.intent_digest=? AND "+activeApprovalSql+")")
-   .bind(finished,lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest,lease.operationId,lease.owner,lease.version,finished,finished,finished,finished,first.approvalDigest,finished,finished).run();
+  const result=await db.prepare("UPDATE admin_link_blob_simulations SET status='simulated_verified',finished_at=unixepoch('now') WHERE operation_id=? AND lease_owner=? AND lease_version=? AND status='prepared' AND prepared_at<=unixepoch('now') AND expected_blob_sha=? AND expected_sha256=? AND approval_digest=? AND EXISTS (SELECT 1 FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=unixepoch('now') AND s.lease_until>unixepoch('now') AND i.approved_at<=unixepoch('now') AND i.expires_at>unixepoch('now') AND i.intent_digest=? AND "+activeApprovalSql+")")
+   .bind(lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest,lease.operationId,lease.owner,lease.version,first.approvalDigest).run();
   if(!result.success||Number(result.meta.changes)!==1)return quarantine('journal');
   return {status:'simulated_verified',blobSha:first.blobSha};
  }catch{return reserved?quarantine('journal'):reservationAttempted?{status:'reconcile_required',reason:'journal'}:{status:'unavailable',reason:'journal'};}

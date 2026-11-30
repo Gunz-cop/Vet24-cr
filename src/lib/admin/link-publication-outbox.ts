@@ -111,8 +111,8 @@ export async function quarantineExpiredLinkLease(db:D1Database,operationId:strin
  const t=time(now);
  if(!uuid.safeParse(operationId).success||!uuid.safeParse(owner).success||!sec.safeParse(t).success||!Number.isSafeInteger(expectedVersion)||expectedVersion<1||expectedVersion>=Number.MAX_SAFE_INTEGER)return {status:'invalid'};
  try{
-  const result=await db.prepare("UPDATE admin_link_publication_state SET status='reconcile_required',state_version=state_version+1,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE operation_id=? AND status='leased' AND state_version=? AND lease_owner=? AND lease_until<=? AND updated_at<=?")
-   .bind(t,operationId,expectedVersion,owner,t,t).run();
+  const result=await db.prepare("UPDATE admin_link_publication_state SET status='reconcile_required',state_version=state_version+1,lease_owner=NULL,lease_until=NULL,updated_at=unixepoch('now') WHERE operation_id=? AND status='leased' AND state_version=? AND lease_owner=? AND lease_until<=unixepoch('now') AND updated_at<=unixepoch('now')")
+   .bind(operationId,expectedVersion,owner).run();
   if(!result.success)return {status:'unavailable'};
   return Number(result.meta.changes)===1?{status:'reconcile_required'}:{status:'conflict'};
  }catch{return {status:'unavailable'};}

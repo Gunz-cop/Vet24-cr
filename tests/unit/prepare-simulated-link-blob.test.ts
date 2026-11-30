@@ -42,7 +42,7 @@ async function withDb(fn:(db:D1Database)=>Promise<void>){
   const sql=readFileSync(new URL('../../migrations/'+name,import.meta.url),'utf8');
   for(const q of sql.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(q).run();
  }
- await fn(db);}finally{await mf.dispose();}
+ await fn(withFixtureSqlClock(db,()=>t));}finally{await mf.dispose();}
 }
 async function seedReady(db:D1Database,overrides:Record<string,unknown>={},reviewExpiry=review.expiresAt){
  assert.equal((await appendLinkReview(db,{...review,expiresAt:reviewExpiry},clock())).status,'recorded');
@@ -435,4 +435,30 @@ test('inspector refuses verified journal timestamps before actual lease or decis
  assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
  await db.prepare("UPDATE admin_link_publication_state SET updated_at=? WHERE operation_id=?").bind(t+1,lease.operationId).run();
  assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,committedSource,authority,()=>new Date((t+2)*1000)),{status:'reconcile_required',reason:'journal_window',stage:'blob'});
+}));
+
+function sqlClockAtWrite(db:D1Database,prefix:string,seconds:number):D1Database{
+ return new Proxy(db,{get(target,key){
+  if(key==='prepare')return (sql:string)=>withFixtureSqlClock(target,()=>sql.startsWith(prefix)?seconds:t).prepare(sql);
+  const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;
+ }});
+}
+test('journal reservation uses SQL clock and refuses expired lease despite stale preflight clock',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ const expired=sqlClockAtWrite(db,'INSERT INTO admin_link_blob_simulations',t+120);
+ assert.equal((await simulateJournaledLinkBlob(expired,lease,committedSource,authority,clock)).status,'hold');
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_blob_simulations').first())?.n,0);
+}));
+test('journal confirmation uses SQL clock for blob and subsequent stages',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ const expired=sqlClockAtWrite(db,"UPDATE admin_link_blob_simulations SET status='simulated_verified'",t+120);
+ assert.equal((await simulateJournaledLinkBlob(expired,lease,committedSource,authority,clock)).status,'reconcile_required');
+ assert.equal((await db.prepare('SELECT status FROM admin_link_blob_simulations').first())?.status,'reconcile_required');
+}));
+test('stage confirmation cannot commit after SQL expiry even with valid application clock',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ const expired=sqlClockAtWrite(db,"UPDATE admin_link_stage_simulations SET status='simulated_verified'",t+120);
+ assert.equal((await simulateJournaledLinkStage(expired,lease,committedSource,authority,clock,'tree')).status,'reconcile_required');
+ assert.equal((await db.prepare('SELECT status FROM admin_link_stage_simulations').first())?.status,'reconcile_required');
 }));

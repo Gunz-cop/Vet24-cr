@@ -33,8 +33,8 @@ test('outbox CAS takes a single lease and quarantines expiry without retry',asyn
  const results=await Promise.all([claimAt(db,id,0,now),claimAt(db,id,0,now)]);
  assert.deepEqual(results.map(r=>r.status).sort(),['claimed','conflict']);
  const claim=results.find(r=>r.status==='claimed');if(!claim||claim.status!=='claimed')return assert.fail('lease');
- assert.equal((await quarantineExpiredLinkLease(db,id,claim.version,claim.owner,now)).status,'conflict');
- assert.equal((await quarantineExpiredLinkLease(db,id,claim.version,claim.owner,new Date(claim.until*1000))).status,'reconcile_required');
+ assert.equal((await quarantineExpiredLinkLease(withFixtureSqlClock(db,()=>t),id,claim.version,claim.owner,now)).status,'conflict');
+ assert.equal((await quarantineExpiredLinkLease(withFixtureSqlClock(db,()=>claim.until),id,claim.version,claim.owner,new Date(claim.until*1000))).status,'reconcile_required');
  assert.equal((await claimAt(db,id,claim.version+1,new Date(claim.until*1000))).status,'conflict');
 }));
 test('outbox holds expired approval and detects altered immutable intent',async()=>withDb(async db=>{
@@ -161,4 +161,17 @@ test('expiry after durable lease but before observation requires reconciliation'
  assert.equal((await claimLinkPublicationIntent(wrapped,id,0,at)).status,'reconcile_required');
  const after=await readLinkPublicationIntent(db,id);if(after.status!=='available')return assert.fail(after.status);
  assert.equal(after.state.status,'leased');assert.equal(after.state.until,t+10);
+}));
+
+test('real D1 clock rejects premature quarantine despite an application clock far ahead',async()=>withDb(async db=>{
+ const row=await db.prepare("SELECT unixepoch('now') AS t").first<{t:number}>();assert.ok(row);
+ const at=new Date(row.t*1000),id=await seedDecisionAt(db,at,row.t+3600);
+ const claim=await claimLinkPublicationIntent(db,id,0,at);if(claim.status!=='claimed')return assert.fail(claim.status);
+ const before=await readLinkPublicationIntent(db,id);
+ assert.equal((await quarantineExpiredLinkLease(db,id,claim.version,claim.owner,new Date((claim.until+3600)*1000))).status,'conflict');
+ assert.deepEqual(await readLinkPublicationIntent(db,id),before);
+ // At exact SQL expiry, even a stale application clock cannot prevent quarantine.
+ assert.equal((await quarantineExpiredLinkLease(withFixtureSqlClock(db,()=>claim.until),id,claim.version,claim.owner,at)).status,'reconcile_required');
+ const after=await readLinkPublicationIntent(db,id);if(after.status!=='available')return assert.fail(after.status);
+ assert.equal(after.state.updatedAt,claim.until);assert.equal(after.state.owner,null);assert.equal(after.state.until,null);
 }));
