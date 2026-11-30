@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { TURNSTILE_VERIFY_URL, verifyTurnstile } from "../../src/lib/turnstile.ts";
+
+type Call = { url: string; init?: RequestInit };
+
+function fakeFetch(respond: () => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  const impl = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    return respond();
+  }) as unknown as typeof fetch;
+  return { impl, calls };
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+test("token ausente, vacío o no string → missing-token sin llamar a la red", async () => {
+  for (const token of [undefined, null, "", "   ", 123, {}]) {
+    const { impl, calls } = fakeFetch(() => json({ success: true }));
+    const r = await verifyTurnstile({ token, secret: "s", fetchImpl: impl });
+    assert.deepEqual(r, { ok: false, reason: "missing-token" });
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("success:true → ok, con POST a siteverify con secret y response", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true }));
+  const r = await verifyTurnstile({ token: "tok", secret: "sec", fetchImpl: impl });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, TURNSTILE_VERIFY_URL);
+  assert.equal(calls[0].init?.method, "POST");
+  const body = calls[0].init?.body as FormData;
+  assert.equal(body.get("secret"), "sec");
+  assert.equal(body.get("response"), "tok");
+  assert.equal(body.has("remoteip"), false);
+});
+
+test("success:false → rejected", async () => {
+  const { impl } = fakeFetch(() => json({ success: false, "error-codes": ["invalid-input-response"] }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "rejected" });
+});
+
+test("error de red → unavailable", async () => {
+  const { impl } = fakeFetch(() => { throw new TypeError("fetch failed"); });
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
+});
+
+test("respuesta no JSON → unavailable", async () => {
+  const { impl } = fakeFetch(() => new Response("<html>no</html>", { status: 200 }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
+});
+
+test("JSON que no es un objeto → unavailable", async () => {
+  const { impl } = fakeFetch(() => json(null));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
+});
+
+test("estado 500 → unavailable", async () => {
+  const { impl } = fakeFetch(() => json({ success: true }, 500));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "unavailable" });
+});
+
+test("hostname que no coincide → rejected", async () => {
+  for (const hostname of ["evil.example", "vet24cr.com.evil.example", "www.vet24cr.com", "localhost"]) {
+    const { impl } = fakeFetch(() => json({ success: true, hostname }));
+    assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl }), { ok: false, reason: "rejected" }, hostname);
+  }
+});
+
+test("hostname vet24cr.com → ok; localhost solo con allowLocalhost", async () => {
+  const a = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: a.impl }), { ok: true });
+  const b = fakeFetch(() => json({ success: true, hostname: "localhost" }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: b.impl, allowLocalhost: true }), { ok: true });
+});
+
+test("remoteip se envía cuando se conoce", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true }));
+  await verifyTurnstile({ token: "t", secret: "s", remoteIp: "203.0.113.7", fetchImpl: impl });
+  assert.equal((calls[0].init?.body as FormData).get("remoteip"), "203.0.113.7");
+});

@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { env } from "cloudflare:workers";
 import { hashIp, isAllowedReportOrigin, resolveIpSalt } from "../../../lib/report-guard";
+import { TURNSTILE_TEST_SECRET_KEY, verifyTurnstile } from "../../../lib/turnstile";
 
 export const prerender = false;
 
@@ -43,6 +44,26 @@ export async function POST({ request }: APIContext) {
     const description = readText("description", "Sin descripción", 5000);
     const contact = readText("contact", "", 320);
     if (invalidReport) return jsonResponse({ error: "INVALID_REPORT" }, 422);
+
+    // Turnstile: después de validar el cuerpo y antes del límite por IP y del guardado.
+    const configuredSecret = (env as { TURNSTILE_SECRET_KEY?: string }).TURNSTILE_SECRET_KEY;
+    let turnstileSecret = typeof configuredSecret === "string" ? configuredSecret.trim() : "";
+    if (!turnstileSecret && import.meta.env.DEV) turnstileSecret = TURNSTILE_TEST_SECRET_KEY;
+    if (!turnstileSecret) {
+      // Falla cerrado: sin secreto en producción no se acepta ningún reporte.
+      console.error("TURNSTILE_SECRET_KEY no está configurado: se rechazan los reportes (falla cerrado).");
+      return jsonResponse({ error: "CAPTCHA_UNAVAILABLE" }, 503);
+    }
+    const captcha = await verifyTurnstile({
+      token: body.turnstileToken,
+      secret: turnstileSecret,
+      remoteIp: request.headers.get("CF-Connecting-IP"),
+      allowLocalhost: import.meta.env.DEV,
+    });
+    if (!captcha.ok) {
+      if (captcha.reason === "unavailable") return jsonResponse({ error: "CAPTCHA_UNAVAILABLE" }, 503);
+      return jsonResponse({ error: "CAPTCHA" }, 400);
+    }
 
     const ip = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
     const { salt, usingFallback } = resolveIpSalt((env as { REPORT_IP_SALT?: string }).REPORT_IP_SALT);

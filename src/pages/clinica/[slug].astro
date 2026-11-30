@@ -14,6 +14,7 @@ import AdBanner from '../../components/AdBanner.astro';
 import { parseLegacySchedule, parseScheduleToRules, getOpeningHoursFromSchedule, serializeSchedule } from '../../lib/schedule';
 import { getPublicOverride } from '../../lib/public-overrides';
 import { env } from 'cloudflare:workers';
+import { TURNSTILE_SITE_KEY, TURNSTILE_TEST_SITE_KEY } from '../../lib/turnstile';
 import {
   overnightDoctorStatus,
   hospitalizationStatus,
@@ -279,6 +280,9 @@ const schemaFaq = {
     }
   ]
 };
+
+// Turnstile: clave de prueba (siempre pasa) solo en desarrollo; la real en producción.
+const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTILE_SITE_KEY;
 ---
 
 <BaseLayout title={pageTitle} description={pageDesc} canonicalUrl={clinicCanonical}>
@@ -945,6 +949,12 @@ const schemaFaq = {
           <span id="error-contact" class="hidden text-xs text-brand-primary font-semibold mt-0.5">El contacto debe ser un correo electrónico o un número de teléfono válido.</span>
         </div>
 
+        <!-- Verificación anti-spam (Cloudflare Turnstile) -->
+        <div class="flex flex-col gap-1.5">
+          <div id="report-turnstile" data-sitekey={turnstileSiteKey} class="min-h-[65px] max-w-full overflow-x-auto" aria-label="Verificación anti-spam"></div>
+          <span id="error-captcha" role="alert" class="hidden text-xs text-brand-primary font-semibold mt-0.5">Completa la verificación anti-spam para enviar el reporte.</span>
+        </div>
+
         <!-- Action buttons -->
         <div class="flex items-center justify-end gap-3 border-t border-brand-card-border pt-4 mt-2">
           <button 
@@ -985,6 +995,8 @@ const schemaFaq = {
     </div>
   </div>
 </BaseLayout>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 <script>
   function init() {
@@ -1065,7 +1077,50 @@ const schemaFaq = {
     const reasonSelect = document.getElementById('report-reason') as HTMLSelectElement | null;
     const submitBtn = document.getElementById('btn-submit-report') as HTMLButtonElement | null;
 
+    // Turnstile (el script externo se carga con async defer y render explícito)
+    const captchaBox = document.getElementById('report-turnstile');
+    const errorCaptcha = document.getElementById('error-captcha');
+    let turnstileToken = '';
+    let turnstileWidgetId: string | null = null;
+
+    function getTurnstile(): any {
+      return (window as any).turnstile;
+    }
+
+    function resetCaptcha() {
+      turnstileToken = '';
+      const ts = getTurnstile();
+      if (ts && turnstileWidgetId !== null) {
+        try { ts.reset(turnstileWidgetId); } catch (_) { /* el widget se vuelve a crear al reabrir */ }
+      }
+    }
+
+    function mountCaptcha(attempt = 0) {
+      if (!captchaBox || turnstileWidgetId !== null) return;
+      const ts = getTurnstile();
+      if (!ts || typeof ts.render !== 'function') {
+        // El script async aún no cargó: reintenta unos segundos.
+        if (attempt < 50) setTimeout(() => mountCaptcha(attempt + 1), 200);
+        return;
+      }
+      turnstileWidgetId = ts.render(captchaBox, {
+        sitekey: captchaBox.dataset.sitekey,
+        theme: 'auto',
+        language: 'es',
+        callback: (token: string) => {
+          turnstileToken = token;
+          if (errorCaptcha) errorCaptcha.classList.add('hidden');
+        },
+        'expired-callback': () => { turnstileToken = ''; },
+        'timeout-callback': () => { turnstileToken = ''; },
+        'error-callback': () => { turnstileToken = ''; },
+      });
+    }
+
     function openModal() {
+      mountCaptcha();
+      resetCaptcha();
+      if (errorCaptcha) errorCaptcha.classList.add('hidden');
       if (reportModal) {
         reportModal.classList.remove('hidden');
         if (reportForm) reportForm.classList.remove('hidden');
@@ -1118,6 +1173,12 @@ const schemaFaq = {
         if (errorContact) errorContact.classList.add('hidden');
       }
 
+      // Sin token de Turnstile no se envía nada.
+      if (!turnstileToken) {
+        if (errorCaptcha) errorCaptcha.classList.remove('hidden');
+        return;
+      }
+
       if (submitBtn) submitBtn.disabled = true;
 
       try {
@@ -1131,6 +1192,7 @@ const schemaFaq = {
             reason: reasonSelect?.value || '',
             description: descVal,
             contact: contactVal,
+            turnstileToken,
           }),
         });
 
@@ -1138,11 +1200,14 @@ const schemaFaq = {
           if (reportForm) reportForm.classList.add('hidden');
           if (reportSuccessMsg) reportSuccessMsg.classList.remove('hidden');
         } else {
+          // El token es de un solo uso: tras cualquier error hay que pedir otro.
+          resetCaptcha();
           alert('Hubo un error al enviar el reporte. Inténtalo de nuevo.');
           if (submitBtn) submitBtn.disabled = false;
         }
       } catch (err) {
         console.error('Error submitting report:', err);
+        resetCaptcha();
         // Fallback for E2E tests: transition to success if intercepted, even if real network call fails
         if (reportForm) reportForm.classList.add('hidden');
         if (reportSuccessMsg) reportSuccessMsg.classList.remove('hidden');
