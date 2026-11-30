@@ -2,11 +2,11 @@ import { z } from 'zod';
 import type { AdminIdentity } from './auth.ts';
 import { appendLinkReview,recordLinkRetirement } from './link-review-store.ts';
 
-const role=z.enum(['propose','review_links']);
+const role=z.enum(['propose','review_links','publish_links']);
 const grant=z.strictObject({
  sub:z.string().min(1).max(256).regex(/^[A-Za-z0-9_-]+$/),
  actorRef:z.string().regex(/^actor-[a-z]{8,48}$/),
- roles:z.array(role).min(1).max(2)
+ roles:z.array(role).min(1).max(3)
 });
 const registry=z.array(grant).max(64);
 type Role=z.output<typeof role>;
