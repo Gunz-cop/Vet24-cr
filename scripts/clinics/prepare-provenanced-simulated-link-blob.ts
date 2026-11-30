@@ -1,0 +1,41 @@
+import {verifyCommittedLinkInputs} from './plan-simulated-git-objects.ts';
+import {prepareSimulatedLinkBlob} from './prepare-simulated-link-blob.ts';
+import {readLinkPublicationIntent} from '../../src/lib/admin/link-publication-outbox.ts';
+
+type Lease=Parameters<typeof prepareSimulatedLinkBlob>[1];
+type Authority=Pick<Parameters<typeof prepareSimulatedLinkBlob>[2],'publisher'|'registry'|'approvalRef'>;
+type Source=Omit<Parameters<typeof verifyCommittedLinkInputs>[0],'snapshot'>&{
+ observation:{status:'complete'|'unavailable';repository:string;ref:string;headSha:string};
+};
+type Result=Awaited<ReturnType<typeof prepareSimulatedLinkBlob>>|
+ {status:'hold';reason:'provenance'|'cache'|'ref_observation'};
+/** Read-only candidate. Verify exact committed bytes before interpreting the
+ * cache; do not accept caller-supplied alias maps or a claimed cache SHA.
+ * The ref observation and authority still require a trusted server adapter;
+ * this is neither a remote read nor proof of a human publication decision.
+ * No writes or changes to the existing synthetic executor. */
+export async function prepareProvenancedSimulatedLinkBlob(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date):Promise<Result>{
+ try{
+  const read=await readLinkPublicationIntent(db,lease.operationId);
+  if(read.status!=='available')return {status:read.status==='unavailable'?'unavailable':'hold',reason:'intent'};
+  const snapshot=read.intent.snapshot,obs=source.observation;
+  if(obs.status!=='complete'||obs.repository!=='Gunz-cop/Vet24-cr'||obs.ref!=='refs/heads/main'||obs.headSha!==snapshot.baseCommit)
+   return {status:'hold',reason:'ref_observation'};
+  if(!(source.sourceBytes instanceof Uint8Array)||source.sourceBytes.byteLength>256*1024||
+   !(source.cacheBytes instanceof Uint8Array)||source.cacheBytes.byteLength>256*1024)return {status:'hold',reason:'provenance'};
+  const sourceBytes=Uint8Array.from(source.sourceBytes),cacheBytes=Uint8Array.from(source.cacheBytes);
+  if(!verifyCommittedLinkInputs({snapshot,baseCommitBytes:source.baseCommitBytes,baseEntries:source.baseEntries,sourceBytes,cacheBytes}))
+   return {status:'hold',reason:'provenance'};
+  let linkzip:Record<string,string>;
+  try{
+   const value:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(cacheBytes));
+   if(!value||typeof value!=='object'||Array.isArray(value))return {status:'hold',reason:'cache'};
+   const entries=Object.entries(value);
+   if(entries.length>4096||entries.some(([k,v])=>!k||k.length>2048||['__proto__','constructor','prototype'].includes(k)||
+    typeof v!=='string'||!v||v.length>2048))return {status:'hold',reason:'cache'};
+   linkzip=Object.assign(Object.create(null),Object.fromEntries(entries));
+  }catch{return {status:'hold',reason:'cache'};}
+  return await prepareSimulatedLinkBlob(db,lease,{baseHead:obs.headSha,sourcePath:'src/content/clinicas/'+snapshot.slug+'.md',
+   sourceBytes,linkzip,publisher:authority.publisher,registry:authority.registry,approvalRef:authority.approvalRef},clock);
+ }catch{return {status:'unavailable',reason:'storage'};}
+}

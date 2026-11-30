@@ -82,3 +82,27 @@ export function planSimulatedGitObjects(input:Input):
   return {status:'planned',baseTreeSha,treeSha,commitSha:hash('commit',commitBytes),commitBytes,changedPath:path};
  }catch{return {status:'hold',reason:'invalid'};}
 }
+
+/** Verify committed source and cache against a complete SHA-1 Git manifest.
+ * This does not prove where or when the manifest or ref was obtained. */
+export function verifyCommittedLinkInputs(input:{
+ snapshot:Input['snapshot'];baseCommitBytes:Uint8Array;baseEntries:readonly Entry[];
+ sourceBytes:Uint8Array;cacheBytes:Uint8Array;
+}):boolean{
+ try{
+  const {snapshot,baseEntries}=input;
+  if(typeof snapshot.slug!=='string'||snapshot.slug.length>160||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(snapshot.slug)||
+   !hex40.test(snapshot.baseCommit)||!hex40.test(snapshot.blobSha)||
+   !(input.baseCommitBytes instanceof Uint8Array)||input.baseCommitBytes.byteLength>256*1024||
+   !(input.sourceBytes instanceof Uint8Array)||input.sourceBytes.byteLength>256*1024||
+   !(input.cacheBytes instanceof Uint8Array)||input.cacheBytes.byteLength>256*1024||
+   !Array.isArray(baseEntries)||baseEntries.length>maxEntries)return false;
+  const base=Uint8Array.from(input.baseCommitBytes),entries=baseEntries.map(e=>({path:e.path,mode:e.mode,sha:e.sha}));
+  const tree=/^tree ([a-f0-9]{40})\n/.exec(Buffer.from(base).toString('utf8'));
+  if(!tree||hash('commit',base)!==snapshot.baseCommit||buildTree(entries)!==tree[1])return false;
+  const source=entries.find(e=>e.path==='src/content/clinicas/'+snapshot.slug+'.md');
+  const cache=entries.find(e=>e.path==='src/linkzip-cache.json');
+  return source?.mode==='100644'&&source.sha===snapshot.blobSha&&hash('blob',input.sourceBytes)===source.sha&&
+   cache?.mode==='100644'&&hash('blob',input.cacheBytes)===cache.sha;
+ }catch{return false;}
+}

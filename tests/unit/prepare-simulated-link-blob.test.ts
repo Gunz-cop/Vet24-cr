@@ -10,6 +10,7 @@ import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {simulateJournaledLinkBlob} from '../../scripts/clinics/simulate-journaled-link-blob.ts';
 import {simulateJournaledLinkStage} from '../../scripts/clinics/simulate-journaled-link-stage.ts';
+import {prepareProvenancedSimulatedLinkBlob} from '../../scripts/clinics/prepare-provenanced-simulated-link-blob.ts';
 import {prepareSimulatedLinkBlob} from '../../scripts/clinics/prepare-simulated-link-blob.ts';
 const clock=()=>new Date('2026-11-29T12:00:00Z'),t=clock().getTime()/1000;
 const registry=[{sub:'publisher',actorRef:'actor-publisher',roles:['publish_links']}];
@@ -21,10 +22,14 @@ const blob=(b:Uint8Array)=>createHash('sha1').update('blob '+b.length+'\0').upda
 const sourcePath='src/content/clinicas/sede.md';
 const gitHash=(type:string,b:Uint8Array)=>createHash('sha1').update(type+' '+b.length+'\0').update(b).digest('hex');
 const singleTree=(name:string,mode:string,sha:string)=>gitHash('tree',Buffer.concat([Buffer.from(mode+' '+name+'\0'),Buffer.from(sha,'hex')]));
-const root=singleTree('src','40000',singleTree('content','40000',singleTree('clinicas','40000',singleTree('sede.md','100644',blob(sourceBytes)))));
+const cacheBytes=Buffer.from('{}\n'),cachePath='src/linkzip-cache.json';
+const contentTree=singleTree('clinicas','40000',singleTree('sede.md','100644',blob(sourceBytes)));
+const srcTree=gitHash('tree',Buffer.concat([Buffer.from('40000 content\0'),Buffer.from(contentTree,'hex'),
+ Buffer.from('100644 linkzip-cache.json\0'),Buffer.from(blob(cacheBytes),'hex')]));
+const root=singleTree('src','40000',srcTree);
 const baseCommitBytes=Buffer.from('tree '+root+'\nauthor Fixture <fixture@example.invalid> 0 +0000\ncommitter Fixture <fixture@example.invalid> 0 +0000\n\nFixture\n');
 const snapshot={slug:'sede',baseCommit:gitHash('commit',baseCommitBytes),blobSha:blob(sourceBytes)};
-const manifest={baseCommitBytes,baseEntries:[{path:sourcePath,mode:'100644' as const,sha:snapshot.blobSha}]};
+const manifest={baseCommitBytes,baseEntries:[{path:sourcePath,mode:'100644' as const,sha:snapshot.blobSha},{path:cachePath,mode:'100644' as const,sha:blob(cacheBytes)}]};
 const patch={web:href},approvalRef='approval-synthetic',verified={baseHead:snapshot.baseCommit,sourcePath,sourceBytes,linkzip:{},publisher,registry,approvalRef};
 const review={snapshot,field:'web',href,expectedRevision:0,finding:'matched_branch',reviewRef:'review-synthetic',provenanceRef:'src-synthetic',actorRef:'actor-reviewer',observedAt:t-10,expiresAt:t+3600};
 async function withDb(fn:(db:D1Database)=>Promise<void>){
@@ -130,4 +135,34 @@ test('revocation between stages or altered manifest blocks subsequent journal re
  assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
  assert.equal((await simulateJournaledLinkStage(db,lease,verified,manifest,clock,'commit')).status,'hold');
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_stage_simulations').first())?.n,1);
+}));
+
+const committedSource={...manifest,sourceBytes,cacheBytes,
+ observation:{status:'complete' as const,repository:'Gunz-cop/Vet24-cr',ref:'refs/heads/main',headSha:snapshot.baseCommit}};
+const authority={publisher,registry,approvalRef};
+test('provenance preflight uses the committed source and cache and returns the exact approved projection',async()=>withDb(async db=>{
+ const lease=await seed(db),r=await prepareProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock);
+ assert.deepEqual(r,await prepareSimulatedLinkBlob(db,lease,verified,clock));
+ assert.equal(r.status,'ready_for_simulated_blob');
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_blob_simulations').first())?.n,0);
+}));
+test('provenance rejects fabricated source, cache, manifest, ref and repository without exposing private bytes',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ for(const source of [{...committedSource,cacheBytes:Buffer.from('{"PRIVATE_MARKER":"https://other.example/"}')},
+  {...committedSource,sourceBytes:Buffer.from('PRIVATE_MARKER')},
+  {...committedSource,baseEntries:manifest.baseEntries.slice(0,1)},
+  {...committedSource,baseCommitBytes:Buffer.from('PRIVATE_MARKER')},
+  {...committedSource,observation:{...committedSource.observation,headSha:'0'.repeat(40)}},
+  {...committedSource,observation:{...committedSource.observation,repository:'other/repo'}},
+  {...committedSource,observation:{...committedSource.observation,status:'unavailable' as const}}]){
+  const r=await prepareProvenancedSimulatedLinkBlob(db,lease,source,authority,clock);
+  assert.equal(r.status,'hold');assert.ok(!JSON.stringify(r).includes('PRIVATE_MARKER'));
+ }
+}));
+test('verified provenance cannot override revoked links, missing publisher authority or wrong approval reference',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ for(const a of [{...authority,registry:[]},{...authority,approvalRef:'approval-otherxx'}])
+  assert.equal((await prepareProvenancedSimulatedLinkBlob(db,lease,committedSource,a,clock)).status,'hold');
+ assert.equal((await appendLinkReview(db,{...review,expectedRevision:1,reviewRef:'review-revoking',finding:'revoked'},clock())).status,'recorded');
+ assert.deepEqual(await prepareProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock),{status:'hold',reason:'receipt'});
 }));
