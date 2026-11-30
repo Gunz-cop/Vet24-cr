@@ -9,6 +9,7 @@ import {enqueueApprovedLinkIntent,claimLinkPublicationIntent,readLinkPublication
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {simulateJournaledLinkBlob} from '../../scripts/clinics/simulate-journaled-link-blob.ts';
+import {inspectSimulatedLinkJournal} from '../../scripts/clinics/inspect-simulated-link-journal.ts';
 import {simulateJournaledLinkStage} from '../../scripts/clinics/simulate-journaled-link-stage.ts';
 import {recordExactLinkApproval,checkExactLinkApproval,revokeExactLinkApproval} from '../../src/lib/admin/link-publication-approval.ts';
 import {prepareProvenancedSimulatedLinkBlob,prepareApprovedProvenancedSimulatedLinkBlob} from '../../scripts/clinics/prepare-provenanced-simulated-link-blob.ts';
@@ -263,4 +264,67 @@ test('revocation immediately before journal confirmation defeats the SQL guard',
  assert.deepEqual(await simulateJournaledLinkStage(wrapped,lease,committedSource,authority,clock,'tree'),{status:'reconcile_required',reason:'journal'});
  assert.ok(intercepted);
  assert.equal((await db.prepare('SELECT status FROM admin_link_stage_simulations').first())?.status,'reconcile_required');
+}));
+
+test('entire earlier prefix must match; a corrupted tree cannot be hidden behind a verified commit',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ for(const stage of ['tree','commit'] as const)assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,stage)).status,'simulated_verified');
+ await db.prepare("UPDATE admin_link_stage_simulations SET effect_digest=? WHERE stage=1").bind('f'.repeat(64)).run();
+ assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'ref')).status,'hold');
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_stage_simulations').first())?.n,2);
+}));
+test('diagnostic reports only recorded prefix and completion, never a permission to resume',async()=>withDb(async db=>{
+ const lease=await seed(db),inspect=()=>inspectSimulatedLinkJournal(db,lease.operationId,clock());
+ assert.deepEqual(await inspect(),{status:'not_started'});
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ assert.deepEqual(await inspect(),{status:'recorded_prefix',verifiedStages:1});
+ for(const stage of ['tree','commit','ref','pr'] as const)assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,stage)).status,'simulated_verified');
+ assert.deepEqual(await inspect(),{status:'recorded_complete',verifiedStages:5});
+ assert.equal((await revokeExactLinkApproval(db,publisher,registry,lease.operationId,clock())).status,'revoked');
+ assert.deepEqual(await inspect(),{status:'reconcile_required',reason:'approval',stage:'pr'});
+}));
+test('diagnostic detects a journal gap and an expired lease without modifying state',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ for(const stage of ['tree','commit'] as const)assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,stage)).status,'simulated_verified');
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,new Date((t+120)*1000)),{status:'reconcile_required',reason:'lease',stage:'ref'});
+ await db.prepare('DELETE FROM admin_link_stage_simulations WHERE stage=1').run();
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,clock()),{status:'reconcile_required',reason:'inconsistent',stage:'tree'});
+ assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_stage_simulations').first())?.n,1);
+}));
+function loseReservationResponse(db:D1Database,prefix:string):D1Database{
+ return new Proxy(db,{get(target,key){
+  if(key!=='prepare'){const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;}
+  return (query:string)=>{
+   const statement=target.prepare(query);
+   if(!query.startsWith(prefix))return statement;
+   return new Proxy(statement,{get(stmt,k){
+    if(k!=='bind'){const value=Reflect.get(stmt,k,stmt);return typeof value==='function'?value.bind(stmt):value;}
+    return (...args:unknown[])=>{
+     const bound=stmt.bind(...args);
+     return new Proxy(bound,{get(b,prop){
+      if(prop==='run')return async()=>{await b.run();throw new Error('synthetic lost reservation response');};
+      const value=Reflect.get(b,prop,b);return typeof value==='function'?value.bind(b):value;
+     }});
+    };
+   }});
+  };
+ }});
+}
+test('lost durable blob reservation response is uncertain and cannot be blindly replayed',async()=>withDb(async db=>{
+ const lease=await seed(db),wrapped=loseReservationResponse(db,'INSERT INTO admin_link_blob_simulations');
+ assert.deepEqual(await simulateJournaledLinkBlob(wrapped,lease,committedSource,authority,clock),{status:'reconcile_required',reason:'journal'});
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,clock()),{status:'reconcile_required',reason:'uncertain',stage:'blob'});
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'hold');
+ assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'tree')).status,'hold');
+}));
+test('lost stage reservation response remains prepared and prevents subsequent stages',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'simulated_verified');
+ const wrapped=loseReservationResponse(db,'INSERT INTO admin_link_stage_simulations');
+ assert.deepEqual(await simulateJournaledLinkStage(wrapped,lease,committedSource,authority,clock,'tree'),{status:'reconcile_required',reason:'journal'});
+ assert.deepEqual(await inspectSimulatedLinkJournal(db,lease.operationId,clock()),{status:'reconcile_required',reason:'uncertain',stage:'tree'});
+ assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'tree')).status,'hold');
+ assert.equal((await simulateJournaledLinkStage(db,lease,committedSource,authority,clock,'commit')).status,'hold');
 }));

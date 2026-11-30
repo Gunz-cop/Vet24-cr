@@ -20,7 +20,7 @@ const sha256=(b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
 export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source:Source,authority:Authority,clock:()=>Date,
  outcome:Outcome='confirmed'):Promise<Result>{
  if(!['confirmed','lost_response','wrong_blob'].includes(outcome))return {status:'hold',reason:'preflight'};
- let reserved=false,preparedAt=0;
+ let reserved=false,reservationAttempted=false,preparedAt=0;
  const quarantine=async(reason:'uncertain_effect'|'postflight'|'journal'):Promise<Result>=>{
   try{
    const t=seconds(clock());
@@ -36,9 +36,10 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source
   const t=seconds(clock());
   if(!Number.isSafeInteger(t)||t<0)return {status:'hold',reason:'preflight'};
   preparedAt=t;
+  reservationAttempted=true;
   const insert=await db.prepare("INSERT INTO admin_link_blob_simulations (operation_id,lease_owner,lease_version,expected_blob_sha,expected_sha256,status,prepared_at,approval_digest) SELECT i.operation_id,s.lease_owner,s.state_version,i.projected_blob_sha,i.projected_sha256,'prepared',?,i.intent_digest FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND s.status='leased' AND s.lease_owner=? AND s.state_version=? AND s.updated_at<=? AND s.lease_until>? AND i.approved_at<=? AND i.expires_at>? AND i.projected_blob_sha=? AND i.projected_sha256=? AND i.intent_digest=? AND "+activeApprovalSql+" ON CONFLICT(operation_id) DO NOTHING")
    .bind(t,lease.operationId,lease.owner,lease.version,t,t,t,t,first.blobSha,first.sha256,first.approvalDigest,t,t).run();
-  if(!insert.success)return {status:'unavailable',reason:'journal'};
+  if(!insert.success)return {status:'reconcile_required',reason:'journal'};
   if(Number(insert.meta.changes)!==1)return {status:'hold',reason:'duplicate'};
   reserved=true;
   // Repeat the full preflight after the durable reservation.
@@ -58,5 +59,5 @@ export async function simulateJournaledLinkBlob(db:D1Database,lease:Lease,source
    .bind(finished,lease.operationId,lease.owner,lease.version,first.blobSha,first.sha256,first.approvalDigest,lease.operationId,lease.owner,lease.version,finished,finished,finished,finished,first.approvalDigest,finished,finished).run();
   if(!result.success||Number(result.meta.changes)!==1)return quarantine('journal');
   return {status:'simulated_verified',blobSha:first.blobSha};
- }catch{return reserved?quarantine('journal'):{status:'unavailable',reason:'journal'};}
+ }catch{return reserved?quarantine('journal'):reservationAttempted?{status:'reconcile_required',reason:'journal'}:{status:'unavailable',reason:'journal'};}
 }
