@@ -565,3 +565,49 @@ test('H26-02 older receipt format cannot authorize a new journal reservation',as
  assert.equal((await runBlob(db,lease)).status,'hold');
  assert.deepEqual(await journalStatuses(db,blobJournal),[]);
 }));
+
+
+// H26.4-01: the SQL clock, not a frozen application clock, is the authority
+// for a positive inspector observation. These tests never mutate the diary.
+test('H26.4-01 inspector rejects SQL-expired lease with application time frozen',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ const before=await readLinkPublicationIntent(db,lease.operationId);
+ assert.deepEqual(await inspectSimulatedLinkJournal(withFixtureSqlClock(db,()=>t+119),lease.operationId,committedSource,authority,clock),{status:'synthetic_prefix_matched',verifiedStages:1});
+ assert.deepEqual(await inspectSimulatedLinkJournal(withFixtureSqlClock(db,()=>t+120),lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'lease',stage:'tree'});
+ assert.deepEqual(await readLinkPublicationIntent(db,lease.operationId),before);
+ assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
+}));
+
+// Only the final gate's statement sees a later SQL clock. The earlier
+// preflights, primary observations and application clock remain unchanged.
+function finalInspectorSqlClock(db:D1Database,at:number):D1Database{
+ return new Proxy(db,{get(target,key){
+  if(key!=='withSession'){const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;}
+  return (...args:Parameters<D1Database['withSession']>)=>{
+   const session=target.withSession(...args);
+   return new Proxy(session,{get(s,k){
+    if(k==='prepare')return (sql:string)=>s.prepare(sql.startsWith('SELECT CASE WHEN s.status=')?sql.replaceAll("unixepoch('now')",String(at)):sql);
+    const v=Reflect.get(s,k,s);return typeof v==='function'?v.bind(s):v;
+   }});
+  };
+ }});
+}
+test('H26.4-01 inspector rejects lease expiry only at final SQL observation',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ assert.deepEqual(await inspectSimulatedLinkJournal(finalInspectorSqlClock(db,t+120),lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'lease',stage:'tree'});
+ assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
+}));
+test('H26.4-01 inspector rejects approval expiry only at final SQL observation',async()=>withDb(async db=>{
+ const lease=await seed(db,{expiresAt:t+10});
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ assert.deepEqual(await inspectSimulatedLinkJournal(finalInspectorSqlClock(db,t+10),lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'approval',stage:'tree'});
+ assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
+}));
+test('H26.4-01 inspector rejects SQL clock regression below confirmed journal timestamps',async()=>withDb(async db=>{
+ const lease=await seed(db);
+ assert.equal((await runBlob(db,lease)).status,'simulated_verified');
+ assert.deepEqual(await inspectSimulatedLinkJournal(finalInspectorSqlClock(db,t-1),lease.operationId,committedSource,authority,clock),{status:'reconcile_required',reason:'approval',stage:'tree'});
+ assert.deepEqual(await journalStatuses(db,blobJournal),['simulated_verified']);
+}));

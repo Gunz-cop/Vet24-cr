@@ -67,3 +67,7 @@ H26.1 validado CI #185: 364/364 unitarias, 4/4 Worker, 109 E2E iniciales, 1 flak
 ## H26.5a — Contención P1 de sidecars
 
 Auditoría H26.4 comunicada por el propietario: 0 P0, 1 P1 (H-11), 4 P2, 1 P3. Informe de remediación: `docs/admin/auditorias/h26-5a-sidecar-freeze.md`. Inventario vacío en candidato y base común; gate congela research/clinics sin leer contenido. CI pendiente. No equivale a prevención de push, ni cierre H-11. Siguiente: cuatro P2 focalizados. Informes extensos en repositorio, no en chat.
+
+## H26.5b — Reloj del inspector
+
+CI #188 aprobada, H26.5a validado. H26.4-01: observación final primaria comprueba simultáneamente vigencia SQL de lease, aprobación y recibo exactos, conservando la comparación del diario. Cuatro contrapruebas nuevas. Informe `docs/admin/auditorias/h26-5b-inspector-clock.md`. CI propia pendiente; H-11 abierta, piloto bloqueado. Siguiente H26.4-02 (contrato de caché compartido).

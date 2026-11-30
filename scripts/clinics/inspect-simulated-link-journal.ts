@@ -3,7 +3,7 @@ import {readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../
 import {planJournaledLinkStages} from './simulate-journaled-link-stage.ts';
 import {inspectClinicDocument} from './clinic-frontmatter.ts';
 import {proposalLinkTargets} from '../../src/lib/admin/proposal-link-authorization.ts';
-import {activeEditorialReceiptSql} from './simulated-link-approval-sql.ts';
+import {activeApprovalSql,activeEditorialReceiptSql} from './simulated-link-approval-sql.ts';
 import {prepareLinkReviewQueries} from '../../src/lib/admin/link-review-store.ts';
 
 type Source=Parameters<typeof planJournaledLinkStages>[2];
@@ -79,12 +79,16 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
    const queries=await prepareLinkReviewQueries(session,i.snapshot,targets);
    if(!queries)return null;
    const statements=[journal(session),...queries.statements];
-   if(editorial)statements.push(session.prepare("SELECT 1 AS active FROM admin_link_publication_intents i WHERE i.operation_id=? AND "+editorial.sql)
-    .bind(operationId,...editorial.bindings));
+   // Evaluate the three live gates in one SQL statement, using the same
+   // database clock as the executor. Exact journal rows are compared below
+   // in the same primary batch; 'last' is their maximum finished_at.
+   if(editorial)statements.push(session.prepare("SELECT CASE WHEN s.status='leased' AND s.state_version=? AND s.lease_owner=? AND s.lease_until=? AND s.updated_at=? AND s.updated_at<=unixepoch('now') AND s.lease_until>unixepoch('now') AND ?>=s.updated_at AND ?<=unixepoch('now') THEN 1 ELSE 0 END AS lease_active, CASE WHEN i.approved_at<=unixepoch('now') AND i.expires_at>unixepoch('now') AND "+activeApprovalSql+" THEN 1 ELSE 0 END AS approval_active, CASE WHEN "+editorial.sql+" THEN 1 ELSE 0 END AS receipt_active FROM admin_link_publication_intents i JOIN admin_link_publication_state s USING(operation_id) WHERE i.operation_id=? AND i.intent_digest=? AND i.approved_at=? AND i.expires_at=?")
+    .bind(s.version,s.owner,s.until,s.updatedAt,last,last,...editorial.bindings,operationId,digest,i.approvedAt,i.expiresAt));
    const batch=await session.batch<Record<string,unknown>>(statements);
    if(batch.length!==statements.length||batch.some(r=>!r.success))return null;
+   const live=editorial?batch.at(-1)?.results:undefined;
    return {journal:batch[0].results,reviews:batch.slice(1,1+queries.statements.length).map(r=>r.results),
-    receiptActive:!editorial||batch.at(-1)?.results[0]?.active===1};
+    live:live?.length===1?live[0]:null};
   };
   const before=await observe();
   if(!before)return {status:'unavailable'};
@@ -100,7 +104,10 @@ export async function inspectSimulatedLinkJournal(db:D1Database,operationId:stri
   const again=await observe(activeEditorialReceiptSql(plan.receiptDigest,plan.observation));
   if(!again)return {status:'unavailable'};
   if(JSON.stringify(again.journal)!==JSON.stringify(rows))return {status:'reconcile_required',reason:'observation_changed',stage};
-  if(!again.receiptActive||JSON.stringify(again.reviews)!==JSON.stringify(before.reviews))return {status:'reconcile_required',reason:'receipt_changed',stage};
+  if(!again.live)return {status:'reconcile_required',reason:'observation_changed',stage};
+  if(again.live.approval_active!==1)return {status:'reconcile_required',reason:'approval',stage};
+  if(again.live.lease_active!==1)return {status:'reconcile_required',reason:'lease',stage};
+  if(again.live.receipt_active!==1||JSON.stringify(again.reviews)!==JSON.stringify(before.reviews))return {status:'reconcile_required',reason:'receipt_changed',stage};
   const end=sec(clock());
   if(!Number.isSafeInteger(end)||end<t||end>=s.until)return {status:'reconcile_required',reason:'lease',stage};
   // A review can expire without a new row. Every observed latest review
