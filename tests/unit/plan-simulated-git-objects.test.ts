@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
+import {planSimulatedGitRef} from '../../scripts/clinics/plan-simulated-git-ref.ts';
 type Input=Parameters<typeof planSimulatedGitObjects>[0];
 function fixture(fn:(x:Input,git:(args:string[],input?:string|Uint8Array)=>string)=>void){
  const dir=mkdtempSync(join(tmpdir(),'vet24-sim-git-'));
@@ -56,4 +57,44 @@ test('object plan rejects an unconfirmed blob, mismatched hash or unexpected pat
   {...x,snapshot:{...x.snapshot,blobSha:'0'.repeat(40)}}]){
   const r=planSimulatedGitObjects(input);assert.equal(r.status,'hold');assert.ok(!JSON.stringify(r).includes('PRIVATE_MARKER'));
  }
+}));
+
+const operationId='12345678-1234-4234-8234-123456789abc';
+const simulatedRef=(id:string)=>'refs/heads/vet24-sim-'+createHash('sha256').update('vet24:sim-ref:v1\0'+id).digest('hex');
+test('simulated ref is deterministic and native Git accepts its name; no ref is created',()=>fixture((x,git)=>{
+ const objects=planSimulatedGitObjects(x);assert.equal(objects.status,'planned');if(objects.status!=='planned')return;
+ const ref=simulatedRef(operationId);
+ const input={operationId,objects:x,currentBaseCommit:x.snapshot.baseCommit,simulatedCommitSha:objects.commitSha,
+  observation:{ref,status:'complete' as const,entries:[]}};
+ const planned=planSimulatedGitRef(input);assert.deepEqual(planned,{status:'planned',ref,commitSha:objects.commitSha});
+ assert.deepEqual(planSimulatedGitRef(input),planned);
+ assert.ok(!JSON.stringify(planned).includes(operationId));
+ const other='12345678-1234-4234-8234-123456789abd',otherRef=simulatedRef(other);
+ assert.notEqual(otherRef,ref);
+ assert.deepEqual(planSimulatedGitRef({...input,operationId:other,observation:{...input.observation,ref:otherRef}}),{status:'planned',ref:otherRef,commitSha:objects.commitSha});
+ assert.equal(git(['check-ref-format',ref]),'');assert.equal(git(['for-each-ref','--format=%(refname)']), '');
+}));
+test('simulated ref rejects stale base, wrong commit, invalid operation and incomplete observation',()=>fixture(x=>{
+ const objects=planSimulatedGitObjects(x);assert.equal(objects.status,'planned');if(objects.status!=='planned')return;
+ const ref=simulatedRef(operationId);
+ const input={operationId,objects:x,currentBaseCommit:x.snapshot.baseCommit,simulatedCommitSha:objects.commitSha,
+  observation:{ref,status:'complete' as const,entries:[]}};
+ for(const i of [{...input,currentBaseCommit:'0'.repeat(40)},{...input,simulatedCommitSha:'0'.repeat(40)},
+  {...input,operationId:'PRIVATE_MARKER'},{...input,observation:{...input.observation,status:'unavailable' as const}},
+  {...input,observation:{...input.observation,ref:ref+'-other'}},
+  {...input,observation:{...input.observation,entries:[{ref:'refs/heads/main',sha:objects.commitSha}]}},
+  {...input,objects:{...x,baseEntries:x.baseEntries.slice(1)}}]){
+  const r=planSimulatedGitRef(i);assert.equal(r.status,'hold');assert.ok(!JSON.stringify(r).includes('PRIVATE_MARKER'));
+ }
+}));
+test('existing exact or divergent refs and namespace collisions require reconciliation',()=>fixture(x=>{
+ const objects=planSimulatedGitObjects(x);assert.equal(objects.status,'planned');if(objects.status!=='planned')return;
+ const ref=simulatedRef(operationId);
+ const input={operationId,objects:x,currentBaseCommit:x.snapshot.baseCommit,simulatedCommitSha:objects.commitSha,
+  observation:{ref,status:'complete' as const,entries:[] as {ref:string;sha:string}[]}};
+ const existing={ref,sha:objects.commitSha};
+ assert.deepEqual(planSimulatedGitRef({...input,observation:{...input.observation,entries:[existing]}}),{status:'reconcile_required',reason:'ref_exists'});
+ for(const entry of [{ref,sha:'0'.repeat(40)},{ref:ref+'/nested',sha:objects.commitSha}])
+  assert.deepEqual(planSimulatedGitRef({...input,observation:{...input.observation,entries:[entry]}}),{status:'reconcile_required',reason:'ref_conflict'});
+ assert.equal(planSimulatedGitRef({...input,observation:{...input.observation,entries:[existing,existing]}}).status,'hold');
 }));
