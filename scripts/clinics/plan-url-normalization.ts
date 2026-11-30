@@ -53,6 +53,7 @@ for (const r of records) {
     if (!isScalar(node) || typeof before !== 'string' || !after || !node.range) { blocked.push({ slug: r.slug, reason: 'unexpected_node:' + field }); continue; }
     const kind = /^@/.test(before) ? 'instagram_handle' : /^http:\/\//i.test(before) ? 'http_to_https' : !/^[a-z][a-z\d+.-]*:/i.test(before) ? 'missing_scheme' : 'other';
     const hBefore = pageHref(field, before), hAfter = pageHref(field, after);
+    if(!hBefore||!hAfter){blocked.push({slug:r.slug,reason:'missing_href:'+field});continue;}
     local.push({ slug: r.slug, field, before, after, kind, pageHrefUnchanged: hBefore === hAfter,
       shortenedHrefUnchanged: (linkzip[hBefore] || hBefore) === (linkzip[hAfter] || hAfter), displayTextUnchanged: clinicLinkLabel(field,before)===clinicLinkLabel(field,after), linkzipHit: Object.hasOwn(linkzip,hBefore) });
     edits.push({ start: opening[0].length + node.range[0], end: opening[0].length + node.range[1], value: JSON.stringify(after) });

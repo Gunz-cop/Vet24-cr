@@ -180,3 +180,9 @@ El endpoint de lectura `GET /api/clinic-overrides/` filtra avisos por sede y ven
 ## Nota de adquisición P1 (Codex)
 
 Base `3e0d422`. La rama `codex/adquisicion-fuentes-p1` fortalece el transporte revisado y la atribución de contactos. La auditoría registra regresiones, prueba HTTPS local y puertas de P1; modo sintético disponible. [Auditoría](auditorias/motor-fichas/transporte-revisado-p1.md). Antes de red real, verificar política de salida, privacidad y acceso/reutilización por fuente.
+
+## Hito 20 — CI integrada aprobada y preparación verificable de URLs
+
+- CI 46315352036: success, 259/259 unitarias, 108 E2E aprobadas, 11 omitidas, ninguna flaky reportada. Se corrigen los seis fallos de integración. Plan original 34 registros, 63 URLs, 0 bloqueadas, 63 href y claves preservadas, 61 cache hits. No certifica validez del contenido remoto.
+- 18305c0cd1bc8975c99a4c840a228b4a903f8106: comparte clinicPageHref entre página Astro y simulador, introduce etiquetas móviles abreviadas, cache comprometida, exclusión específica Gocha (#61), plan con rutas/blobs/hashes/campos. Cambia presentación también de valores previamente completos; JSON/Markdown siguen exponiendo valor de datos. No llama acortador. CI 46326361891 pendiente al corte.
+- Verificador de normalización comprometida: recalcula plan base, comprueba todas las fichas por SHA-256, cache exacta y sidecars, rechaza cambios fuera de plan, vuelve a leer deuda del target y exige exclusivamente las excepciones aplazadas. Test Git real positivo y contraejemplos. No valida otros paths del repo ni destinos remotos. No se editan fichas todavía; falta CI y aplicar los bytes exactos del plan, mantener Gocha separado. Gate y red real inactivos, no merges ni despliegues.

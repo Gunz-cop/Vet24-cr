@@ -287,3 +287,25 @@ test('expiringSoon se propaga del validador al ejecutor de confianza', { skip: !
     assert.deepEqual([t.status, t.out.errors, t.out.expiringSoon], [0, [], [K + '@' + expires]]);
   } finally { r.done(); }
 });
+
+test('committed URL verification rejects tampering, cache drift and unplanned clinic edits',()=>{
+ const r=repo();
+ try{
+  r.write('src/linkzip-cache.json','{}\n');
+  r.write('src/content/clinicas/veterinaria-gocha-santo-domingo.md',clinic({slug:'veterinaria-gocha-santo-domingo',id:2,web:'veterinariagocha.com'}));
+  const base=r.commit('baseline');
+  const path='src/content/clinicas/sede.md';
+  const changed=r.read(path).replace('web: example.com','web: "https://example.com"');
+  r.write(path,changed);const head=r.commit('URL normalized only');
+  const verify=(ref:string)=>JSON.parse(execFileSync(process.execPath,[join(r.cwd,'scripts/clinics/verify-url-normalization.ts'),base,ref],{cwd:r.cwd,encoding:'utf8'}));
+  const good=verify(head);assert.deepEqual(good.errors,[]);assert.equal(good.plannedUrls,1);assert.equal(good.remainingErrors,1);
+  const bad=(ref:string)=>JSON.parse(spawnSync(process.execPath,[join(r.cwd,'scripts/clinics/verify-url-normalization.ts'),base,ref],{cwd:r.cwd,encoding:'utf8'}).stdout).errors;
+  r.write(path,changed.replace('direccion: Calle','direccion: Otra calle'));assert.ok(bad(r.commit('tamper')).includes('planned_bytes_mismatch:'+path));
+  r.write(path,changed);
+  const gocha='src/content/clinicas/veterinaria-gocha-santo-domingo.md';
+  r.write(gocha,r.read(gocha).replace('web: veterinariagocha.com','web: "https://veterinariagocha.com"'));
+  assert.ok(bad(r.commit('unplanned')).includes('unplanned_record_change:'+gocha));
+  r.write('src/linkzip-cache.json','{"https://example.com":"https://short.example/a"}\n');
+  assert.ok(bad(r.commit('cache drift')).includes('linkzip_cache_changed'));
+ }finally{r.done();}
+});

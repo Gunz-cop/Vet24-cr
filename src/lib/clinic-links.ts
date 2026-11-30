@@ -30,8 +30,6 @@ export function normalizeClinicLink(field: ClinicLinkField, value: unknown): str
 
 /** Exact legacy page href, also the Linkzip cache key. Preserve bytes during
  * format migration; this helper is NOT a trust or safety decision. */
-export function clinicPageHref(field:ClinicLinkField,value:string):string;
-export function clinicPageHref(field:ClinicLinkField,value:string|null|undefined):string|null;
 export function clinicPageHref(field:ClinicLinkField,value:string|null|undefined):string|null {
   if(!value)return null;
   return value.startsWith('http')?value:field==='instagram'
