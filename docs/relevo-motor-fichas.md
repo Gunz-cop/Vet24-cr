@@ -233,3 +233,5 @@ Se documenta H-11 en docs/admin/frontera-publicacion-privada.md: riesgo del escr
 ## Hito 24b — contrato de outbox segregado (diseño)
 
 Se documenta cola nueva independiente de clinic_proposals y ejecutor legacy; intención inmutable ligada a snapshot, patch aprobado, recibo, huellas de bytes, política y autorización específica publish_links aún no implementada. Máquina de estados CAS, lease vigente, revalidación de base y D1 por efecto, conciliación de respuesta perdida y compensación de carrera. Plazo máximo 24h propuesto (no amplía vigencia de fuente). No se crean tablas nuevas ni se cambia runtime hasta validar CI del proyector/Worker. No migrar filas legacy automáticamente, H-11 abierta. Ver docs/admin/frontera-publicacion-privada.md. CI 46336697137 en ejecución al corte; no declarar verde.
+
+- CI 46336697137 bloqueada por TS2769 en aserción de diagnóstico (mensaje string|undefined no coincide con overload de assert.equal). Se usa siempre mensaje string, sin cambiar expectativa ni código de producción. Pendiente nueva CI; no se ha comprobado aún caso CRLF/LF ni Worker posterior a corrección de transporte.

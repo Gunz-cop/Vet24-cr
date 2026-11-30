@@ -13,7 +13,7 @@ const run=(patch:unknown,text=fixture,override={})=>{
 };
 for(const [label,source] of [['CRLF',fixture],['LF',fixture.replace(/\r\n/g,'\n')]])test('projector replaces only approved scalar bytes: '+label,()=>{
  const r=run({web:'https://clinic.example.org/',instagram:''},source);
- assert.equal(r.status,'projected',r.status==='blocked'?r.reason:undefined);if(r.status!=='projected')return;
+ assert.equal(r.status,'projected',r.status==='blocked'?r.reason:'expected projection');if(r.status!=='projected')return;
  assert.equal(new TextDecoder().decode(r.bytes),source.replace('"https://old.example.org/"','"https://clinic.example.org/"').replace('"@sede"','""'));
  assert.deepEqual(r.changedFields,['web','instagram']);
  assert.equal(r.sha256,createHash('sha256').update(r.bytes).digest('hex'));
