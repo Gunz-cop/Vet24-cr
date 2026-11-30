@@ -58,7 +58,7 @@ export async function POST({ request }: APIContext) {
       token: body.turnstileToken,
       secret: turnstileSecret,
       remoteIp: request.headers.get("CF-Connecting-IP"),
-      allowLocalhost: import.meta.env.DEV,
+      allowDevHostnames: import.meta.env.DEV,
     });
     if (!captcha.ok) {
       if (captcha.reason === "unavailable") return jsonResponse({ error: "CAPTCHA_UNAVAILABLE" }, 503);

@@ -70,11 +70,15 @@ test("hostname que no coincide → rejected", async () => {
   }
 });
 
-test("hostname vet24cr.com → ok; localhost solo con allowLocalhost", async () => {
+test("hostname vet24cr.com → ok; localhost y example.com solo con allowDevHostnames", async () => {
   const a = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
   assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: a.impl }), { ok: true });
-  const b = fakeFetch(() => json({ success: true, hostname: "localhost" }));
-  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: b.impl, allowLocalhost: true }), { ok: true });
+  for (const hostname of ["localhost", "example.com"]) {
+    const b = fakeFetch(() => json({ success: true, hostname }));
+    assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: b.impl, allowDevHostnames: true }), { ok: true }, hostname);
+    const c = fakeFetch(() => json({ success: true, hostname }));
+    assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: c.impl }), { ok: false, reason: "rejected" }, hostname);
+  }
 });
 
 test("remoteip se envía cuando se conoce", async () => {

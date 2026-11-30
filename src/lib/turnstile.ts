@@ -24,12 +24,16 @@ export interface VerifyTurnstileOptions {
   secret: string;
   remoteIp?: string | null;
   fetchImpl?: typeof fetch;
-  /** Admite `localhost` como hostname (solo desarrollo). */
-  allowLocalhost?: boolean;
+  /**
+   * Solo desarrollo: admite `localhost` y `example.com` (el hostname que devuelven
+   * las claves de prueba de Cloudflare). En producción ambos se rechazan, así que
+   * ni siquiera el secreto de prueba abre el endpoint.
+   */
+  allowDevHostnames?: boolean;
 }
 
 export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<TurnstileResult> {
-  const { token, secret, remoteIp, fetchImpl = fetch, allowLocalhost = false } = options;
+  const { token, secret, remoteIp, fetchImpl = fetch, allowDevHostnames = false } = options;
   if (typeof token !== "string" || token.trim() === "") return { ok: false, reason: "missing-token" };
 
   const form = new FormData();
@@ -58,7 +62,7 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
 
   if (result.hostname !== undefined) {
     const host = result.hostname;
-    const hostOk = host === ALLOWED_HOSTNAME || (allowLocalhost && host === "localhost");
+    const hostOk = host === ALLOWED_HOSTNAME || (allowDevHostnames && (host === "localhost" || host === "example.com"));
     if (!hostOk) return { ok: false, reason: "rejected" };
   }
   return { ok: true };
