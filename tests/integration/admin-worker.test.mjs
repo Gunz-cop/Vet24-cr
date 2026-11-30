@@ -240,3 +240,15 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(remoteConflict.status, 409);
   } finally { await mf.dispose(); }
 });
+
+
+test('compiled Worker contains no retired legacy Git writer',()=>{
+ const modules=readdirSync('dist/server',{recursive:true}).filter(p=>p.endsWith('.mjs'));
+ assert.ok(modules.length>0);
+ for(const path of modules){
+  const source=readFileSync(resolve('dist/server',path),'utf8');
+  assert.doesNotMatch(source,/admin\/clinic-proposal\/|proposal_runner_failed|EVIDENCE_NOT_FOUND/);
+ }
+ const build=JSON.parse(readFileSync('dist/server/wrangler.json','utf8'));
+ assert.equal((build.triggers?.crons??[]).length,0);
+});

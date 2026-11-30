@@ -3,8 +3,7 @@ main = "src/worker.ts"
 compatibility_date = "2026-06-09"
 compatibility_flags = ["nodejs_compat"]
 
-[triggers]
-crons = ["* * * * *"]
+# H-11: legacy proposal cron retired. No scheduled publication triggers.
 
 [assets]
 directory = "./dist"

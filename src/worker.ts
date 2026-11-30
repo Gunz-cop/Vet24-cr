@@ -5,7 +5,6 @@ import { handleStatusOverride } from './pages/api/status-override';
 import { handleAnalytics } from './pages/api/analytics';
 import { handleCronCheckLinks } from './pages/api/cron-check-links';
 import { applySecurityHeaders } from "./lib/security-headers.ts";
-import { runProposalRunner } from './lib/admin/proposal-runner';
 
 async function dispatch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
   // Dispatch the single endpoint implementations before Astro's slash redirects.
@@ -35,11 +34,7 @@ const worker = {
   async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
     return applySecurityHeaders(await dispatch(request, env, context));
   },
-  async scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext): Promise<void> {
-    context.waitUntil(runProposalRunner(env).catch((error) => {
-      console.error(JSON.stringify({ event: 'proposal_runner_failed', error: error instanceof Error ? error.message : String(error) }));
-    }));
-  },
+  // H-11: no scheduled proposal processing or Git writer in this Worker.
 };
 
 export default worker;
