@@ -158,11 +158,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const diagnostic=await diagnose(diagnosticBody);
     assert.equal(diagnostic.status,200,diagnostic.status===200?undefined:await diagnostic.text());
     assert.equal(diagnostic.headers.get('cache-control'),'private, no-store');
-    const report=await diagnostic.json();
-    assert.equal(report.status,'hold');
-    assert.equal(report.diagnostics.find(d=>d.field==='web').reason,'review_required');
-    assert.equal(report.scope,'links_only_no_publication_authority');
-    assert.ok(!('receipt' in report));assert.ok(!JSON.stringify(report).includes(diagnosticBody.links.web));
+    const diagnosticReport=await diagnostic.json();
+    assert.equal(diagnosticReport.status,'hold');
+    assert.equal(diagnosticReport.diagnostics.find(d=>d.field==='web').reason,'review_required');
+    assert.equal(diagnosticReport.scope,'links_only_no_publication_authority');
+    assert.ok(!('receipt' in diagnosticReport));assert.ok(!JSON.stringify(diagnosticReport).includes(diagnosticBody.links.web));
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_review_events').first()).n,0);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM clinic_proposals').first()).n,0);
 
