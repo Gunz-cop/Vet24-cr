@@ -4,5 +4,7 @@ declare namespace Cloudflare {
   interface Env {
     /** Sal del hash de IP de /api/report-incorrect. Opcional: sin ella se usa una sal de reserva pública. */
     REPORT_IP_SALT?: string;
+    /** Clave secreta de Turnstile (/api/report-incorrect). Sin ella, en producción el endpoint falla cerrado (503). */
+    TURNSTILE_SECRET_KEY?: string;
   }
 }

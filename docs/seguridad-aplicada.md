@@ -66,6 +66,8 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 | Control | Estado |
 | --- | --- |
 | **Apagado por defecto:** `ADMIN_ENABLED="false"` y `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ADMIN_SUBJECTS` vacíos. Con eso, el panel responde 503 | Aplicado |
+| **Cloudflare Access ya protege el panel en el borde** (comprobado el 2026-11-29 por la API y con `curl`): aplicación «Vet24 administración por rutas», tipo autoalojada, sesión de 24 h, destinos `vet24cr.com/admin/*` y `vet24cr.com/api/admin/*`, con una política que permite un solo correo del dueño. `/admin/…` y `/api/admin/…` redirigen al inicio de sesión de Access para cualquier visitante. Los valores desplegados del Worker confirman que el panel sigue apagado: `ADMIN_ENABLED=false`, `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD` vacíos y ningún sujeto en `ADMIN_SUBJECTS` | Aplicado y verificado |
+| `/admin` **sin barra final** no entra en la regla de Access (`/admin/*`): llega al Worker, que responde 503 porque el panel está apagado. Cuando se encienda, la verificación del JWT en el Worker lo rechazaría igualmente (defensa en profundidad), pero conviene añadir `vet24cr.com/admin` como destino de la aplicación de Access | **Pendiente** (menor) |
 | Cuando se encienda: verifica el JWT de Cloudflare Access con `jose` (RS256, emisor, audiencia y `exp`/`nbf`/`sub` obligatorios) con JWKS remoto en caché | Implementado, sin probar en producción |
 | Lista de sujetos autorizados (`ADMIN_SUBJECTS`) | Implementado |
 | Solo responde en los orígenes de `ADMIN_ORIGIN`; si no, 403 | Aplicado |
@@ -77,7 +79,8 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
+| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). El secreto `REPORT_IP_SALT` **existe en producción desde el 2026-11-29** (se creó por la API de Cloudflare a petición del dueño); si faltara, se usaría una sal de reserva pública que no protege contra fuerza bruta. Su efecto sobre un reporte real aún no se ha observado (ver el Historial) |
+| `/api/report-incorrect` (POST) — **Turnstile** | **Implementado el 2026-11-30; auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (rama `seguridad/vet24-turnstile`). Orden: `Origin` → cuerpo → Turnstile → límite por IP y guardado; no sustituye a los otros controles. Módulo puro `src/lib/turnstile.ts` (verifica contra `siteverify` con `secret`, `response` y `remoteip` = `CF-Connecting-IP`; `fetch` inyectable). Token ausente o vacío → `missing-token` sin llamar a la red; `success:false` o `hostname` distinto de `vet24cr.com` → `rejected`; red caída, respuesta no JSON o estado no 2xx → `unavailable`. El endpoint responde 400 `{"error":"CAPTCHA"}` (ausente o rechazado) y 503 `{"error":"CAPTCHA_UNAVAILABLE"}`. **Falla cerrado:** sin el secreto `TURNSTILE_SECRET_KEY` responde 503 y registra `console.error`; solo con `import.meta.env.DEV` usa la clave secreta de prueba de Cloudflare. **Clave pública del sitio** (no es secreta, está en el código, `src/lib/turnstile.ts`): `0x4AAAAAAGY6BYsR5oe2nf5P`; en desarrollo se usa la de prueba `1x00000000000000000000AA`. **Secreto `TURNSTILE_SECRET_KEY`:** lo creó el dueño en el Worker el 2026-11-29; nunca está en el repo y esta tarea no lo leyó. Formulario (`src/pages/clinica/[slug].astro`): widget con `api.js` (`async defer`, render explícito), el botón no envía sin token (muestra un aviso), el token va como `turnstileToken` y el widget se reinicia tras cualquier error. Un token de prueba en producción no pasaría: las claves de prueba devuelven `hostname: example.com`, que solo se admite en desarrollo |
 | `/api/clinic-overrides/` | En la rama del motor, lectura de avisos públicos por sedes del catálogo, campos permitidos y `Cache-Control: no-store`. Pendiente de despliegue y verificación en producción. |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
@@ -104,21 +107,22 @@ La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run che
 
 **Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». **Resuelto el 2026-11-29:** a petición del dueño se eliminó esa fila (id 14, creada el 2026-11-29 01:11:10). Se borró con una condición por `id`, `clinic_name`, `created_at` y `contact`, y afectó a 1 fila; quedan 13 reportes. No se tocó la fila id 11 (2026-09-06, motivo `verification`), que es anterior y ajena a la prueba.
 
-**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. Sigue pendiente crear el secreto `REPORT_IP_SALT`.
+**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. El secreto `REPORT_IP_SALT` ya está creado (2026-11-29).
 
 ## 7. Pendientes
 
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. Confirmar que DNSSEC pasó a `active` y anotar la fecha.
-2. **Crear el secreto `REPORT_IP_SALT`** (dueño; valor aleatorio largo, p. ej. `openssl rand -hex 32`; `wrangler secret put REPORT_IP_SALT` o panel de Cloudflare). Hasta entonces el endpoint usa la sal pública de reserva. Al crearlo cambian los hashes: el límite de 15 minutos se reinicia una vez, sin otro efecto.
+2. ~~Crear el secreto `REPORT_IP_SALT`~~ **Hecho el 2026-11-29.** Queda comprobar su efecto con el próximo reporte real: el `ip_hash` guardado debe medir 64 hex y no coincidir con el HMAC calculado con la sal de reserva pública. Al crearlo cambiaron los hashes: el límite de 15 minutos se reinició una vez, sin otro efecto.
 3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa. Probar antes en `Content-Security-Policy-Report-Only`. Va en las dos vías (§3).
-4. Turnstile en `/api/report-incorrect`: necesita que el dueño cree el widget y las claves (sitio y secreta) en Cloudflare. No implementado.
-5. Cuando se encienda el panel: crear la aplicación en Cloudflare Access, rellenar las cuatro variables y probar el flujo completo. Hoy ese camino está implementado, pero nunca se ejercitó con Access real.
+4. ~~Turnstile en `/api/report-incorrect`~~ **Implementado el 2026-11-30** (ver §5): el dueño creó el widget y el secreto `TURNSTILE_SECRET_KEY` el 2026-11-29. Auditado y desplegado el 2026-11-30 y de despliegue; tras desplegar, probar un reporte real desde una ficha.
+5. **Encender el panel (decisión del dueño):** la aplicación de Access ya existe (ver §4). Falta poner en el Worker `ACCESS_TEAM_DOMAIN` (`long-base-d235.cloudflareaccess.com`), `ACCESS_AUD` (la AUD de esa aplicación), `ADMIN_SUBJECTS` (el identificador del administrador) y `ADMIN_ENABLED=true`, añadir `vet24cr.com/admin` a los destinos de Access, y probar el flujo completo. Ese camino de verificación del JWT está implementado y probado con pruebas unitarias, pero nunca se ejercitó con Access real.
 6. Decidir si se desactivan `workers_dev` y `preview_urls` en `wrangler.toml` (no se tocó; ver §2 y «Sin verificar»).
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
 8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
 9. Auditar y desplegar lo marcado «auditada y aprobada (2026-11-29)» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
+
 10. **Gate de integridad de fichas (deuda y revisión territorial).** Implementado y probado, pero **no activo**: no hay workflow, CODEOWNERS ni check requerido. Juzga cada PR con el validador de la merge-base (`pull_request_target`, sin ejecutar código de la PR) y admite un único bootstrap verificable. Activación por fases, incluida la protección de `main` sin bypass para administradores: [ADR-001](admin/deuda/ADR-001-gate-deuda.md). Al activarlo, pasarlo a una tabla con su fecha.
 
 ## XML y XXE (revisado 2026-11-28)
@@ -131,18 +135,36 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 
 **Cloudflare:** no hay un ajuste gratuito que configure parsers de XML. XXE se evita en el parser. En este repo no hace falta una regla de zona, porque ningún endpoint acepta XML.
 
+## Resultado de la verificación de Turnstile en producción (2026-11-30)
+
+Auditado de forma independiente y desplegado. Comprobado sin guardar datos (la tabla `reports` siguió con 13 filas, último id 13):
+
+| Qué | Resultado |
+| --- | --- |
+| `POST /api/report-incorrect/` con cuerpo válido y **sin** token | 400 `CAPTCHA` |
+| Con un token **falso** | 400 `CAPTCHA` (el secreto real está configurado; un 503 habría indicado secreto ausente o Cloudflare caído) |
+| Con `Origin` ajeno | 403 `FORBIDDEN_ORIGIN` (sigue evaluándose antes del captcha) |
+| La ficha `/clinica/agromedica-escazu` | Incluye la clave pública `0x4AAAAAAGY6BYsR5oe2nf5P` |
+| `/`, ficha, `/api/catalog.json`, cabeceras de seguridad | 200 y presentes |
+
+**Observaciones de la auditoría:** (1) la llamada a `siteverify` no tiene tiempo máximo (en linkzip.uk sí lo tiene); falla cerrado igualmente, pero conviene añadirlo. (2) En el build de producción el hostname devuelto por Cloudflare debe ser `vet24cr.com`: por eso las claves de prueba solo funcionan en desarrollo. (3) En los tests de extremo a extremo, una prueba de geolocalización (`tier2-boundaries` n.º 28) falló una vez al correr con todas las demás y pasó 6 de 6 sola: es inestable por tiempos y no depende de esta rama.
+
 ## Sin verificar
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
-- Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
+- Aplicaciones y políticas de Cloudflare Access: **ya comprobadas para Vet24** (ver §4, 2026-11-29). Siguen sin comprobarse las de los otros sitios (no hay aplicaciones de Access para ellos).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
 - Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
 - Las cabeceras en producción: ya se comprobaron en producción el 2026-11-29 (ver §6b).
 - Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
-- Que `REPORT_IP_SALT` exista en Cloudflare (no se pudo ni se debía consultar).
+- El efecto real de `REPORT_IP_SALT` sobre un reporte guardado (el secreto existe, comprobado en la lista de secretos del Worker, pero no se escribió un reporte de prueba).
 - El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
+- El camino **exitoso** de Turnstile con el widget real en producción (un reporte completo con token válido): no se probó para no guardar datos ni enviar correo. El 2026-11-30 se comprobó que el secreto real funciona (cuerpo válido sin token o con token falso → 400 `CAPTCHA`, nunca 503) y que los reportes siguieron en 13. Falta que el dueño envíe un reporte real desde una ficha de clínica y lo borre si quiere.
+- Con `wrangler dev` sobre el build de producción el camino «token válido → guardado» no es alcanzable con claves de prueba (el hostname `example.com` se rechaza a propósito); se probó con `astro dev`, donde `import.meta.env.DEV` es true.
+- El formulario llama a `/api/report-incorrect` sin barra final: con `trailingSlash: always`, `astro dev` responde 404 y el Worker un 308 (que el navegador reenvía como POST con cuerpo). No se cambió (fuera de alcance) ni se verificó en producción.
+- Que `X-Frame-Options: SAMEORIGIN` y `Permissions-Policy` no afecten al widget en producción: en local el widget de prueba se incrusta bien, pero esas cabeceras solo las añade el Worker de producción en el borde; no se comprobó contra `vet24cr.com`.
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
 - La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
 - Protección de la rama `main` y accesos al repositorio en GitHub. Hay una configuración propuesta en el [ADR-001](admin/deuda/ADR-001-gate-deuda.md); no se aplicó ni se leyó la configuración remota.
@@ -155,6 +177,10 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
+| 2026-11-29 | Comprobado por la API que Cloudflare Access protege `/admin/*` y `/api/admin/*`, que el panel sigue apagado y que el Worker no tenía secretos. Anotado el hueco menor de `/admin` sin barra. |
+| 2026-11-30 | **Turnstile en `/api/report-incorrect` y en el formulario de reporte** (rama `seguridad/vet24-turnstile`): módulo `src/lib/turnstile.ts`, verificación entre la validación del cuerpo y el límite por IP, widget con clave pública `0x4AAAAAAGY6BYsR5oe2nf5P`, secreto `TURNSTILE_SECRET_KEY` (creado por el dueño el 2026-11-29; no está en el repo). Falla cerrado. **Pendiente de auditoría y sin desplegar.** Probado en local solo con claves de prueba de Cloudflare (ver «Sin verificar»). |
+| 2026-11-29 | **Creado el secreto `REPORT_IP_SALT`** en el Worker `vet24-cr` (valor aleatorio de 64 caracteres generado en el momento, no guardado en ningún sitio; creado con la API de Cloudflare a petición del dueño). Verificado que existe (aparece en la lista de secretos), que el sitio sigue sirviendo y que el filtro de origen sigue dando 403. **Su efecto no se probó escribiendo un reporte de prueba** (para no enviar un correo ni dejar datos): se comprobará con el próximo reporte real, cuyo `ip_hash` debe seguir midiendo 64 hex y dejar de coincidir con el HMAC calculado con la sal de reserva pública. |
+| 2026-11-30 | `seguridad/vet24-turnstile` auditada de forma independiente (sin bloqueantes: 142 pruebas unitarias, e2e 109 pasan, falla cerrado sin secreto, con secreto que rechaza no se guarda nada) e integrada a `main`. Verificada en producción sin guardar datos. |
 | 2026-11-29 | Propuesto el gate de deuda de fichas con validador de confianza y bootstrap verificable (ADR-001). Sin activar; sin cambios en la configuración remota. |
 
 ### Candidato de control de adquisición P1 (inactivo)
