@@ -69,25 +69,41 @@ type Mutation={status:'claimed';owner:string;version:number;until:number}|{statu
 /** Claim a single exact operation. No discovery, Git, auto-retry or advancement
  * of an expired lease. A live claim requires an exact unrevoked decision in
  * the same SQL CAS. Missing approval leaves ready unchanged. An expired
- * intent can only move to hold. Claim is not authority for a remote effect. */
+ * intent can only move to hold. SQL returns its actual lease timestamps;
+ * a fresh primary observation is required before reporting claimed. Claim
+ * is not authority for a remote effect, nor a guarantee against later expiry. */
 export async function claimLinkPublicationIntent(db:D1Database,operationId:string,expectedVersion:number,now:Date):Promise<Mutation>{
  const t=time(now);
  if(!sec.safeParse(t).success||!Number.isSafeInteger(expectedVersion)||expectedVersion<0||expectedVersion>=Number.MAX_SAFE_INTEGER)return {status:'invalid'};
  const read=await readLinkPublicationIntent(db,operationId);
  if(read.status!=='available')return {status:read.status==='unavailable'?'unavailable':'invalid'};
  if(read.state.status!=='ready'||read.state.version!==expectedVersion||read.state.updatedAt>t)return {status:'conflict'};
- const owner=crypto.randomUUID(),until=Math.min(t+120,read.intent.expiresAt);
- const expired=!validWindow(read.intent,t);
+ const owner=crypto.randomUUID();
  try{
   const digest=await linkPublicationIntentFingerprint(read.intent);
-  const exactIntent="EXISTS (SELECT 1 FROM admin_link_publication_intents i WHERE i.operation_id=admin_link_publication_state.operation_id AND i.intent_digest=? AND i.approval_ref=? AND i.actor_ref=? AND i.approved_at=? AND i.expires_at=? ";
-  const activeDecision="AND i.approved_at<=? AND i.expires_at>? AND EXISTS (SELECT 1 FROM admin_link_publication_approvals a WHERE a.operation_id=i.operation_id AND a.approval_ref=i.approval_ref AND a.intent_digest=i.intent_digest AND a.actor_ref=i.actor_ref AND a.decided_at>=i.approved_at AND a.decided_at<=? AND a.expires_at=i.expires_at AND a.expires_at>? AND a.revoked_at IS NULL AND a.revoked_by IS NULL)";
-  const result=await db.prepare("UPDATE admin_link_publication_state SET status=?,state_version=state_version+1,lease_owner=?,lease_until=?,updated_at=? WHERE operation_id=? AND status='ready' AND state_version=? AND updated_at<=? AND "+exactIntent+(expired?"AND i.expires_at<=?":activeDecision)+")")
-   .bind(expired?'hold':'leased',expired?null:owner,expired?null:until,t,operationId,expectedVersion,t,digest,read.intent.approvalRef,read.intent.actorRef,read.intent.approvedAt,read.intent.expiresAt,...(expired?[t]:[t,t,t,t])).run();
-  if(!result.success)return {status:'unavailable'};
-  if(Number(result.meta.changes)!==1)return {status:'conflict'};
-  return expired?{status:'held'}:{status:'claimed',owner,version:expectedVersion+1,until};
- }catch{return {status:'unavailable'};}
+  // SQLite evaluates 'now' consistently within each statement. The app
+  // timestamp is not the authority for expiry or lease duration.
+  const dbNow="unixepoch('now')";
+  const expired=read.intent.expiresAt;
+  const exactIntent="EXISTS (SELECT 1 FROM admin_link_publication_intents i WHERE i.operation_id=admin_link_publication_state.operation_id AND i.intent_digest=? AND i.approval_ref=? AND i.actor_ref=? AND i.approved_at=? AND i.expires_at=? AND i.approved_at<="+dbNow+" AND (i.expires_at<="+dbNow+" OR EXISTS (SELECT 1 FROM admin_link_publication_approvals a WHERE a.operation_id=i.operation_id AND a.approval_ref=i.approval_ref AND a.intent_digest=i.intent_digest AND a.actor_ref=i.actor_ref AND a.decided_at>=i.approved_at AND a.decided_at<="+dbNow+" AND a.expires_at=i.expires_at AND a.expires_at>"+dbNow+" AND a.revoked_at IS NULL AND a.revoked_by IS NULL)))";
+  const result=await db.prepare("UPDATE admin_link_publication_state SET status=CASE WHEN ?<="+dbNow+" THEN 'hold' ELSE 'leased' END,state_version=state_version+1,lease_owner=CASE WHEN ?<="+dbNow+" THEN NULL ELSE ? END,lease_until=CASE WHEN ?<="+dbNow+" THEN NULL ELSE min("+dbNow+"+120,?) END,updated_at="+dbNow+" WHERE operation_id=? AND status='ready' AND state_version=? AND updated_at<="+dbNow+" AND "+exactIntent+" RETURNING status,state_version,lease_owner,lease_until,updated_at")
+   .bind(expired,expired,owner,expired,expired,operationId,expectedVersion,digest,read.intent.approvalRef,read.intent.actorRef,read.intent.approvedAt,expired)
+   .all<{status:string;state_version:number;lease_owner:string|null;lease_until:number|null;updated_at:number}>();
+  if(!result.success)return {status:'reconcile_required'};
+  if(result.results.length===0)return {status:'conflict'};
+  if(result.results.length!==1)return {status:'reconcile_required'};
+  const saved=result.results[0];
+  if(saved.state_version!==expectedVersion+1||!sec.safeParse(saved.updated_at).success)return {status:'reconcile_required'};
+  if(saved.status==='hold'&&saved.lease_owner===null&&saved.lease_until===null&&saved.updated_at>=expired)return {status:'held'};
+  if(saved.status!=='leased'||saved.lease_owner!==owner||saved.lease_until===null||
+   saved.lease_until!==Math.min(saved.updated_at+120,expired)||saved.lease_until<=saved.updated_at)return {status:'reconcile_required'};
+  // A delayed or lost acknowledgement must not return an expired lease as
+  // usable. Observe the primary again with its own fresh clock and decision.
+  const observed=await db.withSession('first-primary').prepare("SELECT s.lease_until FROM admin_link_publication_state s JOIN admin_link_publication_intents i USING(operation_id) JOIN admin_link_publication_approvals a USING(operation_id) WHERE s.operation_id=? AND s.status='leased' AND s.state_version=? AND s.lease_owner=? AND s.lease_until=? AND s.updated_at=? AND s.updated_at<=unixepoch('now') AND s.lease_until>unixepoch('now') AND i.intent_digest=? AND i.approved_at<=unixepoch('now') AND i.expires_at>unixepoch('now') AND a.approval_ref=i.approval_ref AND a.actor_ref=i.actor_ref AND a.intent_digest=i.intent_digest AND a.decided_at>=i.approved_at AND a.decided_at<=unixepoch('now') AND a.expires_at=i.expires_at AND a.revoked_at IS NULL AND a.revoked_by IS NULL")
+   .bind(operationId,saved.state_version,owner,saved.lease_until,saved.updated_at,digest).first<{lease_until:number}>();
+  if(observed?.lease_until!==saved.lease_until)return {status:'reconcile_required'};
+  return {status:'claimed',owner,version:saved.state_version,until:saved.lease_until};
+ }catch{return {status:'reconcile_required'};}
 }
 /** Expired lease never returns to ready. A future operator must reconcile any
  * uncertain effects; this candidate has no executor and no resume path. */

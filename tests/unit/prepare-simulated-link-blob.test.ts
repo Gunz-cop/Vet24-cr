@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {withFixtureSqlClock} from '../helpers/fixture-sql-clock.ts';
 import {appendLinkReview} from '../../src/lib/admin/link-review-store.ts';
 import {checkProposalLinkAuthorization} from '../../src/lib/admin/proposal-link-authorization.ts';
 import {enqueueApprovedLinkIntent,claimLinkPublicationIntent,readLinkPublicationIntent,linkPublicationIntentFingerprint} from '../../src/lib/admin/link-publication-outbox.ts';
@@ -55,7 +56,7 @@ async function seedReady(db:D1Database,overrides:Record<string,unknown>={}){
  return queued.operationId;
 }
 async function claim(db:D1Database,operationId:string){
- const claimed=await claimLinkPublicationIntent(db,operationId,0,clock());if(claimed.status!=='claimed')return assert.fail(claimed.status);
+ const claimed=await claimLinkPublicationIntent(withFixtureSqlClock(db,()=>t),operationId,0,clock());if(claimed.status!=='claimed')return assert.fail(claimed.status);
  return {operationId,owner:claimed.owner,version:claimed.version};
 }
 async function seed(db:D1Database,overrides:Record<string,unknown>={}){
