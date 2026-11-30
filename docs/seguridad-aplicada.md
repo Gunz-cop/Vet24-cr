@@ -164,3 +164,7 @@ Revisión del 2026-11-29. El candidato Node exige grant por URL exacta, sede y p
 ### Validación de enlaces de propuestas (candidato inactivo)
 
 Adaptador puro de diagnóstico por campo ligado a snapshot, sin red ni escrituras; no conectado al API/runner. En Sin verificar: autoridad del repositorio privado de revisiones, revalidación antes de encolar/escribir, alias del acortador, proyección pública de evidencia y pruebas de integración. No se considera control aplicado.
+
+### Registro privado de revisiones de enlaces (candidato inactivo)
+
+Migración 0003 y repositorio D1 interno: hashes de href/host, referencias opacas, snapshots, CAS de eventos, revocación y retiros sin reactivación. No contiene cuerpos de fuente ni URLs crudas; hashes no anonimizan. No aplicado en D1 remoto ni conectado a API/runner. Sin verificar: autenticación y autorización de escritores, aislamiento y retención D1 real, revalidación ante revocación, proyección de evidencia pública H-11 y resistencia a escrituras directas de DB.

@@ -23,7 +23,7 @@ export type LinkReviewDecision = {
 /** This is a pure editorial decision, not an SSRF filter or network client.
  * The caller must obtain an independently reviewed finding using the approved
  * private acquisition environment, never from arbitrary panel input. */
-function parsedHref(field:ClinicLinkField,raw:string):URL|null {
+export function parsedClinicReviewHref(field:ClinicLinkField,raw:string):URL|null {
   if(raw.length>2048||!/^https:\/\//.test(raw)||/[\s\\]/.test(raw)||!normalizeClinicLink(field,raw))return null;
   try {
     const u=new URL(raw);
@@ -46,10 +46,10 @@ export function evaluateClinicLink(input:LinkReviewInput,now:Date):LinkReviewDec
   const out=(action:LinkReviewDecision['action'],reason:LinkReviewDecision['reason']):LinkReviewDecision=>({action,reason});
   const raw=input.proposedHref;
   if(raw===null||raw==='')return out('omit','no_link');
-  const u=parsedHref(input.field,raw);
+  const u=parsedClinicReviewHref(input.field,raw);
   if(!u)return out('hold','invalid_link');
   const current=input.currentHref===raw;
-  const retired=(input.retiredHrefs??[]).some(v=>parsedHref(input.field,v)?.href===u.href)||
+  const retired=(input.retiredHrefs??[]).some(v=>parsedClinicReviewHref(input.field,v)?.href===u.href)||
     (input.retiredHosts??[]).some(h=>hostKey(h)===hostKey(u.hostname));
   // An explicit retirement always needs a separate reviewed reinstatement,
   // even if an apparently healthy page is rediscovered.

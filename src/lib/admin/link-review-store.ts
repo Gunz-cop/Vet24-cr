@@ -1,0 +1,120 @@
+import { z } from 'zod';
+import { parsedClinicReviewHref, type LinkReview } from '../clinic-link-review.ts';
+import type { ClinicLinkField } from '../clinic-links.ts';
+import type { LinkSnapshot, TrustedLinkReviewContext } from './proposal-link-review.ts';
+
+const fieldSchema=z.enum(['web','facebook','instagram']);
+const slugSchema=z.string().max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const sha=z.string().regex(/^[a-f0-9]{40}$/);
+const snapshotSchema=z.strictObject({slug:slugSchema,baseCommit:sha,blobSha:sha.nullable()});
+const refs={
+  reviewRef:z.string().regex(/^review-[a-z]{8,48}$/),
+  provenanceRef:z.string().regex(/^src-[a-z]{8,24}$/),
+  actorRef:z.string().regex(/^actor-[a-z]{8,48}$/),
+};
+const sec=z.number().int().min(0).max(253402300799);
+const findingSchema=z.enum(['matched_branch','redirect','unrelated_content','expired_domain','wrong_branch','unavailable','ambiguous','revoked']);
+const reviewSchema=z.strictObject({snapshot:snapshotSchema,field:fieldSchema,href:z.string().max(2048),
+  expectedRevision:z.number().int().min(0).max(2147483646),finding:findingSchema,
+  observedAt:sec,expiresAt:sec,...refs});
+const retirementSchema=z.strictObject({slug:slugSchema,field:fieldSchema,href:z.string().max(2048),
+  scope:z.enum(['href','host']),reason:z.enum(['unrelated_content','expired_domain','wrong_branch']),...refs});
+type WriteResult={status:'recorded';revision?:number}|{status:'invalid'|'conflict'|'unavailable'};
+type ReadResult={status:'available';context:TrustedLinkReviewContext}|{status:'invalid'|'unavailable'};
+const nowSeconds=(now:Date)=>Math.floor(now.getTime()/1000);
+const validClock=(t:number)=>sec.safeParse(t).success;
+const date=(t:number)=>new Date(t*1000).toISOString().replace('.000Z','Z');
+const digest=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
+const hostKey=(url:URL)=>url.hostname.replace(/^www\./,'').replace(/\.$/,'');
+const reviewKey=async(href:string)=>digest('vet24:review:href:v1\0'+href);
+const retiredKey=async(scope:'href'|'host',url:URL)=>digest('vet24:retired:'+scope+':v1\0'+(scope==='host'?hostKey(url):url.href));
+
+/** Internal repository candidate. Authentication/authorization and independent
+ * verification of finding/provenance/actor must occur BEFORE this boundary.
+ * actorRef is an opaque operator reference resolved by private trusted storage.
+ * No endpoint or runner calls this module yet. No network or Git writes.
+ * Hashes are minimization, not anonymization; the DB remains private. */
+export async function appendLinkReview(db:D1Database,raw:unknown,now:Date):Promise<WriteResult>{
+ const parsed=reviewSchema.safeParse(raw),t=nowSeconds(now);
+ if(!parsed.success||!validClock(t))return {status:'invalid'};
+ const x=parsed.data;
+ if(!parsedClinicReviewHref(x.field,x.href)||x.observedAt>t||x.expiresAt<=t||x.expiresAt-x.observedAt>2592000)return {status:'invalid'};
+ try{
+  const key=await reviewKey(x.href),blob=x.snapshot.blobSha??'';
+  // Atomic optimistic concurrency. Only one writer with the expected revision
+  // can append; previous rows are retained. No UPDATE or DELETE in this module.
+  const r=await db.prepare("INSERT INTO admin_link_review_events (slug,field,base_commit,blob_sha,href_sha256,revision,finding,review_ref,provenance_ref,actor_ref,observed_at,recorded_at,expires_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=?),0)=? ON CONFLICT DO NOTHING")
+    .bind(x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision+1,x.finding,x.reviewRef,x.provenanceRef,x.actorRef,x.observedAt,t,x.expiresAt,x.snapshot.slug,x.field,x.snapshot.baseCommit,blob,key,x.expectedRevision).run();
+  if(!r.success)return {status:'unavailable'};
+  return Number(r.meta.changes)===1?{status:'recorded',revision:x.expectedRevision+1}:{status:'conflict'};
+ }catch{return {status:'unavailable'};}
+}
+
+export async function recordLinkRetirement(db:D1Database,raw:unknown,now:Date):Promise<WriteResult>{
+ const parsed=retirementSchema.safeParse(raw),t=nowSeconds(now);
+ if(!parsed.success||!validClock(t))return {status:'invalid'};
+ const x=parsed.data,u=parsedClinicReviewHref(x.field,x.href);
+ if(!u)return {status:'invalid'};
+ try{
+  const key=await retiredKey(x.scope,u);
+  const r=await db.prepare("INSERT INTO admin_link_retirements (slug,field,scope,value_sha256,reason,review_ref,provenance_ref,actor_ref,recorded_at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING")
+   .bind(x.slug,x.field,x.scope,key,x.reason,x.reviewRef,x.provenanceRef,x.actorRef,t).run();
+  if(!r.success)return {status:'unavailable'};
+  return Number(r.meta.changes)===1?{status:'recorded'}:{status:'conflict'};
+ }catch{return {status:'unavailable'};}
+}
+const reviewRow=z.strictObject({field:fieldSchema,finding:findingSchema,review_ref:refs.reviewRef,
+ observed_at:sec,recorded_at:sec,expires_at:sec});
+const retireRow=z.strictObject({scope:z.enum(['href','host']),recorded_at:sec});
+type Target={field:ClinicLinkField;href:string};
+/** Read only exact requested targets, bounded to three. Read all latest events
+ * and retirement matches in one D1 batch on the primary. Never select an old
+ * approval just because its latest replacement expired or was revoked.
+ * linkzip must be the committed trusted cache for the same snapshot. */
+export async function loadLinkReviewContext(db:D1Database,snapshot:LinkSnapshot,targets:readonly Target[],
+ linkzip:Readonly<Record<string,string>>,now:Date):Promise<ReadResult>{
+ const t=nowSeconds(now);
+ if(!snapshotSchema.safeParse(snapshot).success||!validClock(t)||targets.length>3||new Set(targets.map(x=>x.field)).size!==targets.length)return {status:'invalid'};
+ const context:TrustedLinkReviewContext={snapshot:{...snapshot},reviews:[],retiredHrefs:{},retiredHosts:{},linkzip};
+ const reviews:LinkReview[]=[];
+ try{
+  const keys=await Promise.all(targets.map(async x=>{
+   if(!fieldSchema.safeParse(x.field).success||typeof x.href!=='string')return null;
+   const u=parsedClinicReviewHref(x.field,x.href);
+   return u?{x,u,key:await reviewKey(x.href),retiredHref:await retiredKey('href',u),retiredHost:await retiredKey('host',u)}:null;
+  }));
+  if(keys.some(k=>k===null))return {status:'invalid'};
+  const matched=keys.filter(k=>k!==null);
+  if(!matched.length)return {status:'available',context};
+  // The first-primary session avoids authorizing from a stale read replica.
+  const session=db.withSession('first-primary');
+  const statements=matched.flatMap(k=>[
+   session.prepare("SELECT field,finding,review_ref,observed_at,recorded_at,expires_at FROM admin_link_review_events WHERE slug=? AND field=? AND base_commit=? AND blob_sha=? AND href_sha256=? ORDER BY revision DESC LIMIT 1")
+    .bind(snapshot.slug,k.x.field,snapshot.baseCommit,snapshot.blobSha??'',k.key),
+   session.prepare("SELECT scope,recorded_at FROM admin_link_retirements WHERE slug=? AND field=? AND ((scope='href' AND value_sha256=?) OR (scope='host' AND value_sha256=?))")
+    .bind(snapshot.slug,k.x.field,k.retiredHref,k.retiredHost)
+  ]);
+  const results=await session.batch<Record<string,unknown>>(statements);
+  if(results.length!==statements.length||results.some(r=>!r.success))return {status:'unavailable'};
+  for(let i=0;i<matched.length;i++){
+   const {x,u}=matched[i];
+   for(const row of results[i*2+1].results){
+    const r=retireRow.parse(row);
+    // An unexpected clock regression must not permit a retired value.
+    if(r.recorded_at>t)return {status:'unavailable'};
+    if(r.scope==='host')context.retiredHosts[x.field]=[hostKey(u)];
+    else context.retiredHrefs[x.field]=[x.href];
+   }
+   const rows=results[i*2].results;
+   if(rows.length>1)return {status:'unavailable'};
+   if(!rows.length)continue;
+   const r=reviewRow.parse(rows[0]);
+   if(r.field!==x.field||r.observed_at>r.recorded_at||r.recorded_at>t||r.expires_at<=r.recorded_at||r.expires_at-r.observed_at>2592000)return {status:'unavailable'};
+   if(r.finding==='revoked'||r.expires_at<=t)continue;
+   reviews.push({slug:snapshot.slug,field:x.field,href:x.href,
+     finalHref:r.finding==='matched_branch'?x.href:undefined,
+     finding:r.finding,authority:'editor_reviewed',observedAt:date(r.observed_at),expiresAt:date(r.expires_at),reviewRef:r.review_ref});
+  }
+  return {status:'available',context:{...context,reviews}};
+ }catch{return {status:'unavailable'};}
+}
