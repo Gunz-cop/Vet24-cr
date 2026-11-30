@@ -67,7 +67,9 @@ export async function readLinkPublicationIntent(db:D1Database,operationId:string
 }
 type Mutation={status:'claimed';owner:string;version:number;until:number}|{status:'held'|'reconcile_required'|'conflict'|'invalid'|'unavailable'};
 /** Claim a single exact operation. No discovery, Git, auto-retry or advancement
- * of an expired lease. Claim is not approval to execute a remote effect. */
+ * of an expired lease. A live claim requires an exact unrevoked decision in
+ * the same SQL CAS. Missing approval leaves ready unchanged. An expired
+ * intent can only move to hold. Claim is not authority for a remote effect. */
 export async function claimLinkPublicationIntent(db:D1Database,operationId:string,expectedVersion:number,now:Date):Promise<Mutation>{
  const t=time(now);
  if(!sec.safeParse(t).success||!Number.isSafeInteger(expectedVersion)||expectedVersion<0||expectedVersion>=Number.MAX_SAFE_INTEGER)return {status:'invalid'};
@@ -77,8 +79,11 @@ export async function claimLinkPublicationIntent(db:D1Database,operationId:strin
  const owner=crypto.randomUUID(),until=Math.min(t+120,read.intent.expiresAt);
  const expired=!validWindow(read.intent,t);
  try{
-  const result=await db.prepare("UPDATE admin_link_publication_state SET status=?,state_version=state_version+1,lease_owner=?,lease_until=?,updated_at=? WHERE operation_id=? AND status='ready' AND state_version=? AND updated_at<=?")
-   .bind(expired?'hold':'leased',expired?null:owner,expired?null:until,t,operationId,expectedVersion,t).run();
+  const digest=await linkPublicationIntentFingerprint(read.intent);
+  const exactIntent="EXISTS (SELECT 1 FROM admin_link_publication_intents i WHERE i.operation_id=admin_link_publication_state.operation_id AND i.intent_digest=? AND i.approval_ref=? AND i.actor_ref=? AND i.approved_at=? AND i.expires_at=? ";
+  const activeDecision="AND i.approved_at<=? AND i.expires_at>? AND EXISTS (SELECT 1 FROM admin_link_publication_approvals a WHERE a.operation_id=i.operation_id AND a.approval_ref=i.approval_ref AND a.intent_digest=i.intent_digest AND a.actor_ref=i.actor_ref AND a.decided_at>=i.approved_at AND a.decided_at<=? AND a.expires_at=i.expires_at AND a.expires_at>? AND a.revoked_at IS NULL AND a.revoked_by IS NULL)";
+  const result=await db.prepare("UPDATE admin_link_publication_state SET status=?,state_version=state_version+1,lease_owner=?,lease_until=?,updated_at=? WHERE operation_id=? AND status='ready' AND state_version=? AND updated_at<=? AND "+exactIntent+(expired?"AND i.expires_at<=?":activeDecision)+")")
+   .bind(expired?'hold':'leased',expired?null:owner,expired?null:until,t,operationId,expectedVersion,t,digest,read.intent.approvalRef,read.intent.actorRef,read.intent.approvedAt,read.intent.expiresAt,...(expired?[t]:[t,t,t,t])).run();
   if(!result.success)return {status:'unavailable'};
   if(Number(result.meta.changes)!==1)return {status:'conflict'};
   return expired?{status:'held'}:{status:'claimed',owner,version:expectedVersion+1,until};

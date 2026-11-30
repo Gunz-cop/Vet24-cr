@@ -209,14 +209,20 @@ test('approval absence, revocation, role change and expiration block the combine
  assert.equal((await revokeExactLinkApproval(db,publisher,registry,operationId,clock())).status,'conflict');
  assert.equal((await recordExactLinkApproval(db,publisher,registry,operationId,digest,clock())).status,'hold');
 }));
+// Recreate a pre-remediation leased row directly in an isolated fixture only.
+async function legacyUnapprovedLease(db:D1Database){
+ const operationId=await seedReady(db),owner=crypto.randomUUID();
+ await db.prepare("UPDATE admin_link_publication_state SET status='leased',state_version=1,lease_owner=?,lease_until=? WHERE operation_id=?").bind(owner,t+120,operationId).run();
+ return {operationId,owner,version:1};
+}
 test('an existing leased intent without a recorded approval is never promoted automatically',async()=>withDb(async db=>{
- const lease=await claim(db,await seedReady(db));
+ const lease=await legacyUnapprovedLease(db);
  assert.deepEqual(await prepareApprovedProvenancedSimulatedLinkBlob(db,lease,committedSource,authority,clock),{status:'hold',reason:'approval'});
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_publication_approvals').first())?.n,0);
 }));
 
-test('journal rejects unapproved intent and old unbound journal rows',async()=>withDb(async db=>{
- const operationId=await seedReady(db),lease=await claim(db,operationId);
+test('journal rejects a pre-remediation unapproved leased intent',async()=>withDb(async db=>{
+ const lease=await legacyUnapprovedLease(db);
  assert.equal((await simulateJournaledLinkBlob(db,lease,committedSource,authority,clock)).status,'hold');
  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_blob_simulations').first())?.n,0);
 }));
