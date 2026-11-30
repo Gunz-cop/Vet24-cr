@@ -52,9 +52,11 @@ test('expiry, changed link, base, cached alias or unavailable store invalidate p
   assert.equal(first.status,'ready_for_editor');if(first.status!=='ready_for_editor')return;
   for(const [b,patch,at] of [[base,{web:''},now],[base,{web:href+'/'},now],
    [{...base,snapshot:{...snapshot,baseCommit:'c'.repeat(40)}},{web:href},now],
-   [{...base,linkzip:{[href]:'https://short.example.org/a'}},{web:href},now],
+   [{...base,linkzip:{[href]:'https://linkzip.uk/a'}},{web:href},now],
    [base,{web:href},new Date((t+3600)*1000)]] as const)
    assert.equal((await revalidateProposalLinks(db,b,patch,first.receipt,at)).status,'hold');
+  // Invalid cache syntax is distinct from a valid mapping that changes authorization.
+  assert.equal((await revalidateProposalLinks(db,{...base,linkzip:{[href]:'https://short.example.org/a'}},{web:href},first.receipt,now)).status,'invalid');
   await withDb(async unavailable=>assert.equal((await revalidateProposalLinks(unavailable,base,{web:href},first.receipt,now)).status,'unavailable'),false);
  });
 });

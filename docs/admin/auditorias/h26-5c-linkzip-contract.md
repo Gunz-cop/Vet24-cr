@@ -9,3 +9,7 @@ Ocho nuevas pruebas: cinco del contrato (incluidos casos adversariales y conexi�
 ## Límites
 
 La unicidad textual no prueba el destino remoto, ni evita efectos del proveedor fuera de Git. El control de build cubre el flujo soportado de Astro; no protege contra quien modifica deliberadamente el gate o sus dependencias. Los mapas ya parseados no pueden revelar claves perdidas: se requiere validar bytes originales en las fronteras de entrada. Sin llamadas reales, sin cambios en caché, producción o main. Pendientes H26.4-03 (hallazgos negativos caducados) y H26.4-04 (alias como destino editorial directo); H26.4-06 limitación operativa conocida. H-11 abierta, piloto bloqueado.
+
+## Ajuste de regresión CI #190
+
+CI #190 (46498735955) falló únicamente en la expectativa de una prueba anterior de autorización editorial: un alias de `short.example.org` ahora produce `invalid`, no `hold`. Build y comprobación de tipos aprobados. Se conserva la prueba de invalidación del recibo con un alias sintético válido de Linkzip y se añade una aserción explícita para el dominio inválido. No se relaja el contrato ni se modifica código funcional. CI de corrección pendiente.
