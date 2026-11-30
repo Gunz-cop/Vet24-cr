@@ -172,3 +172,10 @@ Migración 0003 y repositorio D1 interno: hashes de href/host, referencias opaca
 ### Autorización editorial y revalidación de enlaces (candidato inactivo)
 
 Roles por subject autenticado y configuración privada del servidor; actor no tomado del formulario. Recibo privado ligado a snapshot/campos/revisiones, reconsulta D1 antes de cada futura operación; no MAC ni autorización global. Sin verificar: integración de guard/roles y configuración real, persistencia privada del recibo, carrera entre D1 y GitHub, proyección H-11, pruebas end-to-end. No conectado a rutas ni runner y no desplegado.
+
+### API de diagnóstico de enlaces (candidato deshabilitado)
+
+
+## Diagnóstico administrativo de solo lectura (candidato)
+
+POST `/api/admin/link-diagnostics/` para fichas existentes, detrás del guard Access y rol propose por subject. Por defecto deshabilitado; requiere ADMIN_LINK_DIAGNOSTICS_ENABLED=true y registro privado ADMIN_EDITORIAL_ROLES_JSON (no se configuraron). Valida esquema estricto, slug único, snapshot local, SHA de ficha en GitHub y blob SHA del caché comprometido; consulta solo D1 y API GitHub configurada, nunca URL aportada. Respuesta de códigos por campo, sin recibo privado, URLs, actor ni referencias. No encola ni escribe D1/Git, no concede autorización global. Prueba del Worker compilado: falta migración, snapshot incorrecto, autoafirmación inválida, diagnóstico hold y ninguna mutación. No se conecta aún al botón de guardar ni al runner; la propuesta legacy permanece sin este control, por lo que no activar escritura del flujo nuevo. Falta integración con UI, revalidación de outbox, control de carrera D1/Git y proyección H-11. Sin despliegue/configuración remota.

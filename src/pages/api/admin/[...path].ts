@@ -3,6 +3,7 @@ import {
   clinicDetail,
   fail,
   listClinics,
+  linkDiagnostics,
   operation,
   patchReport,
   proposal,
@@ -38,6 +39,8 @@ export const ALL: APIRoute = async ({ request, params, locals }) => {
       identity(locals),
       request.method === "DELETE",
     );
+  if (request.method === "POST" && parts[0] === "link-diagnostics" && parts.length === 1)
+    return linkDiagnostics(request, identity(locals));
   if (request.method === "POST" && parts[0] === "clinic-proposals")
     return proposal(request, identity(locals));
   if (request.method === "GET" && parts[0] === "reports")

@@ -109,17 +109,20 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   const expectedCommit = 'a'.repeat(40);
   let expectedBlobSha = null;
   let githubBlobSha = null;
+  const cacheBytes=readFileSync('src/linkzip-cache.json');
+  const cacheSha=createHash('sha1').update(`blob ${cacheBytes.byteLength}\0`).update(cacheBytes).digest('hex');
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
   const mf = new Miniflare(convertV4MiniflareOptions({
     name: 'admin-contracts', modules: [build.main, ...readdirSync('dist/server', { recursive: true }).filter(path => path.endsWith('.mjs') && path !== build.main)].map(path => ({ type: 'ESModule', path: resolve('dist/server', path) })),
     compatibilityDate: build.compatibility_date, compatibilityFlags: build.compatibility_flags, cf: false,
-    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ADMIN_BASE_COMMIT: expectedCommit, GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture-token', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'admin-aud', ADMIN_SUBJECTS: 'editor' },
+    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ADMIN_BASE_COMMIT: expectedCommit, ADMIN_LINK_DIAGNOSTICS_ENABLED: 'true', ADMIN_EDITORIAL_ROLES_JSON: JSON.stringify([{sub:'editor',actorRef:'actor-fixtureeditor',roles:['propose']}]), GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture-token', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'admin-aud', ADMIN_SUBJECTS: 'editor' },
     assets: { directory: resolve('dist/client'), binding: 'ASSETS', run_worker_first: build.assets.run_worker_first, routerConfig: { has_user_worker: true } },
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
       if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
       if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
+      if (request.url.includes('/contents/src/linkzip-cache.json?')) return Response.json({ sha: cacheSha });
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
@@ -143,6 +146,26 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     expectedBlobSha = createHash('sha1').update(`blob ${rawClinic.byteLength}\0`).update(rawClinic).digest('hex');
     githubBlobSha = expectedBlobSha;
     assert.equal(detail.blobSha, expectedBlobSha);
+
+    // Read-only candidate: no migrations, proposals or authority from request.
+    const diagnosticBody={slug,baseCommit:expectedCommit,blobSha:expectedBlobSha,links:{web:'https://clinic.example.org/new'}};
+    const diagnose=(body,extra={})=>fetch('/api/admin/link-diagnostics/',{method:'POST',headers:{'Content-Type':'application/json','X-Vet24-Admin':'1',...extra},body:JSON.stringify(body)});
+    assert.equal((await diagnose({...diagnosticBody,authority:'editor_reviewed'})).status,422);
+    assert.equal((await diagnose({...diagnosticBody,blobSha:'b'.repeat(40)})).status,409);
+    assert.equal((await diagnose(diagnosticBody)).status,503,'missing migration fails closed');
+    const linkMigration=readFileSync('migrations/0003_private_link_reviews.sql','utf8').replace(/^--.*$/gm,'');
+    for(const statement of linkMigration.split(';').map(sql=>sql.trim()).filter(Boolean))await db.prepare(statement).run();
+    const diagnostic=await diagnose(diagnosticBody);
+    assert.equal(diagnostic.status,200,diagnostic.status===200?undefined:await diagnostic.text());
+    assert.equal(diagnostic.headers.get('cache-control'),'private, no-store');
+    const report=await diagnostic.json();
+    assert.equal(report.status,'hold');
+    assert.equal(report.diagnostics.find(d=>d.field==='web').reason,'review_required');
+    assert.equal(report.scope,'links_only_no_publication_authority');
+    assert.ok(!('receipt' in report));assert.ok(!JSON.stringify(report).includes(diagnosticBody.links.web));
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_review_events').first()).n,0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM clinic_proposals').first()).n,0);
+
 
     const overrideKey = crypto.randomUUID();
     const overrideBody = { expectedRevision: 0, temporarilyClosed: false, message: '', schedule: null, expiresAt: null };
