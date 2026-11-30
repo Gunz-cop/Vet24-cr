@@ -876,154 +876,10 @@ export async function linkDiagnostics(request:Request,subject:string){
  }catch{console.warn(JSON.stringify({event:'link_diagnostics_failed',stage}));return fail(503,'LIVE_UNAVAILABLE','No se pudo completar el diagnóstico.');}
 }
 
-export async function proposal(request: Request, subject: string) {
-  const db = database();
-  if (!db)
-    return fail(
-      503,
-      "LIVE_UNAVAILABLE",
-      "La propuesta requiere D1 configurado.",
-    );
-  const limited = await rateLimit(db, subject);
-  if (limited) return limited;
-  const key = request.headers.get("Idempotency-Key");
-  if (!validIdempotencyKey(key))
-    return fail(400, "VALIDATION_ERROR", "Idempotency-Key UUID inválida");
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
-  if (
-    !body ||
-    typeof body.slug !== "string" ||
-    typeof body.newClinic !== "boolean" ||
-    typeof body.baseCommit !== "string" ||
-    !body.baseCommit ||
-    body.baseCommit === "unknown" ||
-    !("blobSha" in body) ||
-    typeof body.clinic !== "object" ||
-    body.clinic === null ||
-    Array.isArray(body.clinic) ||
-    !validSidecar(body.evidence, body.slug)
-  )
-    return fail(
-      422,
-      "VALIDATION_ERROR",
-      "Paquete de propuesta incompleto o inválido",
-    );
-  if (
-    "bodyMarkdown" in body &&
-    (typeof body.bodyMarkdown !== "string" || body.bodyMarkdown.length > 60_000)
-  )
-    return fail(422, "VALIDATION_ERROR", "El cuerpo Markdown no es válido.");
-  const isNew = body.newClinic;
-  const blobSha = body.blobSha;
-  const knownBase = baseCommit();
-  if (!knownBase || body.baseCommit !== knownBase)
-    return fail(
-      409,
-      "CONFLICT",
-      "La revisión base ya no coincide con main; recarga la ficha.",
-    );
-  if (
-    (isNew && blobSha !== null) ||
-    (!isNew &&
-      (typeof blobSha !== "string" || !/^[0-9a-f]{40,64}$/.test(blobSha)))
-  )
-    return fail(
-      422,
-      "VALIDATION_ERROR",
-      "blobSha no corresponde al tipo de propuesta",
-    );
-  let clinic = body.clinic as Record<string, unknown>;
-  const catalog = await catalogItems();
-  const existing = catalog.find((item) => item.slug === body.slug);
-  if (isNew && existing) return fail(409, "CONFLICT", "El slug ya existe.");
-  if (!isNew && !existing) return fail(404, "NOT_FOUND", "Ficha no encontrada");
-  if (!isNew) {
-    const entries = await getCollection("clinicas");
-    const sourceEntry = entries.find((entry) => entry.data.slug === body.slug);
-    if (!sourceEntry) return fail(404, "NOT_FOUND", "Ficha no encontrada");
-    // The client may submit only edited fields. Merge onto the validated
-    // published record so the runner cannot erase omitted metadata.
-    body.clinic = deriveScheduleFields({
-      ...clinicSchema.parse({ ...sourceEntry.data, id: sourceEntry.id }),
-      ...clinic,
-    });
-    clinic = body.clinic as Record<string, unknown>;
-  } else {
-    clinic = body.clinic = deriveScheduleFields(clinic);
-  }
-  if (
-    !clinicFieldsComplete(clinic, isNew) ||
-    clinic.slug !== body.slug ||
-    (isNew &&
-      (!/^[-a-z0-9]+$/.test(body.slug) ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
-          String(clinic.id),
-        ) ||
-        clinic.latitude === null ||
-        clinic.longitude === null ||
-        (Number(clinic.latitude) === 0 && Number(clinic.longitude) === 0)))
-  ) {
-    return fail(
-      422,
-      "VALIDATION_ERROR",
-      "La ficha no cumple el contrato canónico",
-    );
-  }
-  if (isNew && !hasLocationEvidence(body.evidence as Record<string, unknown>, clinic))
-    return fail(
-      422,
-      "VALIDATION_ERROR",
-      "La ficha nueva requiere evidencia de ubicación y sucursal.",
-    );
-  for (const field of ["web", "facebook", "instagram", "waze_url", "maps_url"])
-    if (clinic[field] && !safeHttps(clinic[field]))
-      return fail(422, "VALIDATION_ERROR", `URL inválida en ${field}`);
-  if (!isNew && existing && blobSha !== existing.sourceHash)
-    return fail(
-      409,
-      "CONFLICT",
-      "El contenido fuente cambió; recarga la ficha antes de proponer.",
-    );
-  const github = await verifyGithubSource(
-    body.slug,
-    body.baseCommit,
-    isNew ? null : String(blobSha),
-  );
-  if (!github.configured)
-    return fail(
-      503,
-      "LIVE_UNAVAILABLE",
-      "La verificación GitHub no está configurada; la propuesta queda sin encolar.",
-    );
-  if (!github.commit)
-    return fail(503, "LIVE_UNAVAILABLE", "No se pudo verificar el commit base en GitHub.");
-  if (!isNew && github.blob !== blobSha)
-    return fail(409, "CONFLICT", "El blob fuente cambió en GitHub; recarga la ficha.");
-  const payloadHash = await requestHash(request, body);
-  const path = new URL(request.url).pathname;
-  const replay = await reserveIdempotency(db, subject, key!, request.method, path, payloadHash);
-  if (replay) return replay;
-  const operationId = crypto.randomUUID();
-  try {
-    const response = json({ operationId, prUrl: null, status: "pending" }, 202);
-    const results = await db.batch([
-      db.prepare("INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, retryable, attempts, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, datetime('now'))").bind(operationId, subject, key, payloadHash, body.slug, body.baseCommit, blobSha, JSON.stringify(body)),
-      db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102").bind(response.status, await response.clone().text(), subject, key),
-    ]);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1) {
-      const failed = fail(503, "LIVE_UNAVAILABLE", "No se pudo registrar la propuesta de forma atómica.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
-    return response;
-  } catch {
-    const failed = fail(503, "LIVE_UNAVAILABLE", "El outbox de propuestas no está migrado; no se creó una operación.");
-    await completeReserved(db, subject, key!, failed.status, failed);
-    return failed;
-  }
+/** Retired intake: reject before reading the request, D1, or GitHub.
+ * No configuration switch or replay of a previously accepted proposal. */
+export async function proposal(_request: Request, _subject: string) {
+  return fail(410, "LEGACY_PROPOSALS_RETIRED", "La recepción de propuestas permanentes está deshabilitada; no se guardaron datos.");
 }
 export async function operation(operationId: string, subject: string) {
   const db = database();
@@ -1033,74 +889,18 @@ export async function operation(operationId: string, subject: string) {
   try {
     const row = await db
       .prepare(
-        "SELECT operation_id as operationId, status, status as stage, attempts, pr_url as prUrl, error_code as errorCode, retryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
+        "SELECT operation_id as operationId, status, stage, attempts, pr_url as prUrl, error_code as errorCode, retryable as historicalRetryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
       )
       .bind(operationId, subject)
       .first();
-    return row ? json(row) : fail(404, "NOT_FOUND", "Operación no encontrada");
+    return row ? json({...row,retryable:0,processing:"legacy_retired"}) : fail(404, "NOT_FOUND", "Operación no encontrada");
   } catch {
     return fail(503, "LIVE_UNAVAILABLE", "El outbox no está migrado.");
   }
 }
-export async function retryOperation(
-  request: Request,
-  operationId: string,
-  subject: string,
-) {
-  const db = database();
-  if (!db) return fail(503, "LIVE_UNAVAILABLE", "Operaciones no disponibles.");
-  const key = request.headers.get("Idempotency-Key");
-  if (!validIdempotencyKey(key))
-    return fail(400, "VALIDATION_ERROR", "Idempotency-Key UUID inválida");
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
-  if (!body || typeof body.reason !== "string" || !body.reason.trim())
-    return fail(422, "VALIDATION_ERROR", "Motivo requerido");
-  const hash = await requestHash(request, body);
-  const path = new URL(request.url).pathname;
-  try {
-    const row = await db
-      .prepare(
-        "SELECT status, retryable FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
-      )
-      .bind(operationId, subject)
-      .first<{ status: string; retryable: number }>();
-    if (!row) return fail(404, "NOT_FOUND", "Operación no encontrada");
-    if (row.status !== "failed" || !row.retryable)
-      return fail(409, "CONFLICT", "La operación no es recuperable.");
-    const replay = await reserveIdempotency(db, subject, key!, request.method, path, hash);
-    if (replay) return replay;
-    const response = json({ operationId, status: "pending", prUrl: null });
-    const results = await db.batch([
-      db
-        .prepare(
-          "UPDATE clinic_proposals SET status = 'pending', error_code = NULL, retryable = 0, updated_at = datetime('now') WHERE operation_id = ? AND subject = ? AND status = 'failed'",
-        )
-        .bind(operationId, subject),
-      db
-        .prepare(
-          "UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102",
-        )
-        .bind(
-          response.status,
-          await response.clone().text(),
-          subject,
-          key,
-        ),
-    ]);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1) {
-      const failed = fail(409, "CONFLICT", "La operación cambió; reintenta después de recargar.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
-    return response;
-  } catch {
-    const failed = fail(503, "LIVE_UNAVAILABLE", "No se pudo reintentar la operación.");
-    await completeReserved(db, subject, key!, failed.status, failed);
-    return failed;
-  }
+/** Preserve historical rows and errors; there is no legacy consumer. */
+export async function retryOperation(_request: Request, _operationId: string, _subject: string) {
+  return fail(410, "LEGACY_PROPOSALS_RETIRED", "El reintento está deshabilitado; la operación histórica no se modificó.");
 }
 export async function reports(url: URL) {
   const db = database();

@@ -110,6 +110,7 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   let expectedBlobSha = null;
   let githubBlobSha = null;
   let cacheRequests=0;
+  let githubRequests=0;
   let cacheMode='normal';
   let sourceMode='normal';
   const cacheBytes=readFileSync('src/linkzip-cache.json');
@@ -123,6 +124,7 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
+      githubRequests++;
       if (request.url.includes('/commits/')) {
         if(sourceMode==='oversize_commit')return new Response('x'.repeat(1048577));
         if(sourceMode==='redirect_commit')return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
@@ -237,21 +239,33 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(staleReplay.status, 409);
     assert.equal(staleReplay.headers.get('Idempotency-Replayed'), 'true');
 
-    const proposalKey = crypto.randomUUID();
-    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(proposal.status, 202);
-    const partialProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { direccion: detail.clinic.direccion }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(partialProposal.status, 202, await partialProposal.text());
-    const closedSchedule = { version: 1, timeZone: 'America/Costa_Rica', days: Array.from({ length: 7 }, () => ({ kind: 'closed' })), exceptions: [] };
-    const scheduleProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { schedule_v1: closedSchedule }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'horario', value: 'cerrado', references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    const scheduleResult = await scheduleProposal.json();
-    assert.equal(scheduleProposal.status, 202, JSON.stringify(scheduleResult));
-    const storedProposal = JSON.parse((await db.prepare("SELECT payload_json FROM clinic_proposals WHERE operation_id = ?").bind(scheduleResult.operationId).first()).payload_json);
-    assert.match(storedProposal.clinic.horarioTexto, /Domingo cerrado/);
-    assert.equal(storedProposal.clinic.categoriaHorario, 'Horario normal');
-    githubBlobSha = 'b'.repeat(40);
-    const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(remoteConflict.status, 409);
+    // The historical queue has no consumer. No intake, replay, or retry
+    // may create/alter rows, idempotency records, or send outbound requests.
+    const operationId=crypto.randomUUID(),marker='PRIVATE_MARKER_RETIRED';
+    const proposalKey=crypto.randomUUID();
+    await db.prepare("INSERT INTO clinic_proposals (operation_id,subject,idempotency_key,payload_hash,slug,base_commit,payload_json,status,stage,error_code,retryable,attempts) VALUES (?,?,?,?,?,?,?,'failed','tree','SOURCE_CONFLICT',1,2)").bind(operationId,'editor',proposalKey,'hash',slug,expectedCommit,JSON.stringify({evidence:marker})).run();
+    const snapshot=async()=>Promise.all(['clinic_proposals','admin_idempotency','admin_rate_buckets'].map(table=>db.prepare('SELECT * FROM '+table).all().then(r=>r.results)));
+    const before=await snapshot(),priorGithub=githubRequests;
+    const post=(path,body)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Vet24-Admin':'1','Idempotency-Key':proposalKey},body});
+    for(const path of ['/api/admin/clinic-proposals/','/api/admin/operations/'+operationId+'/retry/']){
+      for(const body of ['not JSON',JSON.stringify({slug,newClinic:false,evidence:marker,reason:marker})]){
+        const response=await post(path,body);
+        assert.equal(response.status,410);
+        assert.equal(response.headers.get('cache-control'),'private, no-store');
+        const result=await response.json();
+        assert.equal(result.error,'LEGACY_PROPOSALS_RETIRED');
+        assert.ok(!JSON.stringify(result).includes(marker));
+      }
+    }
+    assert.deepEqual(await snapshot(),before);
+    assert.equal(githubRequests,priorGithub);
+    const historical=await fetch('/api/admin/operations/'+operationId+'/');
+    assert.equal(historical.status,200);
+    const history=await historical.json();
+    assert.equal(history.status,'failed');assert.equal(history.stage,'tree');
+    assert.equal(history.errorCode,'SOURCE_CONFLICT');assert.equal(history.historicalRetryable,1);
+    assert.equal(history.retryable,0);assert.equal(history.processing,'legacy_retired');
+    assert.ok(!JSON.stringify(history).includes(marker));
   } finally { await mf.dispose(); }
 });
 

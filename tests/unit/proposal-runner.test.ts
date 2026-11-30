@@ -48,9 +48,10 @@ test("Worker does not import or schedule the legacy writer and cron is removed",
  assert.doesNotMatch(config,/^\s*crons\s*=/m);
  assert.doesNotMatch(runner,/\bfetch\s*\(|\.prepare\s*\(|GITHUB_TOKEN|git\/blobs|git\/refs/);
 });
-test("HTTP proposal intake remains private storage, not an invocation of legacy writer",()=>{
- const api=read("src/lib/admin/api.ts");
- assert.match(api,/INSERT INTO clinic_proposals/);
- assert.match(api,/reserveIdempotency/);
- assert.doesNotMatch(api,/runProposalRunner/);
+test("HTTP legacy intake and retry are retired; editor cannot submit a permanent proposal",()=>{
+ const api=read("src/lib/admin/api.ts"),editor=read("src/pages/admin/editar/[slug].astro");
+ assert.doesNotMatch(api,/INSERT INTO clinic_proposals|UPDATE clinic_proposals|runProposalRunner/);
+ assert.match(api,/LEGACY_PROPOSALS_RETIRED/);
+ assert.match(editor,/id="propose" type="button" disabled/);
+ assert.doesNotMatch(editor,/\/api\/admin\/clinic-proposals|<form\b/);
 });

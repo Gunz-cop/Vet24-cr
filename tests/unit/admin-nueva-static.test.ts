@@ -4,11 +4,10 @@ import test from 'node:test';
 
 const page = readFileSync(new URL('../../src/pages/admin/nueva.astro', import.meta.url), 'utf8');
 
-test('nueva ficha usa capacidades triestado y bloquea unknown', () => {
+test('borrador de nueva ficha conserva capacidades triestado sin envío', () => {
   assert.match(page, /value="unknown" selected/);
-  assert.match(page, /unknownCapabilities/);
-  assert.match(page, /Indica explícitamente estas capacidades/);
-  assert.match(page, /Object\.fromEntries\(Object\.keys\(capabilityLabels\)/);
+  assert.match(page, /id="new-propose" type="button" disabled/);
+  assert.doesNotMatch(page, /\/api\/admin\/clinic-proposals|<form\b/);
   assert.doesNotMatch(page, /input type="checkbox" name="(?:emergencias24h|atiendeExoticos|cirugiaEmergencia|atiendeGranja|atiendePeces|hotelMascotas|has_surgery|has_hospitalization|overnight_doctor_present|accepts_emergency_walkins)"/);
 });
 

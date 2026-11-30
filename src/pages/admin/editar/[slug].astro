@@ -4,9 +4,9 @@ import Shell from '../../../components/admin/Shell.astro';
 const slug = Astro.params.slug || '';
 ---
 <Shell title="Editar ficha">
-  <p class="admin-muted">Los campos derivados y la evidencia se conservan en servidor. Los cambios permanentes generan una propuesta; no publican por sí solos.</p>
+  <p class="admin-muted">Los cambios permanentes están deshabilitados; editar campos no guarda ni envía una propuesta. El diagnóstico de enlaces y las alertas temporales siguen disponibles por separado. No introduzcas evidencia privada en el borrador.</p>
   <div id="editor-status" class="admin-status" aria-live="polite">Cargando ficha…</div>
-  <form id="editor" class="admin-form" data-slug={slug}>
+  <div id="editor" class="admin-form" data-slug={slug}>
     <fieldset><legend>Identidad y ubicación</legend><div class="admin-form-grid">
       <div><label for="id">ID histórico</label><input id="id" name="id" readonly /></div><div><label for="nombre">Nombre <span>(obligatorio)</span></label><input id="nombre" name="nombre" required /></div><div><label for="slug">Slug</label><input id="slug" name="slug" readonly /></div><div><label for="provincia">Provincia</label><input id="provincia" name="provincia" required /></div><div><label for="zona">Zona</label><input id="zona" name="zona" required /></div><div><label for="direccion">Dirección</label><input id="direccion" name="direccion" required /></div><div><label for="latitude">Latitud</label><input id="latitude" name="latitude" type="number" step="any" inputmode="decimal" /><p class="admin-help">0,0 no es una ubicación válida.</p></div><div><label for="longitude">Longitud</label><input id="longitude" name="longitude" type="number" step="any" inputmode="decimal" /></div>
     </div></fieldset>
@@ -21,11 +21,11 @@ const slug = Astro.params.slug || '';
       <label><input type="checkbox" name="emergencias24h" /> Emergencias 24h</label><label><input type="checkbox" name="atiendeExoticos" /> Animales exóticos</label><label><input type="checkbox" name="cirugiaEmergencia" /> Cirugía de emergencia</label><label><input type="checkbox" name="atiendeGranja" /> Animales de granja</label><label><input type="checkbox" name="atiendePeces" /> Peces ornamentales</label><label><input type="checkbox" name="hotelMascotas" /> Hotel para mascotas</label><label><input type="checkbox" name="has_surgery" /> Cirugía</label><label><input type="checkbox" name="has_hospitalization" /> Hospitalización</label><label><input type="checkbox" name="overnight_doctor_present" /> Médico nocturno presente</label><label><input type="checkbox" name="accepts_emergency_walkins" /> Recibe emergencias presenciales</label>
     </div><label for="verification_notes">Notas de verificación</label><textarea id="verification_notes" name="verification_notes" rows="3"></textarea><p class="admin-help">Cada capacidad se conserva por separado; no se deduce una de otra.</p></fieldset>
     <fieldset><legend>Horario estructurado</legend><p class="admin-help">Minutos exactos, extremos [inicio, fin), máximo ocho intervalos por día. “Por confirmar” no es “cerrado”.</p><div id="schedule-editor" class="schedule-editor" aria-label="Editor de horario semanal"></div><div class="admin-actions"><button id="add-exception" type="button" class="secondary">Añadir excepción fechada</button></div><div id="schedule-exceptions" aria-label="Excepciones de horario"></div><pre id="schedule-preview" aria-label="Vista previa del horario"></pre></fieldset>
-    <fieldset><legend>Evidencia</legend><div class="admin-form-grid"><div><label for="observedAt">Fecha observada UTC</label><input id="observedAt" type="datetime-local" /></div><div><label for="sourceUrl">Fuente pública HTTPS</label><input id="sourceUrl" type="url" /></div><div><label for="evidenceField">Hecho respaldado</label><input id="evidenceField" placeholder="ej. horario" /></div><div><label for="evidenceValue">Valor observado</label><input id="evidenceValue" /></div><div><label for="evidenceConfidence">Confianza</label><select id="evidenceConfidence"><option>high</option><option selected>medium</option><option>low</option></select></div><div><label for="conflictField">Campo en conflicto (opcional)</label><input id="conflictField" /></div><div><label for="conflictValues">Valores en conflicto</label><input id="conflictValues" placeholder="separados por coma" /></div><div><label for="conflictResolution">Resolución</label><input id="conflictResolution" /></div></div><p class="admin-help">Una URL no confirma por sí sola el domicilio, horario ni una emergencia. Las referencias y conflictos se conservan en el sidecar.</p></fieldset>
-    <fieldset><legend>Cuerpo editorial</legend><label for="bodyMarkdown">Markdown de la ficha</label><textarea id="bodyMarkdown" rows="10" spellcheck="true"></textarea><p class="admin-help">El cuerpo se preserva fuera del frontmatter y solo se modifica al proponer explícitamente un cambio.</p></fieldset>
+    <fieldset><legend>Evidencia</legend><div class="admin-form-grid"><div><label for="observedAt">Fecha observada UTC</label><input id="observedAt" type="datetime-local" /></div><div><label for="sourceUrl">Fuente pública HTTPS</label><input id="sourceUrl" type="url" /></div><div><label for="evidenceField">Hecho respaldado</label><input id="evidenceField" placeholder="ej. horario" /></div><div><label for="evidenceValue">Valor observado</label><input id="evidenceValue" /></div><div><label for="evidenceConfidence">Confianza</label><select id="evidenceConfidence"><option>high</option><option selected>medium</option><option>low</option></select></div><div><label for="conflictField">Campo en conflicto (opcional)</label><input id="conflictField" /></div><div><label for="conflictValues">Valores en conflicto</label><input id="conflictValues" placeholder="separados por coma" /></div><div><label for="conflictResolution">Resolución</label><input id="conflictResolution" /></div></div><p class="admin-help">Una URL no confirma por sí sola el domicilio, horario ni una emergencia. Las referencias y conflictos de este borrador no se envían ni se guardan.</p></fieldset>
+    <fieldset><legend>Cuerpo editorial</legend><label for="bodyMarkdown">Markdown de la ficha</label><textarea id="bodyMarkdown" rows="10" spellcheck="true"></textarea><p class="admin-help">La edición local del cuerpo no modifica la ficha publicada.</p></fieldset>
     <fieldset><legend>Alerta temporal</legend><div class="admin-form-grid"><div><label for="temporarilyClosed">Estado</label><select id="temporarilyClosed"><option value="false">Sin cierre temporal</option><option value="true">Cierre temporal</option></select></div><div><label for="expiresAt">Expira en</label><input id="expiresAt" type="datetime-local" /></div><div><label for="message">Mensaje (máximo 500)</label><textarea id="message" maxlength="500"></textarea></div></div><div class="admin-actions"><button id="save-override" type="button">Guardar alerta temporal</button><button id="remove-override" class="secondary" type="button">Quitar alerta</button></div></fieldset>
-    <div class="admin-actions"><button id="propose" type="button">Proponer cambio permanente</button><a class="secondary" href="/admin/">Cancelar</a></div>
-  </form>
+    <div class="admin-actions"><button id="propose" type="button" disabled>Envío permanente deshabilitado</button><a class="secondary" href="/admin/">Cancelar</a></div>
+  </div>
 </Shell>
 <script>
   // @ts-nocheck
@@ -131,35 +131,5 @@ const slug = Astro.params.slug || '';
   async function mutate(path, method, body, button) { if (button) button.disabled = true; setStatus('Guardando…'); const mutationId = `${method}:${path}`; const key = mutationKeys.get(mutationId) || crypto.randomUUID(); mutationKeys.set(mutationId, key); const request = { method, headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify(body) }; try { const response = await fetch(path, request); const result = await response.json(); if (!response.ok) throw new Error(result.message || result.error || 'No se pudo guardar'); setStatus('Guardado correctamente.', 'success'); mutationKeys.delete(mutationId); if (detail && result.revision !== undefined) detail.overrideRevision = result.revision; return result; } catch (error) { setStatus(`${error.message} El formulario se conserva; puedes reintentar con la misma petición.`, 'error'); return null; } finally { if (button) button.disabled = false; } }
   document.querySelector('#save-override').onclick = event => { const closed = document.querySelector('#temporarilyClosed').value === 'true'; const expiryValue = document.querySelector('#expiresAt').value; if (closed && !expiryValue) { setStatus('Indica la expiración de la alerta.', 'error'); return; } mutate(`/api/admin/overrides/${encodeURIComponent(slug)}/`, 'PUT', { expectedRevision: detail?.overrideRevision || 0, temporarilyClosed: closed, message: document.querySelector('#message').value, schedule: null, expiresAt: closed ? new Date(expiryValue).toISOString() : null }, event.currentTarget); };
   document.querySelector('#remove-override').onclick = event => mutate(`/api/admin/overrides/${encodeURIComponent(slug)}/`, 'DELETE', { expectedRevision: detail?.overrideRevision || 0 }, event.currentTarget);
-  document.querySelector('#propose').onclick = event => {
-    if (!form.reportValidity() || !detail) return;
-    const source = document.querySelector('#sourceUrl').value.trim();
-    if (!source) { setStatus('Agrega una fuente pública antes de proponer.', 'error'); return; }
-    const clinic = { ...detail.clinic };
-    form.querySelectorAll('input[name]').forEach(input => { if (!input.readOnly) clinic[input.name] = input.type === 'checkbox' ? input.checked : (input.value !== '' ? (input.type === 'number' ? Number(input.value) : input.value) : clinic[input.name]); });
-    clinic.verification_notes = document.querySelector('#verification_notes').value.split('\n').map(value => value.trim()).filter(Boolean);
-    // An editor visit that only changes contact data must not manufacture an
-    // unknown schedule or replace an existing one.
-    if (scheduleChanged) clinic.schedule_v1 = structuredClone(scheduleDraft);
-    else if (!originalSchedulePresent) delete clinic.schedule_v1;
-    const existing = detail.evidence?.sidecar;
-    const evidence = existing ? structuredClone(existing) : { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [], facts: [], conflicts: [] };
-    evidence.slug = slug;
-    evidence.observedAt = new Date().toISOString();
-    evidence.fuentes = Array.isArray(evidence.fuentes) ? evidence.fuentes : [];
-    let sourceIndex = evidence.fuentes.findIndex(item => item?.url === source);
-    if (sourceIndex < 0) { sourceIndex = evidence.fuentes.length; evidence.fuentes.push({ url: source, tipo: 'publica' }); }
-    evidence.facts = Array.isArray(evidence.facts) ? evidence.facts.filter(fact => fact?.field !== 'direccion' && fact?.field !== 'address') : [];
-    evidence.facts.push({ field: 'direccion', value: clinic.direccion, references: [sourceIndex], confidence: 'medium' });
-    evidence.conflicts = Array.isArray(evidence.conflicts) ? evidence.conflicts : [];
-    const evidenceField = document.querySelector('#evidenceField').value.trim();
-    const evidenceValue = document.querySelector('#evidenceValue').value.trim();
-    if (evidenceField && evidenceValue) evidence.facts.push({ field: evidenceField, value: evidenceValue, references: [sourceIndex], confidence: document.querySelector('#evidenceConfidence').value });
-    const conflictField = document.querySelector('#conflictField').value.trim();
-    const conflictValues = document.querySelector('#conflictValues').value.split(',').map(value => value.trim()).filter(Boolean);
-    const conflictResolution = document.querySelector('#conflictResolution').value.trim();
-    if (conflictField || conflictValues.length || conflictResolution) { if (!conflictField || !conflictValues.length || !conflictResolution) { setStatus('Completa campo, valores y resolución del conflicto.', 'error'); return; } evidence.conflicts.push({ field: conflictField, values: conflictValues, references: [sourceIndex], resolution: conflictResolution }); }
-    mutate('/api/admin/clinic-proposals/', 'POST', { slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic, bodyMarkdown: document.querySelector('#bodyMarkdown').value, evidence }, event.currentTarget);
-  };
   load();
 </script>
