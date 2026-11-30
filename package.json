@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/shorten-links.js && astro build",
+    "build": "astro build",
     "build:no-shorten": "astro build",
     "check": "astro check && tsc --noEmit",
     "test": "npm run test:unit",
