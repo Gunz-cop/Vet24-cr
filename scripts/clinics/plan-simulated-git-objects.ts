@@ -19,7 +19,7 @@ function buildTree(entries:readonly Entry[]):string|null{
  for(const e of entries){
   if(!e||typeof e.path!=='string'||Buffer.byteLength(e.path)>maxPathBytes||!modes.has(e.mode)||typeof e.sha!=='string'||!hex40.test(e.sha))return null;
   const parts=e.path.split('/');
-  if(parts.length>maxDepth||parts.some(s=>!segmentOK(s)))return null;
+  if(parts.length>maxDepth||parts.some((s:string)=>!segmentOK(s)))return null;
   let current=root;
   for(const part of parts.slice(0,-1)){
    if(current.files.has(part))return null;
