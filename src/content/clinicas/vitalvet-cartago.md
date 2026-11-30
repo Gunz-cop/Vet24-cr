@@ -14,7 +14,7 @@ atiendeExoticos: false
 cirugiaEmergencia: true
 atiendeGranja: true
 atiendePeces: false
-web: "hospitalvitalvet.com"
+web: "https://hospitalvitalvet.com"
 facebook: ""
 instagram: ""
 slug: "vitalvet-cartago"

@@ -17,7 +17,7 @@ atiendeExoticos: false
 cirugiaEmergencia: false
 atiendeGranja: true
 atiendePeces: false
-web: "guanavetcr.com"
+web: "https://guanavetcr.com"
 facebook: ""
 instagram: ""
 slug: "guanavet-liberia"

@@ -15,9 +15,9 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://lavete.com/pages/nosotros"
 atiendeExoticos: true
 cirugiaEmergencia: false
-web: "lavete.com"
-facebook: "facebook.com/LaVeteCR"
-instagram: "@lavete_cr"
+web: "https://lavete.com"
+facebook: "https://facebook.com/LaVeteCR"
+instagram: "https://instagram.com/lavete_cr"
 slug: "la-vete-san-pablo-heredia"
 estado: "verificado"
 copyDiferenciador: "Sucursal en el corazón de San Pablo. Amplio horario para citas de rutina y pet shop completo."

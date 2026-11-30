@@ -13,7 +13,7 @@ emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: true
 web: "https://hospitalveterinariodrschacon.com/"
-facebook: "facebook.com/Hosp.VeterinariaDrsChacon"
+facebook: "https://facebook.com/Hosp.VeterinariaDrsChacon"
 instagram: ""
 slug: "hospital-vet-drs-chacon-guadalupe"
 estado: "verificado"

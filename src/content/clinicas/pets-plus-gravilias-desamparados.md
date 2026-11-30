@@ -34,9 +34,9 @@ latitude: 9.889
 longitude: -84.064
 waze_url: "https://waze.com/ul?q=PETS%2B%20Gravilias%20Desamparados%20San%20Jos%C3%A9%20Costa%20Rica&navigate=yes"
 maps_url: "https://www.google.com/maps/search/?api=1&query=PETS%2B%20Gravilias%20Desamparados%20San%20Jos%C3%A9%20Costa%20Rica"
-web: "petsmas.com"
-facebook: "facebook.com/veterinariapetsmas"
-instagram: "@veterinariapetsmas"
+web: "https://petsmas.com"
+facebook: "https://facebook.com/veterinariapetsmas"
+instagram: "https://instagram.com/veterinariapetsmas"
 slug: "pets-plus-gravilias-desamparados"
 estado: "verificado"
 copyDiferenciador: "Sucursal PETS+ en Gravilias con horario extendido todos los días hasta las 10pm, útil para familias de Desamparados que necesitan atención fuera del horario laboral."

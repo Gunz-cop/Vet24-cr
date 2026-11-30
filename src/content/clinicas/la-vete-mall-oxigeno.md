@@ -15,9 +15,9 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://lavete.com/pages/nosotros"
 atiendeExoticos: true
 cirugiaEmergencia: false
-web: "lavete.com"
-facebook: "facebook.com/LaVeteCR"
-instagram: "@lavete_cr"
+web: "https://lavete.com"
+facebook: "https://facebook.com/LaVeteCR"
+instagram: "https://instagram.com/lavete_cr"
 slug: "la-vete-mall-oxigeno"
 estado: "verificado"
 copyDiferenciador: "Horario extendido hasta las 9pm entre semana — ideal para dueños que trabajan. Dentro del Mall Oxígeno con fácil parqueo."

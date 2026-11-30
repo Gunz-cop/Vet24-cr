@@ -15,7 +15,7 @@ hotelVerificacion: "confirmado"
 hotelFuente: "https://servicios.escazu.go.cr/empresas/hospital-veterinario-agromedica"
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "hospitalveterinario.cr"
+web: "https://hospitalveterinario.cr"
 facebook: ""
 instagram: ""
 slug: "agromedica-escazu"

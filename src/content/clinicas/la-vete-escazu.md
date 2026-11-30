@@ -15,9 +15,9 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://lavete.com/pages/nosotros"
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "lavete.com"
-facebook: "facebook.com/LaVeteCR"
-instagram: "@lavete_cr"
+web: "https://lavete.com"
+facebook: "https://facebook.com/LaVeteCR"
+instagram: "https://instagram.com/lavete_cr"
 slug: "la-vete-escazu"
 estado: "verificado"
 copyDiferenciador: "Primera cadena veterinaria del país con emergencias 24/7. Única sucursal de La Vete con guardia médica nocturna en zona oeste."

@@ -13,7 +13,7 @@ emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: false
 web: ""
-facebook: "facebook.com/clinicaveterinariasanjuancr"
+facebook: "https://facebook.com/clinicaveterinariasanjuancr"
 instagram: ""
 slug: "clinica-vet-san-juan-la-union"
 estado: "verificado"

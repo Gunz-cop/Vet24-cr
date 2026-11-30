@@ -12,9 +12,9 @@ categoriaHorario: "24/7 Emergencias"
 emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: true
-web: "medicalpetscr.com"
+web: "https://medicalpetscr.com"
 facebook: ""
-instagram: "@medicalpetscr"
+instagram: "https://instagram.com/medicalpetscr"
 slug: "medical-pets-curridabat"
 estado: "verificado"
 copyDiferenciador: "Clínica 24/7 con rayos X, laboratorio y financiamiento de tratamientos. También cubre emergencias por WhatsApp."

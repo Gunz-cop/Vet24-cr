@@ -15,9 +15,9 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://lavete.com/pages/nosotros"
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "lavete.com"
-facebook: "facebook.com/LaVeteCR"
-instagram: "@lavete_cr"
+web: "https://lavete.com"
+facebook: "https://facebook.com/LaVeteCR"
+instagram: "https://instagram.com/lavete_cr"
 slug: "la-vete-curridabat"
 estado: "verificado"
 copyDiferenciador: "Emergencias 24/7 en zona este del GAM. Cubre Curridabat, Guayabos y alrededores. Sin cita previa para emergencias."

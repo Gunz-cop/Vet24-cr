@@ -14,7 +14,7 @@ atiendeExoticos: true
 cirugiaEmergencia: true
 atiendeGranja: false
 atiendePeces: true
-web: "medvet.una.ac.cr"
+web: "https://medvet.una.ac.cr"
 facebook: ""
 instagram: ""
 slug: "hems-una-heredia"

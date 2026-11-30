@@ -12,8 +12,8 @@ categoriaHorario: "24/7 Emergencias"
 emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: true
-web: "hospitalveterinariosantamaria.com"
-facebook: "facebook.com/HospitalVeterinarioSantamaria"
+web: "https://hospitalveterinariosantamaria.com"
+facebook: "https://facebook.com/HospitalVeterinarioSantamaria"
 instagram: ""
 slug: "hospital-vet-santamaria-alajuela"
 estado: "verificado"

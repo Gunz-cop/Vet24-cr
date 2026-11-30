@@ -35,8 +35,8 @@ latitude: 10.088
 longitude: -84.472
 waze_url: "https://waze.com/ul?q=Farmacia%20Veterinaria%20San%20Ram%C3%B3n%20Alajuela%20Costa%20Rica&navigate=yes"
 maps_url: "https://www.google.com/maps/search/?api=1&query=Farmacia%20Veterinaria%20San%20Ram%C3%B3n%20Alajuela%20Costa%20Rica"
-web: "linktr.ee/vetsanramon"
-facebook: "facebook.com/VeterinariaSanRamon"
+web: "https://linktr.ee/vetsanramon"
+facebook: "https://facebook.com/VeterinariaSanRamon"
 instagram: ""
 slug: "farmacia-veterinaria-san-ramon"
 estado: "verificado"

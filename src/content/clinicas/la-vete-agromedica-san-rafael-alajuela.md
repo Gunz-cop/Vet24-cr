@@ -12,7 +12,7 @@ categoriaHorario: "Cierra después 21h"
 emergencias24h: false
 atiendeExoticos: true
 cirugiaEmergencia: false
-web: "hospitalveterinario.cr"
+web: "https://hospitalveterinario.cr"
 facebook: ""
 instagram: ""
 slug: "la-vete-agromedica-san-rafael-alajuela"

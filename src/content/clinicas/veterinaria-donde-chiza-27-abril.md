@@ -36,7 +36,7 @@ longitude: -85.755
 waze_url: "https://waze.com/ul?q=Veterinaria%20Donde%20Chiza%2027%20de%20Abril%20Santa%20Cruz%20Guanacaste%20Costa%20Rica&navigate=yes"
 maps_url: "https://www.google.com/maps/search/?api=1&query=Veterinaria%20Donde%20Chiza%2027%20de%20Abril%20Santa%20Cruz%20Guanacaste%20Costa%20Rica"
 web: ""
-facebook: "facebook.com/veterinariadondechiza"
+facebook: "https://facebook.com/veterinariadondechiza"
 instagram: ""
 slug: "veterinaria-donde-chiza-27-abril"
 estado: "verificado"
