@@ -11,6 +11,6 @@ if(process.argv.length!==3||process.argv[2]!=='--synthetic'){
   const individualReport=summarizeSyntheticSimulation(result),batchReport=summarizeSyntheticBatch(batch);
   const acceptance=evaluateSyntheticP1(individualReport,batchReport);
   const additionalContacts=await runAdditionalContactSimulation();
-  console.log(JSON.stringify({...individualReport,schemaVersion:8,batch:batchReport,acceptance,additionalContacts},null,2));
+  console.log(JSON.stringify({...individualReport,schemaVersion:9,batch:batchReport,acceptance,additionalContacts},null,2));
   if(result.passed!==result.caseCount||!batch.pass||acceptance.status!=='passed'||!additionalContacts.pass)process.exitCode=1;
 }

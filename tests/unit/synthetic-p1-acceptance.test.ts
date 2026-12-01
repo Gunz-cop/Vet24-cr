@@ -12,8 +12,8 @@ test('H27.6 frozen synthetic P1 criteria pass but real pilot remains unauthorize
  const report=evaluateSyntheticP1(individual,batch);
  assert.equal(report.status,'passed');
  assert.deepEqual(report.issues,[]);
- assert.equal(Object.values(requiredCases).flat().length,26);
- assert.equal(report.syntheticCoverage.requiredCases,26);
+ assert.equal(Object.values(requiredCases).flat().length,32);
+ assert.equal(report.syntheticCoverage.requiredCases,32);
  assert.equal(report.syntheticCoverage.requiredFields,7);
  for(const group of Object.values(report.syntheticCoverage.groups))assert.equal(group.passed,group.required);
  assert.equal(report.realPilot.status,'not_authorized');
@@ -26,7 +26,7 @@ test('H27.6 frozen synthetic P1 criteria pass but real pilot remains unauthorize
 });
 test('H27.6 all-green reduced or substituted case inventory fails the frozen gate',async()=>{
  const {individual,batch}=await fixture();
- const fewer={...individual,caseCount:25,passed:25,cases:individual.cases.slice(1)};
+ const fewer={...individual,caseCount:31,passed:31,cases:individual.cases.slice(1)};
  assert.ok(evaluateSyntheticP1(fewer,batch).issues.includes('case_inventory_changed'));
  const duplicated={...individual,cases:[individual.cases[1],...individual.cases.slice(1)]};
  assert.ok(evaluateSyntheticP1(duplicated,batch).issues.includes('case_inventory_changed'));
@@ -64,4 +64,36 @@ test('H27.6 minimized acceptance report does not export input case names or cand
  assert.equal(report.status,'failed');
  assert.equal(report.realPilot.status,'not_authorized');
  assert.doesNotMatch(JSON.stringify(report),/PRIVATE_SYNTHETIC_MARKER|https?:|2222-|fixture-a|batch-a/);
+});
+
+test('A27-08 changed phone decision fails even when all oracle checks and counts report success',async()=>{
+ const {individual,batch}=await fixture();
+ const altered=structuredClone(individual),c=altered.cases.find(c=>c.name==='retired_contact')!;
+ c.phoneAction='propose';c.phoneReason='single_candidate';c.phoneCandidateCount=1;
+ altered.metrics.phone.keep--;altered.metrics.phone.propose++;
+ const r=evaluateSyntheticP1(altered,batch);
+ assert.equal(r.status,'failed');assert.ok(r.issues.includes('case_semantics_changed'));assert.ok(r.issues.includes('decision_totals_changed'));
+ assert.equal(r.checks.caseChecks,true);
+ // A permutation can preserve all aggregate counts but still violate semantics.
+ const swapped=structuredClone(individual);
+ const a=swapped.cases.find(c=>c.name==='branch_contact')!,b=swapped.cases.find(c=>c.name==='retired_contact')!;
+ [a.phoneAction,b.phoneAction]=[b.phoneAction,a.phoneAction];
+ [a.phoneReason,b.phoneReason]=[b.phoneReason,a.phoneReason];
+ [a.phoneCandidateCount,b.phoneCandidateCount]=[b.phoneCandidateCount,a.phoneCandidateCount];
+ const r2=evaluateSyntheticP1(swapped,batch);
+ assert.equal(r2.checks.decisionTotals,true);assert.equal(r2.checks.semantics,false);
+});
+test('A27-08 frozen social, web, identity and contradiction semantics reject missing or altered decisions',async()=>{
+ const {individual,batch}=await fixture();
+ const mutations=[
+  (r:typeof individual)=>{r.cases.find(c=>c.name==='audit_social_retired_alias')!.socialReviews={};},
+  (r:typeof individual)=>{delete r.cases.find(c=>c.name==='audit_web_retired_alias')!.websiteReview;},
+  (r:typeof individual)=>{r.cases.find(c=>c.name==='audit_identity_retired_case')!.identityReviews={};},
+  (r:typeof individual)=>{r.cases.find(c=>c.name==='audit_phone_duplicate_conflict')!.targetPhoneConcerns=[null,null];}
+ ];
+ for(const mutate of mutations){const altered=structuredClone(individual);mutate(altered);assert.ok(evaluateSyntheticP1(altered,batch).issues.includes('case_semantics_changed'));}
+ const altered=structuredClone(individual);altered.metrics.socialReviews={keep:6,review:0};
+ assert.ok(evaluateSyntheticP1(altered,batch).issues.includes('decision_totals_changed'));
+ const changedBatch=structuredClone(batch);changedBatch.clinics[2].phoneAction='keep';
+ assert.ok(evaluateSyntheticP1(individual,changedBatch).issues.includes('batch_semantics_changed'));
 });

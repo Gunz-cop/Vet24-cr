@@ -37,3 +37,7 @@ Remediación A27-01/02/03: alias de perfiles y capitalización de identidad se c
 ## H28.2b — Contradicciones de teléfono
 
 A27-04: las afirmaciones plausibles del target rechazadas durante adquisición pueden dejar una señal cerrada de conflicto o identidad insuficiente, sin exportar su número. Veta una propuesta telefónica afectada, sin generar hecho ni nueva candidatura. Regresiones independientes del inventario congelado hasta H28.2c.
+
+## H28.2c — Gate semántico y regresiones
+
+CLI v9: 32 escenarios individuales obligatorios (incluye seis regresiones A27-01/02/03/04), 7 adicionales H28.1 y lote de seis sedes. Aceptación v2 congela acción/motivo/conteo por campo y caso, señales cerradas de preocupación telefónica, totales y semántica telefónica del lote. No se deriva tabla del oráculo de los fixtures. Sin valores crudos y sin autorización de piloto o publicación. Ver informe H28.2c.

@@ -22,6 +22,7 @@ type SourceExpectation={
   code:string;
   identity:string|null;
   retryAt:string|null;
+  targetPhoneConcern?:'conflict'|'unresolved';
 };
 type Expected={
   calls:number;sources:readonly SourceExpectation[];
@@ -57,6 +58,9 @@ type IdentityReview=NonNullable<Result['identityReviews']['nombre']>;
 const identityDecision=(current:IdentityReview['current'],action:IdentityReview['action'],reason:IdentityReview['reason'],candidates:IdentityReview['candidates']=[]):IdentityReview=>
  ({current,action,reason,candidates,scope:'candidate_only'});
 const changedName='Veterinaria A Renovada',changedAddress='Calle Nueva A',zone1='Zona Nueva A',zone2='Zona Alterna A';
+const partial=(telephone:string)=>({'@type':'VeterinaryCare',name:a.name,address:{addressLocality:a.zone},telephone});
+const concern=(s:SourceExpectation,targetPhoneConcern:'conflict'|'unresolved'):SourceExpectation=>({...s,targetPhoneConcern});
+const fbAlias='https://www.facebook.com/Fixture-Vet-A/';
 const limited=source('unknown','rate_limited',null,'2026-11-29T12:02:00.000Z');
 // Expectations are authored fixture oracles, not derived from engine outputs.
 // "truth" is the synthetic source's intended branch association, not real evidence.
@@ -73,7 +77,7 @@ export const scenarios:readonly Scenario[]=[
  scenario('candidate_only',{requests:[{...request('s1'),reuse:'candidate_only'}]},new Map([[url,response(url,entity(a,'2222-3333'))]]),expected(1,[source('target','candidate_only','matched')],'keep','no_usable_evidence')),
  scenario('self_corroborating_phone',{currentPhone:{current:'2222-9999'}},new Map([[url,response(url,{'@type':'VeterinaryCare',address:{streetAddress:a.address},telephone:'2222-1111'})]]),expected(1,[accepted()],'review','identity_unresolved')),
  scenario('cross_page_claim',{requests:[request('s1',second)]},new Map([[second,response(second,{'@type':'VeterinaryCare',name:a.name,url})]]),expected(1,[unknown('identity_unresolved')],'keep','no_usable_evidence')),
- scenario('duplicate_matching_entities',{},new Map([[url,response(url,[entity(a,'2222-3333'),entity(a,'2222-4444')])]]),expected(1,[source('target','identity_unresolved')],'keep','no_usable_evidence')),
+ scenario('duplicate_matching_entities',{},new Map([[url,response(url,[entity(a,'2222-3333'),entity(a,'2222-4444')])]]),expected(1,[concern(source('target','identity_unresolved'),'conflict')],'keep','no_usable_evidence')),
  scenario('social_agrees_and_new',{currentSocials:{facebook:{current:fb},instagram:{current:''}}},
   new Map([[url,response(url,{...entity(a,'2222-1111'),sameAs:[fb,ig]})]]),
   expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1'),instagram('s1')],
@@ -126,6 +130,25 @@ export const scenarios:readonly Scenario[]=[
    [second,response(second,{...entity(a,'2222-1111'),address:{addressLocality:zone2,streetAddress:a.address}})]]),
   expected(2,[accepted(),accepted()],'keep','agrees',['2222-1111'],[social('s1'),social('s2')],{},undefined,{
    zona:identityDecision(a.zone,'review','conflict',[zone1,zone2])})),
+ // Independent audit regressions A27-01/02/03/04.
+ scenario('audit_social_retired_alias',{currentSocials:{facebook:{current:otherFb,retiredValues:[fb],protectedDecision:true}}},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),sameAs:[fbAlias,fb]})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[{...social('s1'),value:fbAlias}],{facebook:socialDecision(otherFb,'keep','retired_value')})),
+ scenario('audit_web_retired_alias',{...webInput,currentWeb:{current:oldWeb,candidateSourceIds:['s1'],retiredHrefs:['https://www.clinic.example.org/a/']}},
+  new Map([[web,response(web,webEntity)]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[],{},webDecision(oldWeb,'keep','retired_value'))),
+ scenario('audit_identity_retired_case',{currentIdentity:{direccion:{current:a.address,retiredValues:[changedAddress]}}},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),address:{addressLocality:a.zone,streetAddress:changedAddress.toUpperCase()}})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1')],{},undefined,{direccion:identityDecision(a.address,'keep','retired_value')})),
+ scenario('audit_phone_partial_conflict',{},
+  new Map([[url,response(url,{'@graph':[entity(a,'2222-3333'),partial('2222-4444')]})]]),
+  expected(1,[concern(accepted(),'conflict')],'review','conflict',['2222-3333'],[social('s1')])),
+ scenario('audit_phone_duplicate_conflict',{requests:[request('s1'),request('s2',second)]},
+  new Map([[url,response(url,entity(a,'2222-3333'))],[second,response(second,[entity(a,'2222-3333'),entity(a,'2222-4444')])]]),
+  expected(2,[accepted(),concern(source('target','identity_unresolved'),'conflict')],'review','conflict',['2222-3333'],[social('s1')])),
+ scenario('audit_phone_unresolved_claim',{requests:[request('s1'),request('s2',second)]},
+  new Map([[url,response(url,entity(a,'2222-3333'))],[second,response(second,partial('2222-4444'))]]),
+  expected(2,[accepted(),concern(source('target','identity_unresolved'),'unresolved')],'review','identity_unresolved',[],[social('s1')])),
 ];
 
 const same=isDeepStrictEqual;
@@ -136,7 +159,7 @@ export function evaluateSyntheticCase(s:Scenario,result:Result,calls:number,unex
  const checks={
   transport:calls===e.calls&&unexpectedCalls===0,
   acquisition:result.slug===s.input.target&&result.sources.length===e.sources.length&&
-   e.sources.every((v,i)=>result.sources[i]?.id===s.input.requests[i]?.id&&result.sources[i]?.code===v.code&&result.sources[i]?.retryAt===v.retryAt),
+   e.sources.every((v,i)=>result.sources[i]?.id===s.input.requests[i]?.id&&result.sources[i]?.code===v.code&&result.sources[i]?.retryAt===v.retryAt&&result.sources[i]?.targetPhoneConcern===v.targetPhoneConcern),
   identity:e.sources.every((v,i)=>result.sources[i]?.identity===v.identity),
   reconciliation:result.phone.action===e.action&&result.phone.reason===e.reason&&Object.is(result.phone.current,s.input.currentPhone.current)&&same(result.phone.candidates,e.candidates),
   social:same(result.socialCandidates,e.socials)&&same(result.socialReviews,e.socialReviews),
@@ -169,7 +192,7 @@ export async function runSyntheticSimulation(){
    }
    cases.push({name:s.name,calls,result,checks,expectedAction:s.expected.action,expectedReason:s.expected.reason,pass:Object.values(checks).every(Boolean)});
  }
- return {schemaVersion:5,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
+ return {schemaVersion:6,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
 }
 
 /** CI/CLI export: closed fixture names, codes and counts only. No source
@@ -177,7 +200,7 @@ export async function runSyntheticSimulation(){
 export function summarizeSyntheticSimulation(result:Awaited<ReturnType<typeof runSyntheticSimulation>>){
  return {schemaVersion:result.schemaVersion,scope:result.scope,caseCount:result.caseCount,passed:result.passed,metrics:result.metrics,
   cases:result.cases.map(c=>({name:c.name,pass:c.pass,checks:c.checks,calls:c.calls,
-   sourceCodes:c.result.sources.map(s=>s.code),identity:c.result.sources.map(s=>s.identity),
+   sourceCodes:c.result.sources.map(s=>s.code),identity:c.result.sources.map(s=>s.identity),targetPhoneConcerns:c.result.sources.map(s=>s.targetPhoneConcern??null),
    phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason,
    phoneCandidateCount:c.result.phone.candidates.length,socialCandidateCount:c.result.socialCandidates.length,
    socialReviews:Object.fromEntries(Object.entries(c.result.socialReviews).map(([field,review])=>[field,{action:review.action,reason:review.reason,candidateCount:review.candidates.length}])),
