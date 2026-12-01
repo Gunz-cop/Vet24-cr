@@ -4,19 +4,23 @@ import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts
 import { reviewEvidenceField } from './evidence-observations.ts';
 import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
 import type { FieldReview, FieldReviewInput } from './field-review.ts';
+import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandidate,type SocialReview,type SocialReviewInput} from './social-candidate-review.ts';
 
 export type SimulationInput={
   target:string; catalog:readonly BranchAnchor[];
   requests:readonly SourceRequest[]; allowedUrls:ReadonlySet<string>;
   // Supplied from the independently reviewed current record, never from retrieval.
   currentPhone:Omit<FieldReviewInput,'observations'>;
+  // Omitted fields have no trusted baseline; never treat absence as an empty profile.
+  currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
   now:Date;
   // Shared across every sequential batch in one controlled run.
   cooldowns?:HostCooldowns;
 };
 export type SimulationResult={
   slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null}[];
-  phone:FieldReview; socialCandidates:{sourceId:string;field:string;value:string;status:'unverified'}[];
+  phone:FieldReview; socialCandidates:SocialCandidate[];
+  socialReviews:Partial<Record<SocialField,SocialReview>>;
 };
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
  * confirmed facts. The caller is responsible for the private/public boundary. */
@@ -39,7 +43,12 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   }
   const parsed=parseEvidence({schemaVersion:2,slug:input.target,observedAt,identity:{},sources,facts,conflicts:[],checks:[],pending:[]},input.target);
   if(!parsed.success||parsed.data.schemaVersion!==2)throw new Error('simulation_evidence_invalid');
+  const socialReviews:SimulationResult['socialReviews']={};
+  for(const field of socialFields){
+    const current=input.currentSocials?.[field];
+    if(current)socialReviews[field]=reconcileSocialCandidates(field,input.target,current,socials,{catalog:input.catalog,bySource});
+  }
   return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
     phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
-    socialCandidates:socials};
+    socialCandidates:socials,socialReviews};
 }

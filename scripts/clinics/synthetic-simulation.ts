@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import { simulateClinic, type SimulationInput } from './simulate-clinic.ts';
 import type { BranchAnchor } from './branch-identity.ts';
 import type { SourceTransport, TransportResponse } from './acquire-source.ts';
@@ -27,6 +28,7 @@ type Expected={
   action:Result['phone']['action'];reason:Result['phone']['reason'];
   candidates:Result['phone']['candidates'];
   socials:Result['socialCandidates'];
+  socialReviews:Result['socialReviews'];
 };
 type Scenario={name:string;input:SimulationInput;responses:ReadonlyMap<string,TransportResponse>;expected:Expected};
 const base:SimulationInput={target:a.slug,catalog:[a,b],requests:[request('s1')],allowedUrls:new Set([url,second]),currentPhone:{current:'2222-1111'},now};
@@ -35,9 +37,14 @@ const accepted=()=>source('target','available','matched');
 const unknown=(code:string)=>source('unknown',code);
 const social=(sourceId:string):Result['socialCandidates'][number]=>({sourceId,field:'facebook',value:'https://facebook.com/fixture-vet-a',status:'unverified'});
 const expected=(calls:number,sources:SourceExpectation[],action:Expected['action'],reason:Expected['reason'],
- candidates:Expected['candidates']=[],socials:Expected['socials']=[]):Expected=>({calls,sources,action,reason,candidates,socials});
+ candidates:Expected['candidates']=[],socials:Expected['socials']=[],socialReviews:Expected['socialReviews']={}):Expected=>({calls,sources,action,reason,candidates,socials,socialReviews});
 const scenario=(name:string,patch:Partial<SimulationInput>,responses:Map<string,TransportResponse>,oracle:Expected):Scenario=>({
  name,input:{...base,...patch},responses,expected:oracle});
+const fb='https://facebook.com/fixture-vet-a',ig='https://instagram.com/fixture.vet.a',otherFb='https://facebook.com/fixture-other';
+const instagram=(sourceId:string):Result['socialCandidates'][number]=>({sourceId,field:'instagram',value:ig,status:'unverified'});
+type Review=NonNullable<Result['socialReviews']['facebook']>;
+const socialDecision=(current:Review['current'],action:Review['action'],reason:Review['reason'],candidates:Review['candidates']=[]):Review=>
+ ({current,action,reason,candidates,scope:'candidate_only'});
 const limited=source('unknown','rate_limited',null,'2026-11-29T12:02:00.000Z');
 // Expectations are authored fixture oracles, not derived from engine outputs.
 // "truth" is the synthetic source's intended branch association, not real evidence.
@@ -55,9 +62,23 @@ export const scenarios:readonly Scenario[]=[
  scenario('self_corroborating_phone',{currentPhone:{current:'2222-9999'}},new Map([[url,response(url,{'@type':'VeterinaryCare',address:{streetAddress:a.address},telephone:'2222-1111'})]]),expected(1,[accepted()],'review','identity_unresolved')),
  scenario('cross_page_claim',{requests:[request('s1',second)]},new Map([[second,response(second,{'@type':'VeterinaryCare',name:a.name,url})]]),expected(1,[unknown('identity_unresolved')],'keep','no_usable_evidence')),
  scenario('duplicate_matching_entities',{},new Map([[url,response(url,[entity(a,'2222-3333'),entity(a,'2222-4444')])]]),expected(1,[source('target','identity_unresolved')],'keep','no_usable_evidence')),
+ scenario('social_agrees_and_new',{currentSocials:{facebook:{current:fb},instagram:{current:''}}},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),sameAs:[fb,ig]})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1'),instagram('s1')],
+   {facebook:socialDecision(fb,'keep','agrees',[fb]),instagram:socialDecision('','review','profile_review_required',[ig])})),
+ scenario('social_conflict',{currentSocials:{facebook:{current:''}},requests:[request('s1'),{...request('s2',second),provenanceId:'s1'}]},
+  new Map([[url,response(url,entity(a,'2222-1111'))],[second,response(second,{...entity(a,'2222-1111'),sameAs:[otherFb]})]]),
+  expected(2,[accepted(),accepted()],'keep','agrees',['2222-1111'],[social('s1'),{...social('s2'),value:otherFb}],
+   {facebook:socialDecision('','review','conflict',[fb,otherFb])})),
+ scenario('social_retired',{currentSocials:{facebook:{current:otherFb,retiredValues:[fb],protectedDecision:true}}},
+  new Map([[url,response(url,entity(a,'2222-1111'))]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1')],{facebook:socialDecision(otherFb,'keep','retired_value')})),
+ scenario('social_insufficient_identity',{currentSocials:{facebook:{current:''}}},
+  new Map([[url,response(url,{'@type':'VeterinaryCare',name:a.name,url,sameAs:[fb]})]]),
+  expected(1,[accepted()],'keep','no_usable_evidence',[],[social('s1')],{facebook:socialDecision('','review','identity_unresolved')})),
 ];
 
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const same=isDeepStrictEqual;
 /** Compare exact fixture outcomes, including forbidden extra requests and
  * unexpected candidate values. No raw fixture values are needed in the report. */
 export function evaluateSyntheticCase(s:Scenario,result:Result,calls:number,unexpectedCalls:number){
@@ -68,14 +89,14 @@ export function evaluateSyntheticCase(s:Scenario,result:Result,calls:number,unex
    e.sources.every((v,i)=>result.sources[i]?.id===s.input.requests[i]?.id&&result.sources[i]?.code===v.code&&result.sources[i]?.retryAt===v.retryAt),
   identity:e.sources.every((v,i)=>result.sources[i]?.identity===v.identity),
   reconciliation:result.phone.action===e.action&&result.phone.reason===e.reason&&Object.is(result.phone.current,s.input.currentPhone.current)&&same(result.phone.candidates,e.candidates),
-  social:same(result.socialCandidates,e.socials),
+  social:same(result.socialCandidates,e.socials)&&same(result.socialReviews,e.socialReviews),
  };
  return checks;
 }
 export async function runSyntheticSimulation(){
  const cases=[];
  const metrics={requestedSources:0,acceptedTarget:0,falseMatch:0,acceptedUnknown:0,withheldTarget:0,withheldOtherBranch:0,withheldUnknown:0,
-  transportCalls:0,unexpectedCalls:0,phone:{keep:0,propose:0,review:0},noUsableEvidence:0};
+  transportCalls:0,unexpectedCalls:0,phone:{keep:0,propose:0,review:0},noUsableEvidence:0,socialReviews:{keep:0,review:0}};
  for(const s of scenarios){
    let calls=0,unexpectedCalls=0;
    const transport:SourceTransport=async(u)=>{calls++;const r=s.responses.get(u);if(!r){unexpectedCalls++;throw Error('unexpected_fixture_request');}return r;};
@@ -83,6 +104,7 @@ export async function runSyntheticSimulation(){
    const checks=evaluateSyntheticCase(s,result,calls,unexpectedCalls);
    metrics.transportCalls+=calls;metrics.unexpectedCalls+=unexpectedCalls;
    metrics.phone[result.phone.action]++;
+   for(const review of Object.values(result.socialReviews))metrics.socialReviews[review.action]++;
    if(result.phone.reason==='no_usable_evidence')metrics.noUsableEvidence++;
    for(const [i,source] of s.expected.sources.entries()){
     metrics.requestedSources++;
@@ -93,7 +115,7 @@ export async function runSyntheticSimulation(){
    }
    cases.push({name:s.name,calls,result,checks,expectedAction:s.expected.action,expectedReason:s.expected.reason,pass:Object.values(checks).every(Boolean)});
  }
- return {schemaVersion:2,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
+ return {schemaVersion:3,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
 }
 
 /** CI/CLI export: closed fixture names, codes and counts only. No source
@@ -103,5 +125,6 @@ export function summarizeSyntheticSimulation(result:Awaited<ReturnType<typeof ru
   cases:result.cases.map(c=>({name:c.name,pass:c.pass,checks:c.checks,calls:c.calls,
    sourceCodes:c.result.sources.map(s=>s.code),identity:c.result.sources.map(s=>s.identity),
    phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason,
-   phoneCandidateCount:c.result.phone.candidates.length,socialCandidateCount:c.result.socialCandidates.length}))};
+   phoneCandidateCount:c.result.phone.candidates.length,socialCandidateCount:c.result.socialCandidates.length,
+   socialReviews:Object.fromEntries(Object.entries(c.result.socialReviews).map(([field,review])=>[field,{action:review.action,reason:review.reason,candidateCount:review.candidates.length}]))}))};
 }

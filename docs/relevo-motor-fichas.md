@@ -361,3 +361,7 @@ CI #194 success en `8c3f43b8e85d219a0a3ed4668ab97f54f0fcc720`: 422/422 unitarias
 ## H27.1 — Evaluación funcional sintética
 
 CI #195 aprobada. Se amplía la simulación de seis a doce escenarios y se compara oráculo exacto de transporte, adquisición, identidad, reconciliación y candidatos; métricas distinguen falsos matches y abstenciones. CLI v2 solo códigos y recuentos. Informe `docs/admin/auditorias/h27-1-evaluacion-funcional.md`. Tres pruebas nuevas, CI pendiente. Siguiente: reconciliación por campo más allá del teléfono, sin elevar candidatos a hechos confirmados. H-11 abierta, piloto bloqueado.
+
+## H27.2 — Reconciliación social sintética
+
+CI #196 aprobada: 425 unitarias, 4/4 Worker, 110 E2E, 11 omitidas y 12/12 escenarios. Nuevo reconciliador Facebook/Instagram con baseline explícito y estado candidato, nunca propuesta publicable. Cuatro escenarios más y cuatro pruebas nuevas; reporte v3. Informe `docs/admin/auditorias/h27-2-reconciliacion-social.md`. CI propia pendiente. Siguiente: reconciliación de otros campos sustentados por evidencia sintética y evaluación por sede, manteniendo bloqueos H-11/#46.

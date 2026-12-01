@@ -5,3 +5,7 @@
 ## H27.1 — Evaluación funcional ampliada
 
 Se conservan los seis escenarios originales y se añaden marca compartida, grafo de sedes mixtas, permiso candidato, teléfono como autoancla, URL de otra página y entidades duplicadas. El oráculo compara llamadas esperadas, resultados de adquisición e identidad, fechas de enfriamiento, valor actual y candidatos exactos, acción y motivo, y perfiles sociales no verificados. El reporte CLI v2 y el artefacto CI exportan únicamente códigos, nombres de fixtures y recuentos. Se distinguen fuentes objetivo aceptadas, falsas coincidencias de otra sede, fuentes desconocidas aceptadas y abstenciones por clase de referencia sintética. No se reporta precisión real ni se consulta red. `npm run research:simulate` sigue siendo exclusivamente sintético.
+
+## H27.2 — Reconciliación de candidatos sociales
+
+Facebook e Instagram se reconcilian por separado únicamente con baseline explícito, sin agregar perfiles a los hechos ni producir `propose`. Se conserva el valor original al coincidir, se bloquea retiro, y un perfil nuevo/conflictivo/protegido o identidad insuficiente requiere revisión. Cada registro contribuyente debe identificar la sede sin usar su URL como ancla. La coincidencia no acredita titularidad del perfil. Cuatro casos integrados elevan la evaluación a 16; reporte v3 agrega acciones, motivos y recuentos por campo, sin valores de perfil. No se altera el catálogo ni el flujo editorial.
