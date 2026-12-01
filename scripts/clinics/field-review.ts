@@ -23,23 +23,30 @@ export type FieldReview = {
 
 /** Input authority and source scope must be established by a reviewer upstream.
  * A proposal is not a verified fact. Never mutate the source record. */
-export function planFieldReview(input: FieldReviewInput): FieldReview {
+export function planFieldReview(input: FieldReviewInput, key:(value:FieldValue)=>FieldValue=v=>v,
+  retirementKey:(value:FieldValue)=>FieldValue=key): FieldReview {
   const { current } = input;
   const eligible = input.observations.filter(o =>
     o.scope === 'branch' && o.sourceId.trim() &&
     (o.state === 'reported' || o.state === 'direct_reviewed'));
-  const retired = new Set(input.retiredValues ?? []);
-  const blocked = eligible.filter(o => retired.has(o.value));
-  const values = [...new Set(eligible.filter(o => !retired.has(o.value)).map(o => o.value))];
+  const retired = new Set((input.retiredValues ?? []).map(retirementKey));
+  const blocked = eligible.filter(o => retired.has(retirementKey(o.value)));
+  // Stable first observed representative; comparison never rewrites candidates.
+  const unique=(values:readonly FieldValue[])=>{
+    const representatives=new Map<FieldValue,FieldValue>();
+    for(const value of values){const k=key(value);if(!representatives.has(k))representatives.set(k,value);}
+    return [...representatives.values()];
+  };
+  const values = unique(eligible.filter(o => !retired.has(retirementKey(o.value))).map(o => o.value));
   const result = (action: FieldReview['action'], candidates: FieldValue[], reason: FieldReview['reason']): FieldReview =>
     ({ action, current, candidates, reason });
 
   // A new reviewed direct statement may reopen a retirement, never silently restore it.
   const reopened = blocked.filter(o => o.state === 'direct_reviewed').map(o => o.value);
-  if (reopened.length) return result('review', [...new Set([...values, ...reopened])], 'retired_value');
+  if (reopened.length) return result('review', unique([...values, ...reopened]), 'retired_value');
   if (!values.length) return result('keep', [], blocked.length ? 'retired_value' : 'no_usable_evidence');
   if (values.length > 1) return result('review', values, 'conflict');
-  if (Object.is(values[0], current)) return result('keep', values, 'agrees');
+  if (Object.is(key(values[0]), key(current))) return result('keep', values, 'agrees');
   if (input.protectedDecision) return result('review', values, 'protected_decision');
   return result('propose', values, 'single_candidate');
 }

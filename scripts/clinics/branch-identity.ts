@@ -1,4 +1,4 @@
-import { canonicalFieldValue } from './field-values.ts';
+import { canonicalFieldValue, identityComparisonKey as cmp } from './field-values.ts';
 
 export type BranchAnchor = {
   slug:string; name:string; zone:string; address:string; phones:readonly string[];
@@ -18,8 +18,6 @@ export type IdentityResult = {
   reason:'branch_specific_match'|'other_branch'|'multiple_or_conflicting'|'not_enough_anchors'|'invalid_catalog';
 };
 
-const cmp=(v:unknown):string|null=>typeof v==='string' && v.trim() && v.length<=500 && !/[\u0000-\u001f\u007f]/.test(v)
-  ? v.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim():null;
 const phones=(v:readonly string[]|undefined)=>new Set((v??[]).map(x=>canonicalFieldValue('telefono1',x)).filter((x):x is string=>x!==null));
 const branchUrl=(v:unknown):string|null=>{
   const url=canonicalFieldValue('web',v);

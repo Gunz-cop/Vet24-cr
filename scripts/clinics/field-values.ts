@@ -35,3 +35,34 @@ export function canonicalFieldValue(field: string, value: unknown): string | nul
   }
   return null;
 }
+
+
+/** Comparison only: identical normalization to the branch resolver. */
+export const identityComparisonKey=(v:unknown):string|null=>typeof v==='string' && v.trim() && v.length<=500 && !/[\u0000-\u001f\u007f]/.test(v)
+  ? v.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim():null;
+
+/** Research-only keys. Do not use for public hrefs, cache keys or approval.
+ * Social equivalence is restricted to profile-shaped paths and exact ID queries. */
+export function fieldComparisonKey(field:string,value:unknown):string|null{
+ const canonical=canonicalFieldValue(field,value);
+ if(canonical===null)return null;
+ if(identityFields.includes(field))return identityComparisonKey(canonical);
+ if(field!=='facebook'&&field!=='instagram')return canonical;
+ const u=new URL(canonical);
+ if(u.hash)return canonical;
+ if(field==='facebook'&&u.pathname==='/profile.php'&&/^\?id=\d{1,24}$/.test(u.search))
+  return 'https://facebook.com/profile.php'+u.search;
+ if(u.search||!/^\/[a-z0-9._-]+\/?$/i.test(u.pathname))return canonical;
+ return 'https://'+field+'.com'+u.pathname.replace(/\/$/,'').toLowerCase();
+}
+
+/** Conservative retirement equivalence for research. www/path slash may
+ * actually serve different content: block rediscovery, never infer approval or
+ * agreement. Keep path case, other subdomains, queries and fragments distinct. */
+export function fieldRetirementKey(field:string,value:unknown):string|null{
+ const canonical=fieldComparisonKey(field,value);
+ if(canonical===null||field!=='web')return canonical;
+ const u=new URL(canonical);
+ if(u.search||u.hash)return canonical;
+ return 'https://'+u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'');
+}

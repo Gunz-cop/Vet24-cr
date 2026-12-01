@@ -1,6 +1,7 @@
 import {resolveBranchIdentity,type BranchAnchor} from './branch-identity.ts';
 import {evaluateClinicLink,type LinkReviewDecision} from '../../src/lib/clinic-link-review.ts';
 import {clinicPageHref} from '../../src/lib/clinic-links.ts';
+import {fieldRetirementKey} from './field-values.ts';
 import {planFieldReview,type FieldReview} from './field-review.ts';
 import type {AcquisitionResult,SourceRequest} from './acquire-source.ts';
 
@@ -29,9 +30,12 @@ export function reconcileWebsite(input:WebsiteBaseline,target:string,catalog:rea
  const oldHref=clinicPageHref('web',input.current);
  const assess=(href:string)=>evaluateClinicLink({slug:target,field:'web',proposedHref:href,currentHref:oldHref,
   retiredHrefs:input.retiredHrefs,retiredHosts:input.retiredHosts},now);
+ const retirementKeys=new Set((input.retiredHrefs??[]).map(h=>fieldRetirementKey('web',h)).filter((v):v is string=>v!==null));
+ const retiredEquivalent=(href:string)=>{const key=fieldRetirementKey('web',href);return key!==null&&retirementKeys.has(key);};
  const oldReason=oldHref?assess(oldHref).reason:null;
  // Known bad historical values require attention even with no usable source.
  if(oldReason==='retired_link'||oldReason==='shortener_review_required')return out('review',oldReason);
+ if(oldHref&&retiredEquivalent(oldHref))return out('review','retired_link');
  const observations=[];
  let retired=false;
  for(const id of ids){
@@ -40,6 +44,7 @@ export function reconcileWebsite(input:WebsiteBaseline,target:string,catalog:rea
   const reason=assess(req.url).reason;
   if(reason==='retired_link'){retired=true;continue;}
   if(reason!=='review_required')return out('review',reason);
+  if(retiredEquivalent(req.url)){retired=true;continue;}
   // Do not allow the very URL being evaluated to prove branch identity.
   const independent={...result.observed,branchUrl:undefined};
   if(resolveBranchIdentity(target,catalog,independent).status!=='matched')return out('review','identity_unresolved');

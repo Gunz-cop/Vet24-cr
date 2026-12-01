@@ -385,3 +385,7 @@ CI #200 success: 445 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omiti
 ## H28.1 — Contactos adicionales y encargo independiente
 
 CI #201 aprobada: 450 unitarias, 4/4 Worker, 110 E2E, 11 omitidas; H27.6 gate passed. Encargo de auditoría funcional congelado en `docs/admin/auditorias/encargo-revision-h27.md`, SHA objetivo `8986821857a2c82c49e2c3e7bf33337c49fb2300`. No se ha solicitado ni ejecutado auditoría externa automáticamente. H28.1 añade revisión de telefono2/whatsapp explícitos en ContactPoint inline, sin autoancla ni promoción, siete escenarios de extensión y cuatro pruebas nuevas. CLI v8, mantiene aceptación y lote H27 intactos. Informe `docs/admin/auditorias/h28-1-contactos-adicionales.md`; CI propia pendiente. H-11 y #46 abiertos, sin piloto real.
+
+## H28.2a — Remediación de auditoría funcional H27
+
+CI #202 success en `de82235063b380469ed2e3e9e437990d59a29235`: 454 unitarias, 4/4 Worker, 110 E2E, 11 omitidas. Auditoría independiente `84377ea3ef7ea84bde2f7ecbb269e43c3caadf77`: 0 P0, 0 P1 nuevos, 5 P2, 4 P3. Implementadas correcciones candidatas A27-01/02/03, cuatro pruebas nuevas, CI pendiente. Informe `docs/admin/auditorias/h28-2a-equivalencia-retiros.md`. Siguiente H28.2b A27-04; después A27-08, A27-05/06/07 y A27-09. Mantener H-11 abierta y piloto real bloqueado. Equivalencias web solo para retiro, no certificación ni modificación de href.

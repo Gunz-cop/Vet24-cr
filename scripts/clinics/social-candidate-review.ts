@@ -1,5 +1,5 @@
 import {resolveBranchIdentity,type IdentityContext} from './branch-identity.ts';
-import {canonicalFieldValue} from './field-values.ts';
+import {canonicalFieldValue,fieldComparisonKey} from './field-values.ts';
 import {planFieldReview,type FieldReview,type FieldReviewInput} from './field-review.ts';
 
 export const socialFields=['facebook','instagram'] as const;
@@ -32,8 +32,9 @@ export function reconcileSocialCandidates(field:SocialField,target:string,input:
    return {action:'review',reason:'identity_unresolved',current:input.current,candidates:[],scope:'candidate_only'};
   observations.push({value,scope:'branch' as const,state:'reported' as const,sourceId:candidate.sourceId});
  }
+ const key=(value:FieldReviewInput['current'])=>fieldComparisonKey(field,value)??value;
  const decision=planFieldReview({...input,current:canon(input.current),
-  retiredValues:input.retiredValues?.map(canon),observations});
+  retiredValues:input.retiredValues?.map(canon),observations},key);
  return {current:input.current,candidates:decision.candidates,scope:'candidate_only',
   action:decision.action==='propose'?'review':decision.action,
   reason:decision.action==='propose'?'profile_review_required':decision.reason};

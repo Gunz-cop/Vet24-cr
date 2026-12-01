@@ -1,7 +1,7 @@
 import { HostCooldowns } from './host-cooldowns.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
-import { canonicalFieldValue } from './field-values.ts';
+import { canonicalFieldValue, fieldComparisonKey } from './field-values.ts';
 import {extractAdditionalContacts,type AdditionalContact,type AdditionalContactCapture} from './additional-contact-review.ts';
 import {identityCandidateFields,identityAnchorKey,type IdentityCandidateCapture} from './identity-candidate-review.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
@@ -80,7 +80,7 @@ function socialCandidates(values: readonly unknown[]): SocialCandidate[] {
       const profileId = field === 'facebook' && url.pathname === '/profile.php' && /^\?id=\d{1,24}$/.test(url.search);
       const reserved = /^\/(?:about|accounts|challenge|developers|direct|explore|help|legal|login|p|privacy|reel|reels|stories|terms|watch|profile\.php)\/?$/i.test(url.pathname);
       if (!normalized || (!profileId && (reserved || url.search || !/^\/[a-z0-9._-]+\/?$/i.test(url.pathname)))) continue;
-      if (!candidates.some(s => s.field === field && s.value === normalized)) candidates.push({ field, value: normalized });
+      if (!candidates.some(s => s.field === field && fieldComparisonKey(field,s.value) === fieldComparisonKey(field,normalized))) candidates.push({ field, value: normalized });
     }
   }
   return candidates.filter(candidate => candidates.filter(other => other.field === candidate.field).length === 1);

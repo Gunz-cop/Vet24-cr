@@ -1,6 +1,6 @@
 import { type Evidence, type EvidenceFact } from '../../src/lib/clinic-evidence.ts';
 import { planFieldReview, type Observation, type FieldValue, type FieldReview, type FieldReviewInput } from './field-review.ts';
-import { canonicalFieldValue, identityFields, isReviewableField, maxObservationDays } from './field-values.ts';
+import { canonicalFieldValue, fieldComparisonKey, fieldRetirementKey, identityFields, isReviewableField, maxObservationDays } from './field-values.ts';
 import { resolveBranchIdentity, type IdentityContext } from './branch-identity.ts';
 
 /** Candidate extraction only; self-asserted branch scope is not independent identity proof.
@@ -63,8 +63,10 @@ export function reviewEvidenceField(evidence: Evidence | null, field: string, no
     }
   }
   const canon=(value: FieldValue): FieldValue=>canonicalFieldValue(field,value)??value;
+  const key=(value:FieldValue)=>fieldComparisonKey(field,value)??value;
+  const retirementKey=(value:FieldValue)=>fieldRetirementKey(field,value)??value;
   const decision=planFieldReview({...input,current:canon(input.current),
-    retiredValues:retired.map(canon),protectedDecision:input.protectedDecision||identityFields.includes(field),observations});
+    retiredValues:retired.map(canon),protectedDecision:input.protectedDecision||identityFields.includes(field),observations},key,retirementKey);
   // Evidence cannot authorize itself. Check every contributing provenance ID
   // against independent caller-supplied observations before proposing a change.
   if(decision.action==='propose' && (!identity || !evidence || observations.some(o=>{

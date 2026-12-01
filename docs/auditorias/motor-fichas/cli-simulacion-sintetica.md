@@ -29,3 +29,7 @@ CLI v7 incluye `acceptance`: gate independiente de la lista de casos generada en
 ## H28.1 — Extensión de contactos ordinarios
 
 CLI v8 conserva aceptación congelada H27.6 y añade `additionalContacts`, siete escenarios independientes de telefono2 y whatsapp con rol explícito y baseline optativo; no hay inferencia por posición o prefijo, ni rol de urgencia. Candidatos únicamente para revisión, con identidad independiente de teléfonos. El gate histórico conserva su alcance; los campos adicionales se evalúan en extensión separada. CI exige ambos éxitos. Sin datos reales.
+
+## H28.2a — Equivalencia conservadora de retiros
+
+Remediación A27-01/02/03: alias de perfiles y capitalización de identidad se comparan por clave, sin reescribir candidatos ni baseline. Equivalencia de www y barra terminal web bloquea retiros, sin certificar igualdad de destino. Las claves no intervienen en publicación ni Linkzip. Regresiones en `tests/unit/research-retirement-equivalence.test.ts`; gate semántico pendiente en H28.2c.
