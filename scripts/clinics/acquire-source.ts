@@ -19,7 +19,8 @@ export const limits={maxBytes:262144,maxRequests:8,timeoutMs:5000,maxNodes:128} 
 type Code=AcquisitionFailureCode|'cancelled'|'available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
 type SocialCandidate={field:'facebook'|'instagram';value:string};
 type ContactCandidate={field:'telefono1';value:string};
-export type AcquisitionResult={id:string;code:Code;retryAt:string|null;identity:IdentityResult|null;observed:SourceIdentity|null;contacts:ContactCandidate[];socials:SocialCandidate[]};
+export type TargetPhoneConcern='conflict'|'unresolved';
+export type AcquisitionResult={targetPhoneConcern?:TargetPhoneConcern;id:string;code:Code;retryAt:string|null;identity:IdentityResult|null;observed:SourceIdentity|null;contacts:ContactCandidate[];socials:SocialCandidate[]};
 const empty=(id:string,code:Code,retryAt:string|null=null):AcquisitionResult=>({id,code,retryAt,identity:null,observed:null,contacts:[],socials:[]});
 const object=(x:unknown):x is Record<string,unknown>=>x!==null && typeof x==='object' && !Array.isArray(x);
 const text=(x:unknown):string|undefined=>typeof x==='string'&&x.length<=500&&x.trim()?x.trim():undefined;
@@ -157,8 +158,28 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   const matched = evaluated.filter(({ e, identity }) => identity.status === 'matched' &&
     (e.observed.branchUrl === request.url ||
       resolveBranchIdentity(target, catalog, { ...e.observed, branchUrl: undefined }).status === 'matched'));
+  // A rejected node may still contain a plausible claim about this branch.
+  // Assess association without using its phone or a self-asserted off-page URL.
+  // This is a veto signal, not an identity match or a usable observation.
+  // Never export phones/identity from rejected nodes.
+  const plausible=found.filter(e=>{
+    const association=resolveBranchIdentity(target,catalog,{...e.observed,phones:undefined,
+      branchUrl:e.observed.branchUrl===request.url?request.url:undefined});
+    return association.status==='matched'||(association.conflictingSlugs.length===0&&
+      (association.signals.includes('address')||association.signals.includes('branch_url')||association.signals.length>=2));
+  });
+  const acceptedEntity=matched.length===1?matched[0].e:null;
+  const acceptedPhones=new Set(acceptedEntity?.contacts.map(c=>c.value)??[]);
+  const plausiblePhones=new Set(plausible.flatMap(e=>e.observed.phones??[]));
+  const rejectedClaims=plausible.some(e=>e!==acceptedEntity&&(e.observed.phones??[]).some(phone=>!acceptedPhones.has(phone)));
+  const acceptedAmbiguity=acceptedEntity!==null&&(acceptedEntity.observed.phones??[]).some(phone=>!acceptedPhones.has(phone));
+  const competing=new Set([...acceptedPhones,...plausiblePhones]);
+  const concern:TargetPhoneConcern|undefined=request.reuse!=='public_fact'?undefined:
+    competing.size>1&&(rejectedClaims||acceptedAmbiguity)?'conflict':
+    rejectedClaims||acceptedAmbiguity?'unresolved':undefined;
+  const concernOnly=concern?{targetPhoneConcern:concern}:{};
   // Multiple matching entities may carry contradictory contacts. Do not merge them.
-  if(matched.length!==1)return empty(request.id,'identity_unresolved');
+  if(matched.length!==1)return {...empty(request.id,'identity_unresolved'),...concernOnly};
   const {e,identity}=matched[0];
   if(request.reuse==='candidate_only')return {...empty(request.id,'candidate_only'),identity};
   const anchor = catalog.find(branch => branch.slug === target)!;
@@ -179,7 +200,7 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   if(additionalCapture)for(const c of e.additionalContacts??[]){
     if(additionalCapture.fields.includes(c.field))additionalCapture.accept({...c,sourceId:request.id});
   }
-  return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials};
+  return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials,...concernOnly};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */

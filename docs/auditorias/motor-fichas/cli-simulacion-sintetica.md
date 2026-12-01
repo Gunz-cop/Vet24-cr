@@ -33,3 +33,7 @@ CLI v8 conserva aceptación congelada H27.6 y añade `additionalContacts`, siete
 ## H28.2a — Equivalencia conservadora de retiros
 
 Remediación A27-01/02/03: alias de perfiles y capitalización de identidad se comparan por clave, sin reescribir candidatos ni baseline. Equivalencia de www y barra terminal web bloquea retiros, sin certificar igualdad de destino. Las claves no intervienen en publicación ni Linkzip. Regresiones en `tests/unit/research-retirement-equivalence.test.ts`; gate semántico pendiente en H28.2c.
+
+## H28.2b — Contradicciones de teléfono
+
+A27-04: las afirmaciones plausibles del target rechazadas durante adquisición pueden dejar una señal cerrada de conflicto o identidad insuficiente, sin exportar su número. Veta una propuesta telefónica afectada, sin generar hecho ni nueva candidatura. Regresiones independientes del inventario congelado hasta H28.2c.

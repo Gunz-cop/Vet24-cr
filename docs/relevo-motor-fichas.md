@@ -389,3 +389,7 @@ CI #201 aprobada: 450 unitarias, 4/4 Worker, 110 E2E, 11 omitidas; H27.6 gate pa
 ## H28.2a — Remediación de auditoría funcional H27
 
 CI #202 success en `de82235063b380469ed2e3e9e437990d59a29235`: 454 unitarias, 4/4 Worker, 110 E2E, 11 omitidas. Auditoría independiente `84377ea3ef7ea84bde2f7ecbb269e43c3caadf77`: 0 P0, 0 P1 nuevos, 5 P2, 4 P3. Implementadas correcciones candidatas A27-01/02/03, cuatro pruebas nuevas, CI pendiente. Informe `docs/admin/auditorias/h28-2a-equivalencia-retiros.md`. Siguiente H28.2b A27-04; después A27-08, A27-05/06/07 y A27-09. Mantener H-11 abierta y piloto real bloqueado. Equivalencias web solo para retiro, no certificación ni modificación de href.
+
+## H28.2b — Veto de contradicciones telefónicas
+
+CI #203 success: 458 unitarias, 4/4 Worker, 110 E2E, 11 omitidas, H27 y H28.1 aprobados; A27-01/02/03 pasan regresiones. A27-04 remediación candidata: señal de conflicto/identidad insuficiente del target sin exponer números descartados, veto de propose telefono1, cinco pruebas nuevas. Informe `docs/admin/auditorias/h28-2b-contradicciones-telefono.md`. CI propia pendiente. Siguiente H28.2c gate semántico y casos de auditoría (A27-08), después transporte A27-05/06/07 y perfiles A27-09. H-11 abierta, piloto bloqueado.

@@ -1,5 +1,5 @@
 import type { HostCooldowns } from './host-cooldowns.ts';
-import { acquireBatch, type SourceRequest, type SourceTransport } from './acquire-source.ts';
+import { acquireBatch, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
 import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
 import { reviewEvidenceField } from './evidence-observations.ts';
 import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
@@ -27,7 +27,7 @@ export type SimulationInput={
   cooldowns?:HostCooldowns;
 };
 export type SimulationResult={
-  slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null}[];
+  slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
   websiteReview?:WebsiteReview;
@@ -76,8 +76,17 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
     const baseline=input.currentAdditionalContacts?.[field];
     if(baseline)extraReviews[field]=reconcileAdditionalContact(field,input.target,baseline,extraCandidates,{catalog:input.catalog,bySource});
   }
-  return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
-    phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
+  const plannedPhone=reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource});
+  // Only veto a proposed change; don't override existing protection, retirement
+  // or an earlier review reason. A rejected claim is never a candidate.
+  const concern=results.some(r=>r.targetPhoneConcern==='conflict')?'conflict':
+    results.some(r=>r.targetPhoneConcern==='unresolved')?'identity_unresolved':null;
+  const phone:FieldReview=plannedPhone.action==='propose'&&concern
+    ?{...plannedPhone,action:'review',reason:concern,candidates:concern==='conflict'?plannedPhone.candidates:[]}
+    :plannedPhone;
+  return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
+    ...(r.targetPhoneConcern?{targetPhoneConcern:r.targetPhoneConcern}:{})})),
+    phone,
     socialCandidates:socials,socialReviews,identityReviews,
     ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
     ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})};
