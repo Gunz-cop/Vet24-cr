@@ -3,7 +3,7 @@ import type { BranchAnchor } from './branch-identity.ts';
 import type { SourceTransport, TransportResponse } from './acquire-source.ts';
 
 // All values, domains, identities and responses below are synthetic.
-// Six development scenarios, not the six real P1 clinics or an accuracy measurement.
+// Development scenarios, not the six real P1 clinics or an accuracy measurement.
 const a:BranchAnchor={slug:'fixture-a',name:'Veterinaria A',zone:'Zona A',address:'Calle A',phones:['2222-1111'],branchUrls:['https://clinic.example/a']};
 const b:BranchAnchor={slug:'fixture-b',name:'Veterinaria B',zone:'Zona B',address:'Calle B',phones:['2222-1111'],branchUrls:['https://clinic.example/b']};
 const now=new Date('2026-11-29T12:00:00Z');
@@ -15,27 +15,93 @@ const entity=(branch:BranchAnchor,telephone:string)=>({'@type':'VeterinaryCare',
 const response=(u:string,body:unknown,patch:Partial<TransportResponse>={}):TransportResponse=>({
  status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(body)),...patch
 });
-type Scenario={name:string;input:SimulationInput;responses:ReadonlyMap<string,TransportResponse>;expectedAction:'keep'|'propose'|'review';expectedReason:string};
+type Result=Awaited<ReturnType<typeof simulateClinic>>;
+type SourceExpectation={
+  truth:'target'|'other_branch'|'unknown';
+  code:string;
+  identity:string|null;
+  retryAt:string|null;
+};
+type Expected={
+  calls:number;sources:readonly SourceExpectation[];
+  action:Result['phone']['action'];reason:Result['phone']['reason'];
+  candidates:Result['phone']['candidates'];
+  socials:Result['socialCandidates'];
+};
+type Scenario={name:string;input:SimulationInput;responses:ReadonlyMap<string,TransportResponse>;expected:Expected};
 const base:SimulationInput={target:a.slug,catalog:[a,b],requests:[request('s1')],allowedUrls:new Set([url,second]),currentPhone:{current:'2222-1111'},now};
-const scenario=(name:string,patch:Partial<SimulationInput>,responses:Map<string,TransportResponse>,expectedAction:Scenario['expectedAction'],expectedReason:string):Scenario=>({
- name,input:{...base,...patch},responses,expectedAction,expectedReason});
+const source=(truth:SourceExpectation['truth'],code:string,identity:string|null=null,retryAt:string|null=null):SourceExpectation=>({truth,code,identity,retryAt});
+const accepted=()=>source('target','available','matched');
+const unknown=(code:string)=>source('unknown',code);
+const social=(sourceId:string):Result['socialCandidates'][number]=>({sourceId,field:'facebook',value:'https://facebook.com/fixture-vet-a',status:'unverified'});
+const expected=(calls:number,sources:SourceExpectation[],action:Expected['action'],reason:Expected['reason'],
+ candidates:Expected['candidates']=[],socials:Expected['socials']=[]):Expected=>({calls,sources,action,reason,candidates,socials});
+const scenario=(name:string,patch:Partial<SimulationInput>,responses:Map<string,TransportResponse>,oracle:Expected):Scenario=>({
+ name,input:{...base,...patch},responses,expected:oracle});
+const limited=source('unknown','rate_limited',null,'2026-11-29T12:02:00.000Z');
+// Expectations are authored fixture oracles, not derived from engine outputs.
+// "truth" is the synthetic source's intended branch association, not real evidence.
 export const scenarios:readonly Scenario[]=[
- scenario('branch_contact',{},new Map([[url,response(url,entity(a,'2222-3333'))]]),'propose','single_candidate'),
- scenario('no_website',{requests:[]},new Map(),'keep','no_usable_evidence'),
- scenario('other_branch',{},new Map([[url,response(url,entity(b,'2222-4444'))]]),'keep','no_usable_evidence'),
- scenario('inaccessible',{requests:[request('s1'),request('s2',second)]},new Map([[url,response(url,{}, {status:429,retryAfter:'120'})]]),'keep','no_usable_evidence'),
- scenario('retired_contact',{currentPhone:{current:'2222-1111',retiredValues:['2222 3333'],protectedDecision:true}},new Map([[url,response(url,entity(a,'2222-3333'))]]),'keep','retired_value'),
- scenario('contradictory_contacts',{requests:[request('s1'),request('s2',second)]},new Map([[url,response(url,entity(a,'2222-3333'))],[second,response(second,entity(a,'2222-4444'))]]),'review','conflict'),
+ scenario('branch_contact',{},new Map([[url,response(url,entity(a,'2222-3333'))]]),expected(1,[accepted()],'propose','single_candidate',['2222-3333'],[social('s1')])),
+ scenario('no_website',{requests:[]},new Map(),expected(0,[],'keep','no_usable_evidence')),
+ scenario('other_branch',{},new Map([[url,response(url,entity(b,'2222-4444'))]]),expected(1,[source('other_branch','identity_unresolved')],'keep','no_usable_evidence')),
+ scenario('inaccessible',{requests:[request('s1'),request('s2',second)]},new Map([[url,response(url,{}, {status:429,retryAfter:'120'})]]),expected(1,[limited,limited],'keep','no_usable_evidence')),
+ scenario('retired_contact',{currentPhone:{current:'2222-1111',retiredValues:['2222 3333'],protectedDecision:true}},new Map([[url,response(url,entity(a,'2222-3333'))]]),expected(1,[accepted()],'keep','retired_value',[],[social('s1')])),
+ scenario('contradictory_contacts',{requests:[request('s1'),request('s2',second)]},new Map([[url,response(url,entity(a,'2222-3333'))],[second,response(second,entity(a,'2222-4444'))]]),expected(2,[accepted(),accepted()],'review','conflict',['2222-3333','2222-4444'],[social('s1'),social('s2')])),
+ // Additional end-to-end variants; still entirely synthetic.
+ scenario('shared_brand_only',{},new Map([[url,response(url,{'@type':'VeterinaryCare',telephone:'2222-1111',url:'https://clinic.example/'})]]),expected(1,[unknown('identity_unresolved')],'keep','no_usable_evidence')),
+ scenario('mixed_branch_graph',{},new Map([[url,response(url,{'@graph':[entity(b,'2222-4444'),entity(a,'2222-3333')]})]]),expected(1,[accepted()],'propose','single_candidate',['2222-3333'],[social('s1')])),
+ scenario('candidate_only',{requests:[{...request('s1'),reuse:'candidate_only'}]},new Map([[url,response(url,entity(a,'2222-3333'))]]),expected(1,[source('target','candidate_only','matched')],'keep','no_usable_evidence')),
+ scenario('self_corroborating_phone',{currentPhone:{current:'2222-9999'}},new Map([[url,response(url,{'@type':'VeterinaryCare',address:{streetAddress:a.address},telephone:'2222-1111'})]]),expected(1,[accepted()],'review','identity_unresolved')),
+ scenario('cross_page_claim',{requests:[request('s1',second)]},new Map([[second,response(second,{'@type':'VeterinaryCare',name:a.name,url})]]),expected(1,[unknown('identity_unresolved')],'keep','no_usable_evidence')),
+ scenario('duplicate_matching_entities',{},new Map([[url,response(url,[entity(a,'2222-3333'),entity(a,'2222-4444')])]]),expected(1,[source('target','identity_unresolved')],'keep','no_usable_evidence')),
 ];
 
+const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+/** Compare exact fixture outcomes, including forbidden extra requests and
+ * unexpected candidate values. No raw fixture values are needed in the report. */
+export function evaluateSyntheticCase(s:Scenario,result:Result,calls:number,unexpectedCalls:number){
+ const e=s.expected;
+ const checks={
+  transport:calls===e.calls&&unexpectedCalls===0,
+  acquisition:result.slug===s.input.target&&result.sources.length===e.sources.length&&
+   e.sources.every((v,i)=>result.sources[i]?.id===s.input.requests[i]?.id&&result.sources[i]?.code===v.code&&result.sources[i]?.retryAt===v.retryAt),
+  identity:e.sources.every((v,i)=>result.sources[i]?.identity===v.identity),
+  reconciliation:result.phone.action===e.action&&result.phone.reason===e.reason&&Object.is(result.phone.current,s.input.currentPhone.current)&&same(result.phone.candidates,e.candidates),
+  social:same(result.socialCandidates,e.socials),
+ };
+ return checks;
+}
 export async function runSyntheticSimulation(){
  const cases=[];
+ const metrics={requestedSources:0,acceptedTarget:0,falseMatch:0,acceptedUnknown:0,withheldTarget:0,withheldOtherBranch:0,withheldUnknown:0,
+  transportCalls:0,unexpectedCalls:0,phone:{keep:0,propose:0,review:0},noUsableEvidence:0};
  for(const s of scenarios){
-   let calls=0;
-   const transport:SourceTransport=async(u)=>{calls++;const r=s.responses.get(u);if(!r)throw Error('unexpected_fixture_request');return r;};
+   let calls=0,unexpectedCalls=0;
+   const transport:SourceTransport=async(u)=>{calls++;const r=s.responses.get(u);if(!r){unexpectedCalls++;throw Error('unexpected_fixture_request');}return r;};
    const result=await simulateClinic(s.input,transport);
-   cases.push({name:s.name,calls,result,expectedAction:s.expectedAction,expectedReason:s.expectedReason,
-     pass:result.phone.action===s.expectedAction&&result.phone.reason===s.expectedReason});
+   const checks=evaluateSyntheticCase(s,result,calls,unexpectedCalls);
+   metrics.transportCalls+=calls;metrics.unexpectedCalls+=unexpectedCalls;
+   metrics.phone[result.phone.action]++;
+   if(result.phone.reason==='no_usable_evidence')metrics.noUsableEvidence++;
+   for(const [i,source] of s.expected.sources.entries()){
+    metrics.requestedSources++;
+    const accepted=result.sources[i]?.code==='available'&&result.sources[i]?.identity==='matched';
+    if(source.truth==='target')metrics[accepted?'acceptedTarget':'withheldTarget']++;
+    else if(source.truth==='other_branch')metrics[accepted?'falseMatch':'withheldOtherBranch']++;
+    else metrics[accepted?'acceptedUnknown':'withheldUnknown']++;
+   }
+   cases.push({name:s.name,calls,result,checks,expectedAction:s.expected.action,expectedReason:s.expected.reason,pass:Object.values(checks).every(Boolean)});
  }
- return {schemaVersion:1,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,cases};
+ return {schemaVersion:2,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
+}
+
+/** CI/CLI export: closed fixture names, codes and counts only. No source
+ * identifiers, raw values, URLs, phone numbers, body or candidate strings. */
+export function summarizeSyntheticSimulation(result:Awaited<ReturnType<typeof runSyntheticSimulation>>){
+ return {schemaVersion:result.schemaVersion,scope:result.scope,caseCount:result.caseCount,passed:result.passed,metrics:result.metrics,
+  cases:result.cases.map(c=>({name:c.name,pass:c.pass,checks:c.checks,calls:c.calls,
+   sourceCodes:c.result.sources.map(s=>s.code),identity:c.result.sources.map(s=>s.identity),
+   phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason,
+   phoneCandidateCount:c.result.phone.candidates.length,socialCandidateCount:c.result.socialCandidates.length}))};
 }

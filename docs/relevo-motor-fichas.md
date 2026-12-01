@@ -357,3 +357,7 @@ CI #192 aprobada, H26.5d validado. H26.4-04: acortadores conocidos no pueden rec
 ## H26.5 — Cierre técnico y regreso al desarrollo funcional
 
 CI #194 success en `8c3f43b8e85d219a0a3ed4668ab97f54f0fcc720`: 422/422 unitarias, 4/4 Worker, 109 E2E iniciales + 1 flaky resuelta, 11 omitidas. Revisión focalizada del implementador (no independiente) en `docs/admin/auditorias/h26-5-revision-focalizada.md`. Cuatro P2 remediados en alcance sintético; P1 contenido, H-11 abierta. GO funcional sintético / NO-GO piloto y escritor real. Siguiente H27.1: evaluación reproducible de adquisición, identidad y reconciliación, con métricas de abstenciones y errores por sede, sin red ni persistencia real. No merge, no despliegue.
+
+## H27.1 — Evaluación funcional sintética
+
+CI #195 aprobada. Se amplía la simulación de seis a doce escenarios y se compara oráculo exacto de transporte, adquisición, identidad, reconciliación y candidatos; métricas distinguen falsos matches y abstenciones. CLI v2 solo códigos y recuentos. Informe `docs/admin/auditorias/h27-1-evaluacion-funcional.md`. Tres pruebas nuevas, CI pendiente. Siguiente: reconciliación por campo más allá del teléfono, sin elevar candidatos a hechos confirmados. H-11 abierta, piloto bloqueado.
