@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSyntheticSimulation, evaluateSyntheticCase, scenarios, summarizeSyntheticSimulation } from '../../scripts/clinics/synthetic-simulation.ts';
-test('twenty-one synthetic acquisition/identity/reconciliation scenarios are deterministic',async()=>{
+test('twenty-six synthetic acquisition/identity/reconciliation scenarios are deterministic',async()=>{
   const a=await runSyntheticSimulation(),b=await runSyntheticSimulation();
-  assert.deepEqual(a,b);assert.equal(a.caseCount,21);assert.equal(a.passed,21);
+  assert.deepEqual(a,b);assert.equal(a.caseCount,26);assert.equal(a.passed,26);
   assert.ok(!JSON.stringify(a).includes('PRIVATE_SYNTHETIC_MARKER'));
   assert.equal(a.cases.find(c=>c.name==='inaccessible')?.calls,1);
   assert.equal(a.cases.find(c=>c.name==='other_branch')?.result.socialCandidates.length,0);
@@ -12,8 +12,8 @@ test('twenty-one synthetic acquisition/identity/reconciliation scenarios are det
 
 test('H27.1 metrics distinguish accepted targets, wrong branches and abstentions',async()=>{
  const r=await runSyntheticSimulation();
- assert.deepEqual(r.metrics,{requestedSources:23,acceptedTarget:15,falseMatch:0,acceptedUnknown:0,withheldTarget:2,withheldOtherBranch:1,withheldUnknown:5,
-  transportCalls:22,unexpectedCalls:0,phone:{keep:17,propose:2,review:2},noUsableEvidence:10,socialReviews:{keep:2,review:3},websiteReviews:{keep:3,review:2}});
+ assert.deepEqual(r.metrics,{requestedSources:29,acceptedTarget:20,falseMatch:0,acceptedUnknown:0,withheldTarget:2,withheldOtherBranch:2,withheldUnknown:5,
+  transportCalls:28,unexpectedCalls:0,phone:{keep:22,propose:2,review:2},noUsableEvidence:11,socialReviews:{keep:2,review:3},websiteReviews:{keep:3,review:2},identityReviews:{keep:3,review:4}});
  assert.equal(r.cases.find(c=>c.name==='self_corroborating_phone')?.result.phone.reason,'identity_unresolved');
  assert.equal(r.cases.find(c=>c.name==='candidate_only')?.result.socialCandidates.length,0);
 });
@@ -29,10 +29,10 @@ test('H27.1 oracle fails on otherwise correct decisions with wrong values, ident
 });
 test('H27.1 public synthetic report exports only fixture codes and counts',async()=>{
  const report=summarizeSyntheticSimulation(await runSyntheticSimulation());
- assert.equal(report.schemaVersion,4);
+ assert.equal(report.schemaVersion,5);
  const text=JSON.stringify(report);
  assert.doesNotMatch(text,/https?:|2222-|PRIVATE_SYNTHETIC_MARKER|sourceId|retryAt|fixture-a/);
- assert.equal(report.cases.length,21);
+ assert.equal(report.cases.length,26);
  assert.ok(report.cases.every(c=>c.pass&&Object.values(c.checks).every(Boolean)));
 });
 
@@ -60,4 +60,21 @@ test('H27.3 website reconciliation distinguishes designation, retirement, redire
  const c=r.cases.find(c=>c.name==='website_new')!;
  assert.equal(c.result.websiteReview?.scope,'candidate_only');
  assert.equal(evaluateSyntheticCase(scenarios[r.cases.indexOf(c)],{...c.result,websiteReview:undefined},c.calls,0).website,false);
+});
+
+test('H27.4 identity changes remain review-only, with independent anchors for each field',async()=>{
+ const r=await runSyntheticSimulation();
+ assert.deepEqual(r.cases.find(c=>c.name==='branch_contact')?.result.identityReviews,{});
+ const c=r.cases.find(c=>c.name==='identity_name_change')!;
+ assert.equal(c.result.identityReviews.nombre?.reason,'protected_decision');
+ assert.equal(c.result.identityReviews.zona?.reason,'agrees');
+ assert.equal(c.result.identityReviews.direccion?.reason,'agrees');
+ assert.equal(r.cases.find(c=>c.name==='identity_address_change')?.result.identityReviews.direccion?.reason,'protected_decision');
+ assert.equal(r.cases.find(c=>c.name==='identity_address_self_anchor')?.result.identityReviews.direccion?.reason,'identity_unresolved');
+ assert.equal(r.cases.find(c=>c.name==='identity_other_branch')?.result.identityReviews.nombre?.reason,'no_usable_evidence');
+ assert.equal(r.cases.find(c=>c.name==='identity_zone_conflict')?.result.identityReviews.zona?.reason,'conflict');
+ assert.ok(r.cases.flatMap(c=>Object.values(c.result.identityReviews)).every(v=>v.scope==='candidate_only'));
+ assert.equal(evaluateSyntheticCase(scenarios[r.cases.indexOf(c)],{...c.result,identityReviews:{}},c.calls,0).identityFields,false);
+ const exported=JSON.stringify(summarizeSyntheticSimulation(r));
+ assert.doesNotMatch(exported,/Veterinaria A Renovada|Calle Nueva A|Zona Nueva A|Zona Alterna A/);
 });

@@ -2,6 +2,7 @@ import { HostCooldowns } from './host-cooldowns.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
+import {identityCandidateFields,identityAnchorKey,type IdentityCandidateCapture} from './identity-candidate-review.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
 /** No live transport is bundled. The transport must enforce DNS/IP policy,
@@ -91,7 +92,7 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 }
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now):Promise<AcquisitionResult>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
   const controller = new AbortController();
@@ -166,12 +167,19 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
     branchUrl: e.observed.branchUrl === request.url && identity.signals.includes('branch_url') ? request.url : undefined,
     phones: e.contacts.map(contact => contact.value),
   };
+  // Capture bounded texts only on explicit opt-in, after unique entity match
+  // and public_fact permission. Never attach them to acquisition diagnostics.
+  if(capture)for(const field of identityCandidateFields){
+    if(!capture.fields.includes(field))continue;
+    const value=canonicalFieldValue(field,e.observed[identityAnchorKey[field]]);
+    if(value!==null)capture.accept({sourceId:request.id,field,value});
+  }
   return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
   const results:AcquisitionResult[]=[];
   for(const request of requests){
@@ -189,7 +197,7 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture);
     if(r.code==='rate_limited'||r.code==='temporary_failure') {
       const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
       results.push({...r,retryAt:pause.retryAt});

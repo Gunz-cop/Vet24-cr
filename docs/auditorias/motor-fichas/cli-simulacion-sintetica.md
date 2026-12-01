@@ -13,3 +13,7 @@ Facebook e Instagram se reconcilian por separado únicamente con baseline explí
 ## H27.3 — Reconciliación web
 
 Solo se evalúa una URL exacta recuperada con permiso public_fact, identidad resuelta y designación explícita de su registro como candidato web; una página de contacto no se promueve por ser fuente. Se excluye el ancla URL al comprobar identidad. Se conserva la ficha, se aplican retiros explícitos por href/host y la política de acortadores, y cualquier propuesta nueva requiere revisión editorial. No se sigue redirect ni se deriva home. Cinco casos elevan el reporte v4 a 21 escenarios; se exportan únicamente códigos y recuentos. Sin red real ni autoridad de publicación.
+
+## H27.4 — Reconciliación de identidad y dirección
+
+Captura opcional en memoria de nombre, zona y dirección de una única entidad adquirida con permiso public_fact e identidad resuelta. No se incorporan textos nuevos al resultado ordinario de adquisición, ni a los hechos de evidencia. Solo campos con baseline explícito; se elimina el ancla del campo evaluado para cada fuente antes de considerar coincidencia o discrepancia. Toda modificación queda protegida y en revisión, nunca como propuesta. No se infiere provincia ni coordenadas. Cinco escenarios adicionales: cambio de nombre y dirección, autoancla, otra sede y zonas contradictorias. Reporte v5 con códigos y recuentos exclusivamente; sin red real ni persistencia.

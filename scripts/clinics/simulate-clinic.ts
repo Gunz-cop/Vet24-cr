@@ -7,6 +7,7 @@ import type { FieldReview, FieldReviewInput } from './field-review.ts';
 import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandidate,type SocialReview,type SocialReviewInput} from './social-candidate-review.ts';
 
 import {reconcileWebsite,type WebsiteBaseline,type WebsiteReview} from './website-candidate-review.ts';
+import {identityCandidateFields,reconcileIdentityCandidate,type IdentityCandidate,type IdentityCandidateField,type IdentityCandidateReview,type IdentityBaseline} from './identity-candidate-review.ts';
 
 export type SimulationInput={
   target:string; catalog:readonly BranchAnchor[];
@@ -16,6 +17,8 @@ export type SimulationInput={
   // Omitted fields have no trusted baseline; never treat absence as an empty profile.
   currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
   currentWeb?:WebsiteBaseline;
+  // Explicit baseline only; no implicit empty or automatic identity changes.
+  currentIdentity?:Readonly<Partial<Record<IdentityCandidateField,IdentityBaseline>>>;
   now:Date;
   // Shared across every sequential batch in one controlled run.
   cooldowns?:HostCooldowns;
@@ -25,12 +28,16 @@ export type SimulationResult={
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
   websiteReview?:WebsiteReview;
+  identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
 };
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
  * confirmed facts. The caller is responsible for the private/public boundary. */
 export async function simulateClinic(input:SimulationInput, transport:SourceTransport):Promise<SimulationResult>{
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
-  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns);
+  const identityCandidates:IdentityCandidate[]=[];
+  const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
+  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
+    captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
@@ -52,8 +59,13 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
     const current=input.currentSocials?.[field];
     if(current)socialReviews[field]=reconcileSocialCandidates(field,input.target,current,socials,{catalog:input.catalog,bySource});
   }
+  const identityReviews:SimulationResult['identityReviews']={};
+  for(const field of captureFields){
+    const baseline=input.currentIdentity?.[field];
+    if(baseline)identityReviews[field]=reconcileIdentityCandidate(field,input.target,baseline,identityCandidates,{catalog:input.catalog,bySource});
+  }
   return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
     phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
-    socialCandidates:socials,socialReviews,
+    socialCandidates:socials,socialReviews,identityReviews,
     ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})};
 }

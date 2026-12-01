@@ -110,3 +110,25 @@ test('caller cancellation settles the current source and skips the rest of the b
   assert.equal(calls, 1);
   assert.deepEqual(results.map(result => result.code), ['cancelled', 'cancelled']);
 });
+
+test('H27.4 candidate capture is explicit, bounded and separate from acquisition diagnostics',async()=>{
+ const marker='PRIVATE_SYNTHETIC_MARKER';
+ const captured:import('../../scripts/clinics/identity-candidate-review.ts').IdentityCandidate[]=[];
+ const capture={fields:['nombre'] as const,accept:(c:typeof captured[number])=>captured.push(c)};
+ const t=transport({...entity,name:marker});
+ const ordinary=await acquire(t);
+ assert.ok(!JSON.stringify(ordinary).includes(marker));
+ const result=await acquireSource(req,a.slug,catalog,allowed,t,now,undefined,undefined,capture);
+ assert.equal(result.code,'available');
+ assert.deepEqual(captured,[{sourceId:'s1',field:'nombre',value:marker}]);
+ assert.deepEqual(result,ordinary);
+ captured.length=0;
+ for(const [request,body] of [
+  [{...req,reuse:'candidate_only' as const},entity],
+  [req,{...entity,name:b.name,address:{streetAddress:b.address,addressLocality:b.zone},url:b.branchUrls[0]}],
+  [req,{...entity,name:'x'.repeat(161)}]
+ ] as const){
+  await acquireSource(request,a.slug,catalog,allowed,transport(body),now,undefined,undefined,capture);
+  assert.deepEqual(captured,[]);
+ }
+});

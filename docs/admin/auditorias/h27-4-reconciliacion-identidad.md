@@ -1,0 +1,11 @@
+# H27.4 — Reconciliación funcional de nombre, zona y dirección
+
+Base `d790d5bfabecabf5916ccb88abf4d016b8f57680`, CI #198 success: 434 unitarias, 4 Worker, 109 E2E iniciales y una flaky resuelta, 11 omitidas, 21/21 escenarios, cero falsos matches sintéticos. El nuevo reconciliador recibe baseline explícito y candidatos optativos de `nombre`, `zona`, `direccion` de una sola entidad adquirida con identidad resuelta y permiso public_fact. Conserva el resultado ordinario del adaptador sin textos no coincidentes: el callback optativo recibe solo campos acotados y canonicalizados, no HTML ni documento completo. Nunca se adjuntan al resultado de adquisición o al contrato EvidenceV2. Se retira el ancla del campo en revisión por cada registro contribuyente (incluso duplicados) y se exige que el resto de las anclas resuelva la sede. Todo cambio de identidad está protegido y queda en review; no se deriva provincia, ubicación o urgencias. No se infiere retiro a partir de fuente inaccesible.
+
+## Evaluación
+
+Cinco escenarios adicionales: cambio de nombre con zona/dirección concordantes, dirección nueva, autoancla de dirección, otra sucursal, zonas contradictorias. Oráculo y reporte v5 incluyen decisión exacta y exportan únicamente acciones/motivos/recuentos. Métricas esperadas pendientes de CI: 26 escenarios, 29 solicitudes, 28 llamadas, 20 fuentes objetivo aceptadas, cero falsos matches; 3 conservaciones y 4 revisiones de identidad. Seis pruebas nuevas: cuatro del núcleo, una de captura y una integrada. Reproducir `node --test tests/unit/identity-candidate-review.test.ts tests/unit/clinic-acquisition.test.ts tests/unit/clinic-simulation.test.ts` y `npm run research:simulate`. Suite local no ejecutada aquí.
+
+## Límites
+
+Captura optativa no es detector de datos personales: caller debe mantenerla exclusivamente en memoria privada/sintética. No se acredita veracidad de un texto nuevo ni mudanza; el modelo se abstiene cuando faltan anclas independientes o hay otras sedes en conflicto. Sin geocodificación, red real, sidecars, escritura de catálogo ni cambios en main/D1/producción. H-11 abierta y #46 bloqueante; siguiente: evaluación multisedes con cooldown compartido y cobertura por campo, sin activar piloto.

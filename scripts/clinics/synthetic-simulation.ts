@@ -30,6 +30,7 @@ type Expected={
   socials:Result['socialCandidates'];
   socialReviews:Result['socialReviews'];
   websiteReview?:Result['websiteReview'];
+  identityReviews:Result['identityReviews'];
 };
 type Scenario={name:string;input:SimulationInput;responses:ReadonlyMap<string,TransportResponse>;expected:Expected};
 const base:SimulationInput={target:a.slug,catalog:[a,b],requests:[request('s1')],allowedUrls:new Set([url,second]),currentPhone:{current:'2222-1111'},now};
@@ -38,7 +39,7 @@ const accepted=()=>source('target','available','matched');
 const unknown=(code:string)=>source('unknown',code);
 const social=(sourceId:string):Result['socialCandidates'][number]=>({sourceId,field:'facebook',value:'https://facebook.com/fixture-vet-a',status:'unverified'});
 const expected=(calls:number,sources:SourceExpectation[],action:Expected['action'],reason:Expected['reason'],
- candidates:Expected['candidates']=[],socials:Expected['socials']=[],socialReviews:Expected['socialReviews']={},websiteReview?:Expected['websiteReview']):Expected=>({calls,sources,action,reason,candidates,socials,socialReviews,websiteReview});
+ candidates:Expected['candidates']=[],socials:Expected['socials']=[],socialReviews:Expected['socialReviews']={},websiteReview?:Expected['websiteReview'],identityReviews:Expected['identityReviews']={}):Expected=>({calls,sources,action,reason,candidates,socials,socialReviews,websiteReview,identityReviews});
 const scenario=(name:string,patch:Partial<SimulationInput>,responses:Map<string,TransportResponse>,oracle:Expected):Scenario=>({
  name,input:{...base,...patch},responses,expected:oracle});
 const fb='https://facebook.com/fixture-vet-a',ig='https://instagram.com/fixture.vet.a',otherFb='https://facebook.com/fixture-other';
@@ -52,6 +53,10 @@ const webInput={requests:[request('s1',web)],allowedUrls:new Set([web])};
 type WebReview=NonNullable<Result['websiteReview']>;
 const webDecision=(current:string,action:WebReview['action'],reason:WebReview['reason'],candidates:string[]=[]):WebReview=>
  ({current,action,reason,candidates,scope:'candidate_only'});
+type IdentityReview=NonNullable<Result['identityReviews']['nombre']>;
+const identityDecision=(current:IdentityReview['current'],action:IdentityReview['action'],reason:IdentityReview['reason'],candidates:IdentityReview['candidates']=[]):IdentityReview=>
+ ({current,action,reason,candidates,scope:'candidate_only'});
+const changedName='Veterinaria A Renovada',changedAddress='Calle Nueva A',zone1='Zona Nueva A',zone2='Zona Alterna A';
 const limited=source('unknown','rate_limited',null,'2026-11-29T12:02:00.000Z');
 // Expectations are authored fixture oracles, not derived from engine outputs.
 // "truth" is the synthetic source's intended branch association, not real evidence.
@@ -98,6 +103,29 @@ export const scenarios:readonly Scenario[]=[
  scenario('website_self_anchor',{...webInput,catalog:[{...a,branchUrls:[web]},b],currentWeb:{current:'',candidateSourceIds:['s1']}},
   new Map([[web,response(web,{'@type':'VeterinaryCare',name:a.name,url:web})]]),
   expected(1,[accepted()],'keep','no_usable_evidence',[],[],{},webDecision('','review','identity_unresolved'))),
+ scenario('identity_name_change',{currentIdentity:{nombre:{current:a.name},zona:{current:a.zone},direccion:{current:a.address}}},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),name:changedName})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1')],{},undefined,{
+   nombre:identityDecision(a.name,'review','protected_decision',[changedName]),
+   zona:identityDecision(a.zone,'keep','agrees',[a.zone]),
+   direccion:identityDecision(a.address,'keep','agrees',[a.address])})),
+ scenario('identity_address_change',{currentIdentity:{direccion:{current:a.address}}},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),address:{addressLocality:a.zone,streetAddress:changedAddress}})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[social('s1')],{},undefined,{
+   direccion:identityDecision(a.address,'review','protected_decision',[changedAddress])})),
+ scenario('identity_address_self_anchor',{currentIdentity:{direccion:{current:a.address}}},
+  new Map([[url,response(url,{'@type':'VeterinaryCare',address:{streetAddress:a.address},telephone:'2222-1111'})]]),
+  expected(1,[accepted()],'keep','agrees',['2222-1111'],[],{},undefined,{
+   direccion:identityDecision(a.address,'review','identity_unresolved')})),
+ scenario('identity_other_branch',{currentIdentity:{nombre:{current:a.name}}},
+  new Map([[url,response(url,entity(b,'2222-4444'))]]),
+  expected(1,[source('other_branch','identity_unresolved')],'keep','no_usable_evidence',[],[],{},undefined,{
+   nombre:identityDecision(a.name,'keep','no_usable_evidence')})),
+ scenario('identity_zone_conflict',{currentIdentity:{zona:{current:a.zone}},requests:[request('s1'),request('s2',second)]},
+  new Map([[url,response(url,{...entity(a,'2222-1111'),address:{addressLocality:zone1,streetAddress:a.address}})],
+   [second,response(second,{...entity(a,'2222-1111'),address:{addressLocality:zone2,streetAddress:a.address}})]]),
+  expected(2,[accepted(),accepted()],'keep','agrees',['2222-1111'],[social('s1'),social('s2')],{},undefined,{
+   zona:identityDecision(a.zone,'review','conflict',[zone1,zone2])})),
 ];
 
 const same=isDeepStrictEqual;
@@ -113,13 +141,14 @@ export function evaluateSyntheticCase(s:Scenario,result:Result,calls:number,unex
   reconciliation:result.phone.action===e.action&&result.phone.reason===e.reason&&Object.is(result.phone.current,s.input.currentPhone.current)&&same(result.phone.candidates,e.candidates),
   social:same(result.socialCandidates,e.socials)&&same(result.socialReviews,e.socialReviews),
   website:same(result.websiteReview,e.websiteReview),
+  identityFields:same(result.identityReviews,e.identityReviews),
  };
  return checks;
 }
 export async function runSyntheticSimulation(){
  const cases=[];
  const metrics={requestedSources:0,acceptedTarget:0,falseMatch:0,acceptedUnknown:0,withheldTarget:0,withheldOtherBranch:0,withheldUnknown:0,
-  transportCalls:0,unexpectedCalls:0,phone:{keep:0,propose:0,review:0},noUsableEvidence:0,socialReviews:{keep:0,review:0},websiteReviews:{keep:0,review:0}};
+  transportCalls:0,unexpectedCalls:0,phone:{keep:0,propose:0,review:0},noUsableEvidence:0,socialReviews:{keep:0,review:0},websiteReviews:{keep:0,review:0},identityReviews:{keep:0,review:0}};
  for(const s of scenarios){
    let calls=0,unexpectedCalls=0;
    const transport:SourceTransport=async(u)=>{calls++;const r=s.responses.get(u);if(!r){unexpectedCalls++;throw Error('unexpected_fixture_request');}return r;};
@@ -129,6 +158,7 @@ export async function runSyntheticSimulation(){
    metrics.phone[result.phone.action]++;
    for(const review of Object.values(result.socialReviews))metrics.socialReviews[review.action]++;
    if(result.websiteReview)metrics.websiteReviews[result.websiteReview.action]++;
+   for(const review of Object.values(result.identityReviews))metrics.identityReviews[review.action]++;
    if(result.phone.reason==='no_usable_evidence')metrics.noUsableEvidence++;
    for(const [i,source] of s.expected.sources.entries()){
     metrics.requestedSources++;
@@ -139,7 +169,7 @@ export async function runSyntheticSimulation(){
    }
    cases.push({name:s.name,calls,result,checks,expectedAction:s.expected.action,expectedReason:s.expected.reason,pass:Object.values(checks).every(Boolean)});
  }
- return {schemaVersion:4,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
+ return {schemaVersion:5,scope:'synthetic-simulation-only',caseCount:cases.length,passed:cases.filter(c=>c.pass).length,metrics,cases};
 }
 
 /** CI/CLI export: closed fixture names, codes and counts only. No source
@@ -151,5 +181,6 @@ export function summarizeSyntheticSimulation(result:Awaited<ReturnType<typeof ru
    phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason,
    phoneCandidateCount:c.result.phone.candidates.length,socialCandidateCount:c.result.socialCandidates.length,
    socialReviews:Object.fromEntries(Object.entries(c.result.socialReviews).map(([field,review])=>[field,{action:review.action,reason:review.reason,candidateCount:review.candidates.length}])),
+   identityReviews:Object.fromEntries(Object.entries(c.result.identityReviews).map(([field,review])=>[field,{action:review.action,reason:review.reason,candidateCount:review.candidates.length}])),
    ...(c.result.websiteReview?{websiteReview:{action:c.result.websiteReview.action,reason:c.result.websiteReview.reason,candidateCount:c.result.websiteReview.candidates.length}}:{})}))};
 }
