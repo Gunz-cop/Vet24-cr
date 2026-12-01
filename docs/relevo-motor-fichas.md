@@ -377,3 +377,7 @@ CI #198 aprobada: 434 unitarias, 4/4 Worker, 109 E2E iniciales + 1 flaky resuelt
 ## H27.5 — Coordinación multisedes
 
 CI #199 success: 440 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omitidas, 26/26 escenarios. Nuevo lote secuencial sintético con cooldown compartido y presupuesto global, seis sedes ficticias y métricas por siete campos. Cinco pruebas nuevas. Informe `docs/admin/auditorias/h27-5-simulacion-multisedes.md`. CI propia pendiente. Siguiente: consolidar manifiesto de evaluación funcional y criterios P1, con cobertura de campos no soportados explícita; sin piloto real ni escritura. H-11 y #46 abiertos.
+
+## H27.6 — Contrato de aceptación funcional sintético
+
+CI #200 success: 445 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omitidas, 26/26 escenarios y lote de seis sedes aprobado. Nuevo gate congelado de inventario de escenarios, checks y cobertura; CLI v7 y CI incluyen estado sintético y campos no evaluados, sin autorizar piloto ni publicación. Cinco pruebas nuevas. Informe `docs/admin/auditorias/h27-6-aceptacion-p1-sintetica.md`. CI propia pendiente. Siguiente: evaluación focalizada independiente de H27.1–H27.6 antes de considerar P1 operativo, y preparación del expediente privado H-11; seguir trabajando en los campos ordinarios no cubiertos sin habilitar red. H-11 y #46 abiertos.
