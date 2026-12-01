@@ -365,3 +365,7 @@ CI #195 aprobada. Se amplía la simulación de seis a doce escenarios y se compa
 ## H27.2 — Reconciliación social sintética
 
 CI #196 aprobada: 425 unitarias, 4/4 Worker, 110 E2E, 11 omitidas y 12/12 escenarios. Nuevo reconciliador Facebook/Instagram con baseline explícito y estado candidato, nunca propuesta publicable. Cuatro escenarios más y cuatro pruebas nuevas; reporte v3. Informe `docs/admin/auditorias/h27-2-reconciliacion-social.md`. CI propia pendiente. Siguiente: reconciliación de otros campos sustentados por evidencia sintética y evaluación por sede, manteniendo bloqueos H-11/#46.
+
+## H27.3 — Sitio web candidato
+
+CI #197 success: 429 unitarias, 4/4 Worker, 110 E2E, 11 omitidas, 16/16 escenarios; catálogo 112/112 parseables, una incidencia de auditoría pendiente. Nuevo núcleo web con designación explícita, retiro, identidad independiente de la URL y decisión candidate_only. Cinco escenarios más y cinco pruebas nuevas. Informe `docs/admin/auditorias/h27-3-reconciliacion-web.md`. CI propia pendiente. Siguiente: reconciliación de identidad/dirección con anclas independientes y sin promover datos adquiridos a hechos confirmados. H-11 y #46 abiertos, piloto bloqueado.

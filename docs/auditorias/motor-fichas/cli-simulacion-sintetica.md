@@ -9,3 +9,7 @@ Se conservan los seis escenarios originales y se añaden marca compartida, grafo
 ## H27.2 — Reconciliación de candidatos sociales
 
 Facebook e Instagram se reconcilian por separado únicamente con baseline explícito, sin agregar perfiles a los hechos ni producir `propose`. Se conserva el valor original al coincidir, se bloquea retiro, y un perfil nuevo/conflictivo/protegido o identidad insuficiente requiere revisión. Cada registro contribuyente debe identificar la sede sin usar su URL como ancla. La coincidencia no acredita titularidad del perfil. Cuatro casos integrados elevan la evaluación a 16; reporte v3 agrega acciones, motivos y recuentos por campo, sin valores de perfil. No se altera el catálogo ni el flujo editorial.
+
+## H27.3 — Reconciliación web
+
+Solo se evalúa una URL exacta recuperada con permiso public_fact, identidad resuelta y designación explícita de su registro como candidato web; una página de contacto no se promueve por ser fuente. Se excluye el ancla URL al comprobar identidad. Se conserva la ficha, se aplican retiros explícitos por href/host y la política de acortadores, y cualquier propuesta nueva requiere revisión editorial. No se sigue redirect ni se deriva home. Cinco casos elevan el reporte v4 a 21 escenarios; se exportan únicamente códigos y recuentos. Sin red real ni autoridad de publicación.

@@ -6,6 +6,8 @@ import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
 import type { FieldReview, FieldReviewInput } from './field-review.ts';
 import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandidate,type SocialReview,type SocialReviewInput} from './social-candidate-review.ts';
 
+import {reconcileWebsite,type WebsiteBaseline,type WebsiteReview} from './website-candidate-review.ts';
+
 export type SimulationInput={
   target:string; catalog:readonly BranchAnchor[];
   requests:readonly SourceRequest[]; allowedUrls:ReadonlySet<string>;
@@ -13,6 +15,7 @@ export type SimulationInput={
   currentPhone:Omit<FieldReviewInput,'observations'>;
   // Omitted fields have no trusted baseline; never treat absence as an empty profile.
   currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
+  currentWeb?:WebsiteBaseline;
   now:Date;
   // Shared across every sequential batch in one controlled run.
   cooldowns?:HostCooldowns;
@@ -21,6 +24,7 @@ export type SimulationResult={
   slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null}[];
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
+  websiteReview?:WebsiteReview;
 };
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
  * confirmed facts. The caller is responsible for the private/public boundary. */
@@ -50,5 +54,6 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   }
   return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
     phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
-    socialCandidates:socials,socialReviews};
+    socialCandidates:socials,socialReviews,
+    ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})};
 }

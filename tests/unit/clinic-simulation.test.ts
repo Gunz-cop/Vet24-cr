@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSyntheticSimulation, evaluateSyntheticCase, scenarios, summarizeSyntheticSimulation } from '../../scripts/clinics/synthetic-simulation.ts';
-test('sixteen synthetic acquisition/identity/reconciliation scenarios are deterministic',async()=>{
+test('twenty-one synthetic acquisition/identity/reconciliation scenarios are deterministic',async()=>{
   const a=await runSyntheticSimulation(),b=await runSyntheticSimulation();
-  assert.deepEqual(a,b);assert.equal(a.caseCount,16);assert.equal(a.passed,16);
+  assert.deepEqual(a,b);assert.equal(a.caseCount,21);assert.equal(a.passed,21);
   assert.ok(!JSON.stringify(a).includes('PRIVATE_SYNTHETIC_MARKER'));
   assert.equal(a.cases.find(c=>c.name==='inaccessible')?.calls,1);
   assert.equal(a.cases.find(c=>c.name==='other_branch')?.result.socialCandidates.length,0);
@@ -12,8 +12,8 @@ test('sixteen synthetic acquisition/identity/reconciliation scenarios are determ
 
 test('H27.1 metrics distinguish accepted targets, wrong branches and abstentions',async()=>{
  const r=await runSyntheticSimulation();
- assert.deepEqual(r.metrics,{requestedSources:18,acceptedTarget:11,falseMatch:0,acceptedUnknown:0,withheldTarget:2,withheldOtherBranch:1,withheldUnknown:4,
-  transportCalls:17,unexpectedCalls:0,phone:{keep:12,propose:2,review:2},noUsableEvidence:8,socialReviews:{keep:2,review:3}});
+ assert.deepEqual(r.metrics,{requestedSources:23,acceptedTarget:15,falseMatch:0,acceptedUnknown:0,withheldTarget:2,withheldOtherBranch:1,withheldUnknown:5,
+  transportCalls:22,unexpectedCalls:0,phone:{keep:17,propose:2,review:2},noUsableEvidence:10,socialReviews:{keep:2,review:3},websiteReviews:{keep:3,review:2}});
  assert.equal(r.cases.find(c=>c.name==='self_corroborating_phone')?.result.phone.reason,'identity_unresolved');
  assert.equal(r.cases.find(c=>c.name==='candidate_only')?.result.socialCandidates.length,0);
 });
@@ -29,10 +29,10 @@ test('H27.1 oracle fails on otherwise correct decisions with wrong values, ident
 });
 test('H27.1 public synthetic report exports only fixture codes and counts',async()=>{
  const report=summarizeSyntheticSimulation(await runSyntheticSimulation());
- assert.equal(report.schemaVersion,3);
+ assert.equal(report.schemaVersion,4);
  const text=JSON.stringify(report);
  assert.doesNotMatch(text,/https?:|2222-|PRIVATE_SYNTHETIC_MARKER|sourceId|retryAt|fixture-a/);
- assert.equal(report.cases.length,16);
+ assert.equal(report.cases.length,21);
  assert.ok(report.cases.every(c=>c.pass&&Object.values(c.checks).every(Boolean)));
 });
 
@@ -49,4 +49,15 @@ test('H27.2 social profiles are reconciled only against explicit baselines and n
  assert.ok(r.cases.flatMap(c=>Object.values(c.result.socialReviews)).every(x=>x.scope==='candidate_only'&&(x.action==='keep'||x.action==='review')));
  const index=r.cases.indexOf(mixed);
  assert.equal(evaluateSyntheticCase(scenarios[index],{...mixed.result,socialReviews:{}},mixed.calls,0).social,false);
+});
+
+test('H27.3 website reconciliation distinguishes designation, retirement, redirects and independent identity',async()=>{
+ const r=await runSyntheticSimulation();
+ assert.equal(r.cases.find(c=>c.name==='branch_contact')?.result.websiteReview,undefined);
+ for(const [name,reason] of [['website_new','website_review_required'],['website_source_not_designated','no_usable_evidence'],['website_retired_host','retired_value'],['website_redirect','no_usable_evidence'],['website_self_anchor','identity_unresolved']]){
+  assert.equal(r.cases.find(c=>c.name===name)?.result.websiteReview?.reason,reason);
+ }
+ const c=r.cases.find(c=>c.name==='website_new')!;
+ assert.equal(c.result.websiteReview?.scope,'candidate_only');
+ assert.equal(evaluateSyntheticCase(scenarios[r.cases.indexOf(c)],{...c.result,websiteReview:undefined},c.calls,0).website,false);
 });
