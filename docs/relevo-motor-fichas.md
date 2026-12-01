@@ -373,3 +373,7 @@ CI #197 success: 429 unitarias, 4/4 Worker, 110 E2E, 11 omitidas, 16/16 escenari
 ## H27.4 — Identidad y dirección en revisión
 
 CI #198 aprobada: 434 unitarias, 4/4 Worker, 109 E2E iniciales + 1 flaky resuelta, 11 omitidas, 21/21 escenarios. Captura de candidatos de identidad optativa y separada de diagnósticos, reconciliación protegida sin autoancla. Cinco escenarios más y seis pruebas nuevas. Informe `docs/admin/auditorias/h27-4-reconciliacion-identidad.md`. CI propia pendiente. Siguiente: simulación multisedes con cooldown compartido y métricas de cobertura por campo, sin datos reales. H-11 abierta, #46 y piloto real bloqueados.
+
+## H27.5 — Coordinación multisedes
+
+CI #199 success: 440 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omitidas, 26/26 escenarios. Nuevo lote secuencial sintético con cooldown compartido y presupuesto global, seis sedes ficticias y métricas por siete campos. Cinco pruebas nuevas. Informe `docs/admin/auditorias/h27-5-simulacion-multisedes.md`. CI propia pendiente. Siguiente: consolidar manifiesto de evaluación funcional y criterios P1, con cobertura de campos no soportados explícita; sin piloto real ni escritura. H-11 y #46 abiertos.
