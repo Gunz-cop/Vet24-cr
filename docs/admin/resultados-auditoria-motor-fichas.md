@@ -83,3 +83,7 @@ CI #191 aprobada: 410 unitarias, 4 Worker, 110 E2E, 11 omitidas. H26.4-03: halla
 ## H26.5e — Destino directo versus alias
 
 CI #192 aprobada, H26.5d validado. H26.4-04: acortadores conocidos no pueden recibir autorización ordinaria como destino directo; diagnóstico, almacén editorial, outbox, proyector y CLI comparten política explícita. Seis contrapruebas nuevas. Informe `docs/admin/auditorias/h26-5e-direct-shorteners.md`. CI propia pendiente; lista no exhaustiva, sin resolución de redirecciones en red. Tras validación, revisión focalizada H26.5 y retorno a desarrollo funcional aislado. H-11 abierta, piloto bloqueado.
+
+## H26.5 — Cierre técnico y regreso al desarrollo funcional
+
+CI #194 success en `8c3f43b8e85d219a0a3ed4668ab97f54f0fcc720`: 422/422 unitarias, 4/4 Worker, 109 E2E iniciales + 1 flaky resuelta, 11 omitidas. Revisión focalizada del implementador (no independiente) en `docs/admin/auditorias/h26-5-revision-focalizada.md`. Cuatro P2 remediados en alcance sintético; P1 contenido, H-11 abierta. GO funcional sintético / NO-GO piloto y escritor real. Siguiente H27.1: evaluación reproducible de adquisición, identidad y reconciliación, con métricas de abstenciones y errores por sede, sin red ni persistencia real. No merge, no despliegue.
