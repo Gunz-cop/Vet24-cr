@@ -25,3 +25,7 @@ La CLI sintética v6 conserva los 26 escenarios individuales y añade un lote se
 ## H27.6 — Contrato congelado de regresión P1 sintética
 
 CLI v7 incluye `acceptance`: gate independiente de la lista de casos generada en tiempo de ejecución. Congela los 26 nombres de escenarios y los checks exigidos, los denominadores y resultados de adquisición, los checks del lote de seis sedes y cobertura de siete campos. No acepta una suite reducida aunque todos sus casos restantes pasen. Un cambio intencional requiere revisar y actualizar el contrato. Explicita campos fuera de evaluación y mantiene `realPilot` y `publication` como no autorizados; recuperación y conservación reales son null, no 100%. CI exige también este gate. No autentica artefactos externos ni constituye aprobación operativa.
+
+## H28.1 — Extensión de contactos ordinarios
+
+CLI v8 conserva aceptación congelada H27.6 y añade `additionalContacts`, siete escenarios independientes de telefono2 y whatsapp con rol explícito y baseline optativo; no hay inferencia por posición o prefijo, ni rol de urgencia. Candidatos únicamente para revisión, con identidad independiente de teléfonos. El gate histórico conserva su alcance; los campos adicionales se evalúan en extensión separada. CI exige ambos éxitos. Sin datos reales.

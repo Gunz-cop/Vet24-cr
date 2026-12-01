@@ -9,11 +9,14 @@ import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandi
 import {reconcileWebsite,type WebsiteBaseline,type WebsiteReview} from './website-candidate-review.ts';
 import {identityCandidateFields,reconcileIdentityCandidate,type IdentityCandidate,type IdentityCandidateField,type IdentityCandidateReview,type IdentityBaseline} from './identity-candidate-review.ts';
 
+import {additionalContactFields,reconcileAdditionalContact,type AdditionalContactField,type AdditionalContactBaseline,type AdditionalContactCandidate,type AdditionalContactReview} from './additional-contact-review.ts';
+
 export type SimulationInput={
   target:string; catalog:readonly BranchAnchor[];
   requests:readonly SourceRequest[]; allowedUrls:ReadonlySet<string>;
   // Supplied from the independently reviewed current record, never from retrieval.
   currentPhone:Omit<FieldReviewInput,'observations'>;
+  currentAdditionalContacts?:Readonly<Partial<Record<AdditionalContactField,AdditionalContactBaseline>>>;
   // Omitted fields have no trusted baseline; never treat absence as an empty profile.
   currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
   currentWeb?:WebsiteBaseline;
@@ -28,6 +31,7 @@ export type SimulationResult={
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
   websiteReview?:WebsiteReview;
+  additionalContactReviews?:Partial<Record<AdditionalContactField,AdditionalContactReview>>;
   identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
 };
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
@@ -35,9 +39,12 @@ export type SimulationResult={
 export async function simulateClinic(input:SimulationInput, transport:SourceTransport):Promise<SimulationResult>{
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
   const identityCandidates:IdentityCandidate[]=[];
+  const extraCandidates:AdditionalContactCandidate[]=[];
+  const extraFields=additionalContactFields.filter(field=>input.currentAdditionalContacts?.[field]!==undefined);
   const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
   const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
-    captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined);
+    captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined,
+    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
@@ -64,8 +71,14 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
     const baseline=input.currentIdentity?.[field];
     if(baseline)identityReviews[field]=reconcileIdentityCandidate(field,input.target,baseline,identityCandidates,{catalog:input.catalog,bySource});
   }
+  const extraReviews:NonNullable<SimulationResult['additionalContactReviews']>={};
+  for(const field of extraFields){
+    const baseline=input.currentAdditionalContacts?.[field];
+    if(baseline)extraReviews[field]=reconcileAdditionalContact(field,input.target,baseline,extraCandidates,{catalog:input.catalog,bySource});
+  }
   return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null})),
     phone:reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource}),
     socialCandidates:socials,socialReviews,identityReviews,
+    ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
     ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})};
 }

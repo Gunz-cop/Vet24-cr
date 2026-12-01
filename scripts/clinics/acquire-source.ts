@@ -2,6 +2,7 @@ import { HostCooldowns } from './host-cooldowns.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue } from './field-values.ts';
+import {extractAdditionalContacts,type AdditionalContact,type AdditionalContactCapture} from './additional-contact-review.ts';
 import {identityCandidateFields,identityAnchorKey,type IdentityCandidateCapture} from './identity-candidate-review.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
@@ -41,8 +42,8 @@ function retryAt(header: string | undefined, now: Date): string | null {
   return Number.isFinite(at) && Math.abs(at) <= 8.64e15
     ? new Date(Math.max(at, time)).toISOString() : null;
 }
-type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[]};
-function entities(documents: readonly unknown[]):Entity[]{
+type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[];additionalContacts?:AdditionalContact[]};
+function entities(documents: readonly unknown[],captureAdditional=false):Entity[]{
   // Never resolve @context, @id or remote references; no concatenation across nodes.
   const queue:unknown[]=[...documents];
   const out:Entity[]=[];
@@ -63,7 +64,8 @@ function entities(documents: readonly unknown[]):Entity[]{
     const sameAs = typeof x.sameAs === 'string' ? [x.sameAs] : Array.isArray(x.sameAs) ? x.sameAs.slice(0, 32) : [];
     const socials = socialCandidates(sameAs);
     // The declared telephone has no emergency role; it is only an ordinary contact candidate.
-    out.push({observed,contacts:phone?[{field:'telefono1',value:phone}]:[],socials});
+    out.push({observed,contacts:phone?[{field:'telefono1',value:phone}]:[],socials,
+      ...(captureAdditional?{additionalContacts:extractAdditionalContacts(x.contactPoint)}:{})});
   }
   return out;
 }
@@ -92,7 +94,7 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 }
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture):Promise<AcquisitionResult>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
   const controller = new AbortController();
@@ -130,7 +132,7 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
     const decoded = new TextDecoder('utf-8', { fatal: true }).decode(r.body);
     if (mime === 'text/html') {
       const { documents, contactBlock } = extractHtml(decoded);
-      found = entities(documents);
+      found = entities(documents,Boolean(additionalCapture));
       const anchor = catalog.find(branch => branch.slug === target && branch.branchUrls.includes(request.url));
       if (!documents.length && contactBlock && anchor && contactBlock.addresses.length === 1 && contactBlock.addresses[0] === anchor.address) {
         const phones = [...new Set(contactBlock.links.filter(link => /^tel:/i.test(link))
@@ -142,7 +144,7 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
         }];
       }
     } else {
-      found = entities([parseStructuredJson(decoded)]);
+      found = entities([parseStructuredJson(decoded)],Boolean(additionalCapture));
     }
 
   }
@@ -174,12 +176,15 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
     const value=canonicalFieldValue(field,e.observed[identityAnchorKey[field]]);
     if(value!==null)capture.accept({sourceId:request.id,field,value});
   }
+  if(additionalCapture)for(const c of e.additionalContacts??[]){
+    if(additionalCapture.fields.includes(c.field))additionalCapture.accept({...c,sourceId:request.id});
+  }
   return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
   const results:AcquisitionResult[]=[];
   for(const request of requests){
@@ -197,7 +202,7 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture);
     if(r.code==='rate_limited'||r.code==='temporary_failure') {
       const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
       results.push({...r,retryAt:pause.retryAt});

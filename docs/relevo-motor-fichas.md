@@ -381,3 +381,7 @@ CI #199 success: 440 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omiti
 ## H27.6 — Contrato de aceptación funcional sintético
 
 CI #200 success: 445 unitarias, 4/4 Worker, 109 E2E + 1 flaky resuelta, 11 omitidas, 26/26 escenarios y lote de seis sedes aprobado. Nuevo gate congelado de inventario de escenarios, checks y cobertura; CLI v7 y CI incluyen estado sintético y campos no evaluados, sin autorizar piloto ni publicación. Cinco pruebas nuevas. Informe `docs/admin/auditorias/h27-6-aceptacion-p1-sintetica.md`. CI propia pendiente. Siguiente: evaluación focalizada independiente de H27.1–H27.6 antes de considerar P1 operativo, y preparación del expediente privado H-11; seguir trabajando en los campos ordinarios no cubiertos sin habilitar red. H-11 y #46 abiertos.
+
+## H28.1 — Contactos adicionales y encargo independiente
+
+CI #201 aprobada: 450 unitarias, 4/4 Worker, 110 E2E, 11 omitidas; H27.6 gate passed. Encargo de auditoría funcional congelado en `docs/admin/auditorias/encargo-revision-h27.md`, SHA objetivo `8986821857a2c82c49e2c3e7bf33337c49fb2300`. No se ha solicitado ni ejecutado auditoría externa automáticamente. H28.1 añade revisión de telefono2/whatsapp explícitos en ContactPoint inline, sin autoancla ni promoción, siete escenarios de extensión y cuatro pruebas nuevas. CLI v8, mantiene aceptación y lote H27 intactos. Informe `docs/admin/auditorias/h28-1-contactos-adicionales.md`; CI propia pendiente. H-11 y #46 abiertos, sin piloto real.
