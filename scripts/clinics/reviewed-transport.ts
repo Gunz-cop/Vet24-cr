@@ -2,6 +2,7 @@ import { Resolver as DnsResolver } from 'node:dns/promises';
 import { request } from 'node:https';
 import { checkServerIdentity } from 'node:tls';
 import { isIPv4 } from 'node:net';
+import { MAX_REQUESTS_PER_HOST, MIN_HOST_INTERVAL_MS, requestHostGroup } from './host-cooldowns.ts';
 import { AcquisitionFailure } from './acquisition-errors.ts';
 import { limits, type SourceRequest, type SourceTransport, type TransportResponse } from './acquire-source.ts';
 
@@ -97,7 +98,8 @@ export function dialPinned(
 /** The default resolver and dialer honor the request signal. Injection is for
  * offline tests. One instance admits one active request, including DNS. */
 export function createReviewedTransport(grants: readonly FetchGrant[], now: () => Date = () => new Date(),
-  resolver: Resolver = resolveAddresses, dial: Dialer = dialPinned): SourceTransport {
+  resolver: Resolver = resolveAddresses, dial: Dialer = dialPinned,
+  monotonicNow:()=>number=()=>performance.now()): SourceTransport {
   const allowed = new Map<string, FetchGrant>();
   const key = (url: string, target: string, provenanceId: string) => JSON.stringify([url, target, provenanceId]);
   for (const grant of grants) {
@@ -113,6 +115,15 @@ export function createReviewedTransport(grants: readonly FetchGrant[], now: () =
   }
 
   let active = false;
+  const hostState=new Map<string,{attempts:number;readyAt:number}>();
+  let lastTick=-Infinity;
+  const tick=()=>{
+    const n=monotonicNow();
+    if(!Number.isFinite(n)||n<lastTick)throw new AcquisitionFailure('busy','invalid_transport_clock');
+    lastTick=n;
+    return n;
+  };
+
   return async (raw, options) => {
     const url = allowedURL(raw);
     const scope = options.scope;
@@ -130,6 +141,12 @@ export function createReviewedTransport(grants: readonly FetchGrant[], now: () =
     const signal = AbortSignal.any([options.signal, AbortSignal.timeout(limits.timeoutMs)]);
     signal.throwIfAborted();
     if (active) throw new AcquisitionFailure('busy');
+    const host=requestHostGroup(url.href),startedAt=tick();
+    const prior=hostState.get(host);
+    if(prior&&prior.attempts>=MAX_REQUESTS_PER_HOST)throw new AcquisitionFailure('busy','host_budget_exhausted');
+    if(prior&&startedAt<prior.readyAt)throw new AcquisitionFailure('busy','host_spacing_required');
+    const state={attempts:(prior?.attempts??0)+1,readyAt:Infinity};
+    hostState.set(host,state);
     active = true;
     try {
       const addresses = await resolver(url.hostname, signal);
@@ -140,6 +157,7 @@ export function createReviewedTransport(grants: readonly FetchGrant[], now: () =
       if (!validNow(grant.expiresAt)) throw new AcquisitionFailure('access_denied', 'grant_expired');
       return await dial({ url, ip: [...addresses].sort()[0], signal, maxBytes: options.maxBytes });
     } finally {
+      try{state.readyAt=tick()+MIN_HOST_INTERVAL_MS;}catch{/* invalid clock: keep this host closed */}
       active = false;
     }
   };

@@ -1,5 +1,5 @@
 import type { HostCooldowns } from './host-cooldowns.ts';
-import { acquireBatch, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
+import { acquireBatch, type AcquisitionRun, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
 import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
 import { reviewEvidenceField } from './evidence-observations.ts';
 import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
@@ -36,7 +36,7 @@ export type SimulationResult={
 };
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
  * confirmed facts. The caller is responsible for the private/public boundary. */
-export async function simulateClinic(input:SimulationInput, transport:SourceTransport):Promise<SimulationResult>{
+export async function simulateClinic(input:SimulationInput, transport:SourceTransport,run?:AcquisitionRun):Promise<SimulationResult>{
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
   const identityCandidates:IdentityCandidate[]=[];
   const extraCandidates:AdditionalContactCandidate[]=[];
@@ -44,7 +44,7 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
   const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
     captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined,
-    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined);
+    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined,run);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];

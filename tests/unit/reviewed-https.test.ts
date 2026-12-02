@@ -20,6 +20,8 @@ test('pinned HTTPS verifies trust and hostname and bounds a real loopback respon
   const ca = readFileSync(certPath, 'utf8');
   let requests = 0;
   const stall = new AbortController();
+  let resolveStalledSocketClosed!:()=>void;
+  const stalledSocketClosed=new Promise<void>(resolve=>{resolveStalledSocketClosed=resolve;});
   const server = createServer({ key: readFileSync(keyPath), cert: ca }, (req, res) => {
     requests++;
     assert.equal(req.headers.host, 'clinic.test');
@@ -38,6 +40,7 @@ test('pinned HTTPS verifies trust and hostname and bounds a real loopback respon
       res.writeHead(200, { 'Content-Length': 8 });
       res.write('1234', () => res.destroy());
     } else if (req.url === '/stall') {
+      req.socket.once('close',resolveStalledSocketClosed);
       res.write('data', () => stall.abort());
     } else {
       res.end('ok');
@@ -62,5 +65,6 @@ test('pinned HTTPS verifies trust and hostname and bounds a real loopback respon
   await assert.rejects(dialPinned({ ...options, url: new URL('https://other.test/') }, tls), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
   await assert.rejects(dialPinned({ ...options, url: new URL('https://clinic.test/') }, { port: tls.port }), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' });
   await assert.rejects(dialPinned({ ...options, signal: stall.signal, url: new URL('https://clinic.test/stall') }, tls), /abort|incomplete_response/i);
+  await stalledSocketClosed;
   assert.equal(requests, 6);
 });

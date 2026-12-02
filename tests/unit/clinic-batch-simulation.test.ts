@@ -57,3 +57,71 @@ test('H27.5 public batch report contains counts and closed codes, no raw values'
  assert.equal(report.clinics.length,6);
  assert.doesNotMatch(JSON.stringify(report),/https?:|2222-|PRIVATE_SYNTHETIC_MARKER|sourceId|retryAt|batch-[a-f]|Calle [a-f]|Zona [a-f]/);
 });
+
+
+test('A27-05: standard www alias shares the same active Retry-After deadline',async()=>{
+ const [a,b]=batchCatalog;
+ const old=b.branchUrls[0],alias=old.replace('://','://www.');
+ const inputs=[batchInputs[0],{...batchInputs[1],allowedUrls:new Set([alias]),
+  requests:[{...batchInputs[1].requests[0],url:alias}]}];
+ const result=await simulateClinicBatch([a,{...b,branchUrls:[alias]}],inputs,async(url)=>{
+  assert.equal(url,a.branchUrls[0]);
+  return {status:429,finalUrl:url,contentType:'text/plain',body:Buffer.alloc(0),retryAfter:'120'};
+ });
+ assert.equal(result.transportCalls,1);
+ assert.deepEqual(result.clinics.map(c=>c.result.sources[0].code),['rate_limited','rate_limited']);
+});
+
+test('A27-06: over-budget host groups and duplicate resources fail before transport',async()=>{
+ const [a,b]=batchInputs;
+ const make=(source:typeof a,index:number)=>Array.from({length:batchLimits.maxRequestsPerHost},(_,i)=>({
+  ...source.requests[0],id:'s'+i,url:'https://'+(index?'www.':'')+'shared.example.org/'+index+'/'+i,
+ }));
+ let calls=0;
+ const transport=async()=>{calls++;throw Error('unexpected');};
+ const plans=[
+  [{...a,requests:make(a,0),currentWeb:undefined},{...b,requests:make(b,1),currentWeb:undefined}],
+  [a,{...b,requests:[{...b.requests[0],url:a.requests[0].url}]}],
+ ];
+ for(const plan of plans)await assert.rejects(simulateClinicBatch(batchCatalog,plan,transport),/invalid_batch_plan/);
+ assert.equal(calls,0);
+});
+
+test('A27-07: a transport that never settles cannot start another clinic request',async(t)=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const [a,,c]=batchInputs;
+ let calls=0;
+ const pending=simulateClinicBatch(batchCatalog,[a,c],()=>{calls++;return new Promise(()=>{});});
+ await Promise.resolve();
+ assert.equal(calls,1);
+ const {limits}=await import('../../scripts/clinics/acquire-source.ts');
+ t.mock.timers.tick(limits.timeoutMs);
+ // Let the aborted race schedule the bounded drain timer.
+ for(let i=0;i<8;i++)await Promise.resolve();
+ t.mock.timers.tick(limits.abortDrainMs);
+ const result=await pending;
+ assert.equal(calls,1);
+ assert.deepEqual(result.clinics.map(c=>c.result.sources[0].code),['transport_stalled','transport_stalled']);
+});
+
+test('A27-09: cross-branch social baseline flags review without certifying ownership',async()=>{
+ const [a,,c]=batchCatalog;
+ const [left,,right]=batchInputs;
+ const profile='https://facebook.com/clinic-batch-profile';
+ const instagram='https://instagram.com/fixture-shared';
+ const inputs=[{...left,currentWeb:{current:'',candidateSourceIds:['s1']}},
+  {...right,currentWeb:{current:left.requests[0].url,candidateSourceIds:[]},
+   currentSocials:{facebook:{current:profile},instagram:{current:''}}}];
+ const batch=await simulateClinicBatch(batchCatalog,inputs,async(url,options)=>{
+  const anchor=options.scope?.target===a.slug?a:c;
+  const doc={'@type':'VeterinaryCare',name:anchor.name,url,
+   telephone:anchor.phones[0],address:{addressLocality:anchor.zone,streetAddress:anchor.address},sameAs:[profile,instagram]};
+  return {status:200,finalUrl:url,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(doc))};
+ });
+ assert.deepEqual(batch.clinics.map(r=>r.linkWarnings),[
+  {web:'cross_branch_candidate',facebook:'cross_branch_candidate',instagram:'cross_branch_candidate'},
+  {facebook:'cross_branch_candidate',instagram:'cross_branch_candidate'},
+ ]);
+ assert.deepEqual(batch.clinics.map(r=>r.result.socialReviews.facebook?.action),['review','keep']);
+ assert.equal(batch.clinics[1].result.socialReviews.facebook?.reason,'agrees');
+});

@@ -279,3 +279,7 @@ CI 46343037395 y 46343172210 success; última 312/312 unitarias, 3/3 Worker, 109
 ### 2026-11-30 · CAS editorial del diario sintético (H26-02)
 
 El candidato local condiciona reserva y confirmación a la huella exacta del recibo, las últimas revisiones, ausencia de retiros por URL y dominio y vigencia según el reloj D1. Un resultado incierto exige reconciliación manual. En «Sin verificar» quedan D1 remoto, los adaptadores reales de publicación y la frontera de datos privados H-11. [Contrato y contrapruebas](admin/frontera-publicacion-privada.md#hito-262--cas-del-recibo-editorial)
+
+### Adquisición revisada H28.2d/e (candidata, no activada)
+
+En la rama de corrección: presupuesto por grupo de host, deduplicación estricta del plan, separación monotónica de intentos y cierre de la corrida si el transporte no confirma cancelación. El lote marca cruces de links entre sedes solo en el resultado interno. Las garantías son locales a una corrida y tienen las limitaciones descritas en el [informe](admin/auditorias/h28-2de-revision-funcional.md). Sin verificar: adaptación operativa, revisión independiente, despliegue y publicación H-11.

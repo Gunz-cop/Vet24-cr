@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MAX_REQUESTS_PER_HOST, MIN_HOST_INTERVAL_MS } from '../../scripts/clinics/host-cooldowns.ts';
 import { createReviewedTransport,isPublicIPv4,type PinnedRequest } from '../../scripts/clinics/reviewed-transport.ts';
 const url='https://clinic.example.org/contacto',now=()=>new Date('2026-11-29T12:00:00Z');
 const grant={url,expiresAt:'2026-11-30T00:00:00Z',reviewRef:'review-synthetic',target:'sede-a',provenanceId:'p1',access:'approved' as const,reuse:'public_fact' as const};
@@ -45,14 +46,34 @@ test('review binds reuse, branch and provenance before resolving names', async (
 
 test('serial admission holds through DNS cancellation and releases on settlement', async () => {
   const controller = new AbortController();
-  let calls = 0;
+  let calls = 0, tick = 0;
   const transport = createReviewedTransport([grant], now, async (_, signal) => {
     if (++calls !== 1) return ['93.184.216.34'];
     return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
-  }, dial);
+  }, dial,()=>tick);
   const pending = transport(url, { ...opts, signal: controller.signal });
   await assert.rejects(transport(url, opts), /busy/);
   controller.abort();
   await assert.rejects(pending, { name: 'AbortError' });
+  tick=MIN_HOST_INTERVAL_MS;
   assert.equal((await transport(url, opts)).status, 200);
+});
+
+
+test('reviewed adapter spaces attempts and caps each www/apex host before DNS',async()=>{
+ const alternate='https://www.clinic.example.org/horario';
+ let tick=0,resolutions=0;
+ const t=createReviewedTransport([grant,{...grant,url:alternate}],now,async()=>{
+  resolutions++;return ['93.184.216.34'];
+ },dial,()=>tick);
+ await t(url,opts);
+ await assert.rejects(t(alternate,opts),/host_spacing_required/);
+ assert.equal(resolutions,1);
+ for(let i=1;i<MAX_REQUESTS_PER_HOST;i++){
+  tick+=MIN_HOST_INTERVAL_MS;
+  await t(i%2===0?url:alternate,opts);
+ }
+ tick+=MIN_HOST_INTERVAL_MS;
+ await assert.rejects(t(url,opts),/host_budget_exhausted/);
+ assert.equal(resolutions,MAX_REQUESTS_PER_HOST);
 });

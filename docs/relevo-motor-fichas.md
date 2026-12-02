@@ -397,3 +397,7 @@ CI #203 success: 458 unitarias, 4/4 Worker, 110 E2E, 11 omitidas, H27 y H28.1 ap
 ## H28.2c — Gate semántico
 
 CI #204 success: 463 unitarias, 4 Worker, 109 E2E + 1 flaky resuelta, 11 omitidas. A27-04 regresiones aprobadas. Remediación candidata A27-08: seis escenarios adicionales obligatorios, semántica por caso y totales congelados independientemente de los oráculos, tres pruebas nuevas. CLI v9. Informe `docs/admin/auditorias/h28-2c-gate-semantico.md`. CI propia pendiente. Siguiente H28.2d A27-05/06/07, luego H28.2e A27-09. H-11 abierta, piloto real bloqueado.
+
+## H28.2d/e — Transporte y cruces de sede (candidato aislado)
+
+Remediaciones A27-05/06/07/09 sobre 28befbd y evidencia en [informe funcional](admin/auditorias/h28-2de-revision-funcional.md). A27-01/02/03/04/08 conservan sus regresiones. No cerrar por cuenta del implementador: reevaluar el diff exacto con otra revisión. H-11 y #46 siguen abiertos; no piloto real, escritor, producción ni D1 remota.

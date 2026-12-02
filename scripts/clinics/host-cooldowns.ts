@@ -6,6 +6,13 @@ export type DeferredCode='rate_limited'|'temporary_failure';
 export type HostPause={code:DeferredCode;retryAt:string};
 export const DEFAULT_COOLDOWN_MS=15*60_000;
 export const MIN_COOLDOWN_MS=60_000;
+/** Group only the standard www alias, not arbitrary sibling subdomains. */
+export function requestHostGroup(raw:string):string{
+  return new URL(raw).hostname.toLowerCase().replace(/\.$/,'').replace(/^www\./,'');
+}
+export const MAX_REQUESTS_PER_HOST=8;
+export const MIN_HOST_INTERVAL_MS=1000;
+
 export class HostCooldowns {
   private readonly entries=new Map<string,HostPause>();
   private lastClock=-Infinity;
@@ -15,17 +22,14 @@ export class HostCooldowns {
     this.lastClock=t;
     return t;
   }
-  private host(url:string):string{
-    return new URL(url).hostname.toLowerCase().replace(/\.$/,'');
-  }
   get(url:string,now:Date):HostPause|null{
-    const t=this.time(now),host=this.host(url),pause=this.entries.get(host);
+    const t=this.time(now),host=requestHostGroup(url),pause=this.entries.get(host);
     if(!pause)return null;
     if(Date.parse(pause.retryAt)<=t){this.entries.delete(host);return null;}
     return {...pause};
   }
   defer(url:string,code:DeferredCode,retryAt:string|null,now:Date):HostPause{
-    const t=this.time(now),host=this.host(url),parsed=retryAt===null?NaN:Date.parse(retryAt);
+    const t=this.time(now),host=requestHostGroup(url),parsed=retryAt===null?NaN:Date.parse(retryAt);
     const requested=Number.isFinite(parsed)?Math.max(t+MIN_COOLDOWN_MS,parsed):t+DEFAULT_COOLDOWN_MS;
     const until=Math.max(requested,Date.parse(this.entries.get(host)?.retryAt??'')||0);
     if(!Number.isFinite(until)||until>8.64e15)throw Error('invalid_cooldown');

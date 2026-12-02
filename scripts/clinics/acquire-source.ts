@@ -15,8 +15,9 @@ export type SourceTransport=(url:string, options:{
   signal:AbortSignal; maxBytes:number; redirect:'error';
   scope?: Pick<SourceRequest, 'provenanceId' | 'reuse'> & { target: string };
 })=>Promise<TransportResponse>;
-export const limits={maxBytes:262144,maxRequests:8,timeoutMs:5000,maxNodes:128} as const;
-type Code=AcquisitionFailureCode|'cancelled'|'available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
+export const limits={maxBytes:262144,maxRequests:8,timeoutMs:5000,maxNodes:128,abortDrainMs:250} as const;
+export type AcquisitionRun={transportStalled:boolean};
+type Code=AcquisitionFailureCode|'transport_stalled'|'cancelled'|'available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
 type SocialCandidate={field:'facebook'|'instagram';value:string};
 type ContactCandidate={field:'telefono1';value:string};
 export type TargetPhoneConcern='conflict'|'unresolved';
@@ -95,24 +96,39 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 }
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture):Promise<AcquisitionResult>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
+  run:AcquisitionRun={transportStalled:false}):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
+  if (run.transportStalled) return empty(request.id,'transport_stalled');
   const controller = new AbortController();
   const cancel = () => controller.abort();
   signal?.addEventListener('abort', cancel, { once: true });
   const timer = setTimeout(cancel, limits.timeoutMs);
   let r: TransportResponse;
+  let settled=false;
+  const pending=Promise.resolve().then(() => {
+    controller.signal.throwIfAborted();
+    return transport(request.url, { signal: controller.signal, maxBytes: limits.maxBytes, redirect: 'error',
+      scope: {target, provenanceId:request.provenanceId, reuse:request.reuse} });
+  });
+  // Observe both outcomes, even after a timeout, so a late rejection is consumed.
+  const drained=pending.then(()=>{settled=true;},()=>{settled=true;});
   try {
     const interrupted = new Promise<never>((_, reject) => {
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
     });
-    r = await Promise.race([interrupted, Promise.resolve().then(() => {
-      controller.signal.throwIfAborted();
-      return transport(request.url, { signal: controller.signal, maxBytes: limits.maxBytes, redirect: 'error',
-        scope: { target, provenanceId: request.provenanceId, reuse: request.reuse } });
-    })]);
+    r = await Promise.race([interrupted,pending]);
   } catch (error) {
+    if(controller.signal.aborted&&!settled){
+      let grace:ReturnType<typeof setTimeout>|undefined;
+      try{
+        await Promise.race([drained,new Promise<void>(resolve=>{grace=setTimeout(resolve,limits.abortDrainMs);})]);
+      }finally{clearTimeout(grace);}
+      // Stop this entire run rather than issue another request beside a
+      // nonconforming transport. A late settlement never reopens this run.
+      if(!settled){run.transportStalled=true;return empty(request.id,signal?.aborted?'cancelled':'transport_stalled');}
+    }
     const code = signal?.aborted ? 'cancelled' : error instanceof AcquisitionFailure ? error.code : 'temporary_failure';
     return empty(request.id, code);
   } finally {
@@ -205,7 +221,8 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
-  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture):Promise<AcquisitionResult[]>{
+  allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
+  run:AcquisitionRun={transportStalled:false}):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
   const results:AcquisitionResult[]=[];
   for(const request of requests){
@@ -217,13 +234,14 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, 'cancelled'));
       continue;
     }
+    if(run.transportStalled){results.push(empty(request.id,'transport_stalled'));continue;}
     const startedAt=clock();
     const pause = cooldowns.get(request.url,startedAt);
     if (pause) {
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture,run);
     if(r.code==='rate_limited'||r.code==='temporary_failure') {
       const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
       results.push({...r,retryAt:pause.retryAt});
