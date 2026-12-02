@@ -1,4 +1,5 @@
-﻿---id: 15
+---
+id: 15
 nombre: "HEMS"
 provincia: "Heredia"
 zona: "Heredia (UNA)"

@@ -18,6 +18,10 @@
     "test:admin:worker": "node --test tests/integration/admin-worker.test.mjs",
     "deploy:dry-run": "wrangler deploy --dry-run --env-file .env.ci",
     "test:unit": "node --test tests/unit/*.test.ts",
+    "audit:clinics": "node scripts/clinics/audit-catalog.ts",
+    "research:simulate": "node scripts/clinics/research-simulate.ts --synthetic",
+    "audit:debt": "node scripts/clinics/debt-candidates.ts",
+    "validate:clinics": "node scripts/clinics/validate-debt.ts",
     "shorten": "node scripts/shorten-links.js",
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",
@@ -37,7 +41,9 @@
     "@astrojs/check": "^0.9.10",
     "@playwright/test": "^1.60.0",
     "@types/node": "^26.4.1",
+    "parse5": "8.1.1",
     "typescript": "^6.0.3",
-    "wrangler": "^4.125.0"
+    "wrangler": "^4.125.0",
+    "yaml": "2.9.0"
   }
 }

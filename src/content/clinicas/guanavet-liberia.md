@@ -1,4 +1,5 @@
----id: 24
+---
+id: 24
 nombre: "Guanavet"
 provincia: "Guanacaste"
 zona: "Liberia"

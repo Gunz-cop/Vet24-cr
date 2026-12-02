@@ -1,4 +1,5 @@
-﻿---id: 18
+---
+id: 18
 nombre: "La Vete / Agromédica Alajuela"
 provincia: "Alajuela"
 zona: "San Rafael de Alajuela"

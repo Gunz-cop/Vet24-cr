@@ -1,4 +1,5 @@
-﻿---id: 7
+---
+id: 7
 nombre: "Medical Pets Curridabat"
 provincia: "San José"
 zona: "Curridabat"

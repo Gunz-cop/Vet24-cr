@@ -1,4 +1,5 @@
-﻿---id: 19
+---
+id: 19
 nombre: "IVDSA Santa Ana"
 provincia: "San José"
 zona: "Santa Ana"

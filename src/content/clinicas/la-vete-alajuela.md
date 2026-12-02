@@ -1,4 +1,5 @@
-﻿---id: 16
+---
+id: 16
 nombre: "La Vete Alajuela"
 provincia: "Alajuela"
 zona: "Alajuela"

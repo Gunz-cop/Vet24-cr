@@ -1,4 +1,5 @@
----id: 25
+---
+id: 25
 nombre: "La Vete Herradura"
 provincia: "Puntarenas"
 zona: "Herradura / Jacó"

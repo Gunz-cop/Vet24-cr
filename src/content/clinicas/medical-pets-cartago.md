@@ -1,4 +1,5 @@
-﻿---id: 21
+---
+id: 21
 nombre: "Medical Pets Cartago"
 provincia: "Cartago"
 zona: "Cartago / La Unión"

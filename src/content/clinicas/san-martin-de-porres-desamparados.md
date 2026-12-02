@@ -1,4 +1,4 @@
-﻿---
+---
 id: 28
 nombre: "Veterinaria San Martín de Porres"
 provincia: "San José"

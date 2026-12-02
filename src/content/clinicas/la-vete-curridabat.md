@@ -1,4 +1,5 @@
-﻿---id: 2
+---
+id: 2
 nombre: "La Vete Curridabat"
 provincia: "San José"
 zona: "Curridabat"

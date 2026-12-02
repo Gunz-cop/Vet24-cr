@@ -1,4 +1,5 @@
-﻿---id: 11
+---
+id: 11
 nombre: "La Vete Mall Oxígeno"
 provincia: "Heredia"
 zona: "Mall Oxígeno"
