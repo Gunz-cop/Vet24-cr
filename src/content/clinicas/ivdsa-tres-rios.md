@@ -1,4 +1,5 @@
-﻿---id: "19B"
+---
+id: "19B"
 nombre: "IVDSA Tres Ríos"
 provincia: "Cartago"
 zona: "Tres Ríos"
@@ -16,7 +17,7 @@ atiendeExoticos: true
 cirugiaEmergencia: true
 atiendeGranja: true
 atiendePeces: false
-web: "ivdsa.com"
+web: "https://ivdsa.com"
 facebook: ""
 instagram: ""
 slug: "ivdsa-tres-rios"

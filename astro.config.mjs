@@ -1,9 +1,14 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import {readFileSync} from 'node:fs';
+import {parseLinkzipCache} from './src/lib/linkzip-cache-contract.ts';
 import cloudflare from '@astrojs/cloudflare';
 
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+
+// Validate raw bytes before Vite's JSON loader can discard duplicate keys.
+if(!parseLinkzipCache(readFileSync(new URL('./src/linkzip-cache.json',import.meta.url))))throw new Error('LINKZIP_CACHE_INVALID');
 
 // https://astro.build/config
 export default defineConfig({

@@ -1,4 +1,5 @@
----id: 20
+---
+id: 20
 nombre: "VitalVet – Veterinaria Cartago"
 provincia: "Cartago"
 zona: "Cartago"
@@ -13,7 +14,7 @@ atiendeExoticos: false
 cirugiaEmergencia: true
 atiendeGranja: true
 atiendePeces: false
-web: "hospitalvitalvet.com"
+web: "https://hospitalvitalvet.com"
 facebook: ""
 instagram: ""
 slug: "vitalvet-cartago"

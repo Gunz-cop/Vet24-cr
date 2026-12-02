@@ -1,4 +1,5 @@
----id: 23
+---
+id: 23
 nombre: "PETS+ San Antonio"
 provincia: "Heredia / Alajuela"
 zona: "San Antonio de Belén"
@@ -11,7 +12,7 @@ categoriaHorario: "24/7 Emergencias"
 emergencias24h: true
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "petsmas.com"
+web: "https://petsmas.com"
 facebook: ""
 instagram: ""
 slug: "pets-plus-san-antonio-belen"

@@ -1,4 +1,5 @@
-﻿---id: 5
+---
+id: 5
 nombre: "Hospital Veterinario Drs. Chacón"
 provincia: "San José"
 zona: "Guadalupe"
@@ -12,7 +13,7 @@ emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: true
 web: "https://hospitalveterinariodrschacon.com/"
-facebook: "facebook.com/Hosp.VeterinariaDrsChacon"
+facebook: "https://facebook.com/Hosp.VeterinariaDrsChacon"
 instagram: ""
 slug: "hospital-vet-drs-chacon-guadalupe"
 estado: "verificado"

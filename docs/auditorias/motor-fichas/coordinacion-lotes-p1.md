@@ -1,0 +1,5 @@
+# Coordinación de lotes P1 (candidata)
+
+Depende de #58, commit `5423e2743ab0598046a8a4128d325a540e6ff483`. `HostCooldowns` conserva los plazos por host en memoria, compartidos entre sedes y lotes secuenciales de una ejecución. No acorta Retry-After, aplica mínimo 60 s para evitar reintento inmediato y usa 15 min cuando falta un plazo válido; reloj regresivo falla cerrado. No programa reintentos, no guarda estado ni inicia red. Un reinicio del proceso pierde el estado; antes de un piloto real se necesita política privada de persistencia/reanudación o detener la ejecución. No compartir entre operadores concurrentes sin coordinación adicional. El instante pasado a cada lote debe ser real y monotónico en la ejecución. Mantener grants, revisión de salida y privacidad como puertas separadas. La CLI existente sigue siendo sintética.
+
+El reloj de simulación es fijo por defecto; el caller de red deberá suministrar explícitamente un reloj real mediante el último argumento de acquireBatch. Retry-After relativo se calcula al recibir respuesta, y el primer resultado expone el plazo efectivo de enfriamiento, incluido fallback. La CLI sintética no cambia.

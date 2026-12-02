@@ -1,0 +1,104 @@
+import type { HostCooldowns } from './host-cooldowns.ts';
+import { acquireBatch, type AcquisitionRun, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
+import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
+import { reviewEvidenceField } from './evidence-observations.ts';
+import type { BranchAnchor, SourceIdentity } from './branch-identity.ts';
+import type { FieldReview, FieldReviewInput } from './field-review.ts';
+import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandidate,type SocialReview,type SocialReviewInput} from './social-candidate-review.ts';
+
+import {reconcileWebsite,type WebsiteBaseline,type WebsiteReview} from './website-candidate-review.ts';
+import {identityCandidateFields,reconcileIdentityCandidate,type IdentityCandidate,type IdentityCandidateField,type IdentityCandidateReview,type IdentityBaseline} from './identity-candidate-review.ts';
+
+import {additionalContactFields,reconcileAdditionalContact,type AdditionalContactField,type AdditionalContactBaseline,type AdditionalContactCandidate,type AdditionalContactReview} from './additional-contact-review.ts';
+
+export type SimulationInput={
+  target:string; catalog:readonly BranchAnchor[];
+  requests:readonly SourceRequest[]; allowedUrls:ReadonlySet<string>;
+  // Supplied from the independently reviewed current record, never from retrieval.
+  currentPhone:Omit<FieldReviewInput,'observations'>;
+  currentAdditionalContacts?:Readonly<Partial<Record<AdditionalContactField,AdditionalContactBaseline>>>;
+  // Omitted fields have no trusted baseline; never treat absence as an empty profile.
+  currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
+  currentWeb?:WebsiteBaseline;
+  // Explicit baseline only; no implicit empty or automatic identity changes.
+  currentIdentity?:Readonly<Partial<Record<IdentityCandidateField,IdentityBaseline>>>;
+  now:Date;
+  // Shared across every sequential batch in one controlled run.
+  cooldowns?:HostCooldowns;
+};
+export type SimulationRunStatus='transport_stalled';
+export type SimulationResult={
+  runStatus?:SimulationRunStatus;
+  slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
+  phone:FieldReview; socialCandidates:SocialCandidate[];
+  socialReviews:Partial<Record<SocialField,SocialReview>>;
+  websiteReview?:WebsiteReview;
+  additionalContactReviews?:Partial<Record<AdditionalContactField,AdditionalContactReview>>;
+  identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
+};
+/** A stall is run-wide and irreversible. Retain diagnostics and established
+ * keep/review decisions, but never emit a change from incomplete evidence. */
+export function applyRunAbstention(result:SimulationResult,run:AcquisitionRun):SimulationResult{
+ if(!run.transportStalled)return result;
+ const phone:FieldReview=result.phone.action==='propose'
+  ?{action:'keep',current:result.phone.current,candidates:[],reason:'run_interrupted'}:result.phone;
+ return {...result,phone,runStatus:'transport_stalled'};
+}
+
+/** In-memory simulation. Does not create sidecars, flags, proposals in Git or
+ * confirmed facts. The caller is responsible for the private/public boundary. */
+export async function simulateClinic(input:SimulationInput, transport:SourceTransport,run:AcquisitionRun={transportStalled:false}):Promise<SimulationResult>{
+  if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
+  const identityCandidates:IdentityCandidate[]=[];
+  const extraCandidates:AdditionalContactCandidate[]=[];
+  const extraFields=additionalContactFields.filter(field=>input.currentAdditionalContacts?.[field]!==undefined);
+  const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
+  const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
+    captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined,
+    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined,run);
+  const observedAt=input.now.toISOString();
+  const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
+  const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
+  const bySource=new Map<string,SourceIdentity>();
+  const socials:SimulationResult['socialCandidates']=[];
+  for(const r of results){
+    if(r.code!=='available'||!r.observed)continue;
+    const req=input.requests.find(x=>x.id===r.id)!;
+    sources.push({id:r.id,kind:'official_site',url:req.url,consultedAt:observedAt,capturedBy:'engine',
+      scope:'branch',branchSlug:input.target,provenanceId:req.provenanceId,reuse:'public_fact',access:'available'});
+    bySource.set(r.id,r.observed);
+    for(const c of r.contacts)facts.push({field:c.field,value:c.value,status:'reported',confidence:'low',sources:[r.id],observedAt,reviewBy});
+    for(const c of r.socials)socials.push({sourceId:r.id,field:c.field,value:c.value,status:'unverified'});
+  }
+  const parsed=parseEvidence({schemaVersion:2,slug:input.target,observedAt,identity:{},sources,facts,conflicts:[],checks:[],pending:[]},input.target);
+  if(!parsed.success||parsed.data.schemaVersion!==2)throw new Error('simulation_evidence_invalid');
+  const socialReviews:SimulationResult['socialReviews']={};
+  for(const field of socialFields){
+    const current=input.currentSocials?.[field];
+    if(current)socialReviews[field]=reconcileSocialCandidates(field,input.target,current,socials,{catalog:input.catalog,bySource});
+  }
+  const identityReviews:SimulationResult['identityReviews']={};
+  for(const field of captureFields){
+    const baseline=input.currentIdentity?.[field];
+    if(baseline)identityReviews[field]=reconcileIdentityCandidate(field,input.target,baseline,identityCandidates,{catalog:input.catalog,bySource});
+  }
+  const extraReviews:NonNullable<SimulationResult['additionalContactReviews']>={};
+  for(const field of extraFields){
+    const baseline=input.currentAdditionalContacts?.[field];
+    if(baseline)extraReviews[field]=reconcileAdditionalContact(field,input.target,baseline,extraCandidates,{catalog:input.catalog,bySource});
+  }
+  const plannedPhone=reviewEvidenceField(parsed.data,'telefono1',input.now,input.currentPhone,{catalog:input.catalog,bySource});
+  // Only veto a proposed change; don't override existing protection, retirement
+  // or an earlier review reason. A rejected claim is never a candidate.
+  const concern=results.some(r=>r.targetPhoneConcern==='conflict')?'conflict':
+    results.some(r=>r.targetPhoneConcern==='unresolved')?'identity_unresolved':null;
+  const phone:FieldReview=plannedPhone.action==='propose'&&concern
+    ?{...plannedPhone,action:'review',reason:concern,candidates:concern==='conflict'?plannedPhone.candidates:[]}
+    :plannedPhone;
+  return applyRunAbstention({slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
+    ...(r.targetPhoneConcern?{targetPhoneConcern:r.targetPhoneConcern}:{})})),
+    phone,
+    socialCandidates:socials,socialReviews,identityReviews,
+    ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
+    ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})},run);
+}

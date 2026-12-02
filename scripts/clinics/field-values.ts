@@ -1,0 +1,68 @@
+import { normalizeClinicLink, type ClinicLinkField } from '../../src/lib/clinic-links.ts';
+
+const linkFields = ['web','facebook','instagram'];
+const phoneFields = ['telefono1','telefono2','whatsapp'];
+export const identityFields = ['nombre','direccion','zona','provincia'];
+export function isReviewableField(field: string): boolean {
+  return [...linkFields,...phoneFields,...identityFields].includes(field);
+}
+export function maxObservationDays(field: string): number { return phoneFields.includes(field) ? 365 : 180; }
+
+/** Canonicalize for comparison only. Never replace a published equivalent value.
+ * No lookup, no proof of ownership, and no publication authorization. */
+export function canonicalFieldValue(field: string, value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim() || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  const raw = value.trim();
+  if (linkFields.includes(field)) {
+    const normalized=normalizeClinicLink(field as ClinicLinkField,raw);
+    if (!normalized) return null;
+    const u = new URL(normalized);
+    // Links to sharing dialogs, not branch profiles, are not candidates.
+    if (field!=='web' && /^\/(?:share|sharer|share\.php|dialog)(?:\/|$)/i.test(u.pathname)) return null;
+    return normalized;
+  }
+  if (phoneFields.includes(field)) {
+    if (!/^(?:\+506[ -]?)?[\d -]+$/.test(raw)) return null;
+    const digits=raw.replace(/^\+506[ -]?/,'').replace(/[ -]/g,'');
+    if (/^[245678]\d{7}$/.test(digits)) return digits.slice(0,4)+'-'+digits.slice(4);
+    if (/^800\d{7}$/.test(digits)) return digits.slice(0,3)+'-'+digits.slice(3,6)+'-'+digits.slice(6);
+    return null;
+  }
+  if (identityFields.includes(field)) {
+    const max=field==='direccion'?500:160;
+    if(raw.length>max) return null;
+    return raw.normalize('NFC').replace(/\s+/g,' ');
+  }
+  return null;
+}
+
+
+/** Comparison only: identical normalization to the branch resolver. */
+export const identityComparisonKey=(v:unknown):string|null=>typeof v==='string' && v.trim() && v.length<=500 && !/[\u0000-\u001f\u007f]/.test(v)
+  ? v.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim():null;
+
+/** Research-only keys. Do not use for public hrefs, cache keys or approval.
+ * Social equivalence is restricted to profile-shaped paths and exact ID queries. */
+export function fieldComparisonKey(field:string,value:unknown):string|null{
+ const canonical=canonicalFieldValue(field,value);
+ if(canonical===null)return null;
+ if(identityFields.includes(field))return identityComparisonKey(canonical);
+ if(field!=='facebook'&&field!=='instagram')return canonical;
+ const u=new URL(canonical);
+ if(u.hash)return canonical;
+ if(field==='facebook'&&u.pathname==='/profile.php'&&/^\?id=\d{1,24}$/.test(u.search))
+  return 'https://facebook.com/profile.php'+u.search;
+ if(u.search||!/^\/[a-z0-9._-]+\/?$/i.test(u.pathname))return canonical;
+ return 'https://'+field+'.com'+u.pathname.replace(/\/$/,'').toLowerCase();
+}
+
+/** Conservative retirement equivalence for research. www/path slash may
+ * actually serve different content: block rediscovery, never infer approval or
+ * agreement. Keep path case, other subdomains, queries and fragments distinct. */
+export function fieldRetirementKey(field:string,value:unknown):string|null{
+ const canonical=fieldComparisonKey(field,value);
+ if(canonical===null||field!=='web')return canonical;
+ const u=new URL(canonical);
+ if(u.search||u.hash)return canonical;
+ return 'https://'+u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'');
+}

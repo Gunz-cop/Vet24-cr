@@ -1,4 +1,5 @@
----id: 25
+---
+id: 25
 nombre: "La Vete Herradura"
 provincia: "Puntarenas"
 zona: "Herradura / Jacó"
@@ -14,9 +15,9 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://lavete.com/pages/nosotros"
 atiendeExoticos: true
 cirugiaEmergencia: false
-web: "lavete.com"
-facebook: "facebook.com/LaVeteCR"
-instagram: "@lavete_cr"
+web: "https://lavete.com"
+facebook: "https://facebook.com/LaVeteCR"
+instagram: "https://instagram.com/lavete_cr"
 slug: "la-vete-herradura-jaco"
 estado: "verificado"
 copyDiferenciador: "Única sucursal de La Vete fuera del GAM. Cubre a propietarios de mascotas en la zona de Jacó y Herradura, destino turístico con alta concentración de expatriados."

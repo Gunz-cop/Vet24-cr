@@ -1,4 +1,5 @@
-﻿---id: 6
+---
+id: 6
 nombre: "Hospital Veterinario Hipermascotas"
 provincia: "San José"
 zona: "Guadalupe"

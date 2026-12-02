@@ -1,0 +1,11 @@
+# H27.2 — Reconciliación funcional de perfiles sociales
+
+Base `071c5976974a34fd19f54c29c196b20650727b73`, CI #196 success (425 unitarias, 4 Worker, 110 E2E, 11 omitidas, 12/12 escenarios). Se incorpora `social-candidate-review.ts`, núcleo puro que reconcilia Facebook e Instagram por separado frente a un baseline explícito e independiente. No transforma descubrimientos en hechos; acciones limitadas a `keep` o `review`, siempre `candidate_only`. Coincidencia conserva bytes del valor actual sin certificar titularidad; retiro, conflicto, decisión protegida, perfil nuevo e identidad insuficiente mantienen abstención o revisión. Cada registro contribuyente debe satisfacer identidad sin su URL de sede como ancla, incluso candidatos duplicados. Ausencia de baseline omite decisión, no equivale a perfil vacío. Se mantienen candidatos descubiertos como `unverified`. No se consultan redes sociales ni se crean recibos, propuestas, sidecars o cambios Git de catálogo.
+
+## Evaluación
+
+Cuatro casos integrados adicionales: coincidencia Facebook + Instagram nuevo, perfiles incompatibles con procedencia compartida, candidato retirado, y fuente que solo coincide por nombre/URL. Oráculo compara decisiones por campo, valores y alcance. Reporte CLI v3 conserva salida minimizada y añade conteos, acciones y motivos por campo. Métricas esperadas (no medidas reales): 16 escenarios, 18 solicitudes, 17 llamadas simuladas, 11 fuentes objetivo aceptadas, cero falsos matches, 2 conservaciones y 3 revisiones de campo social. Tres pruebas unitarias puras y una prueba integral adicional. Reproducir `node --test tests/unit/social-candidate-review.test.ts tests/unit/clinic-simulation.test.ts` y `npm run research:simulate`. CI del incremento pendiente; no se ejecutó suite local aquí.
+
+## Límites
+
+La identidad de la fuente no acredita la del perfil enlazado. No se interpreta ausencia como retiro, ni se comprueba disponibilidad del perfil o identidad real; el extractor existente puede abstenerse de perfiles múltiples dentro de una misma entidad. No hay publicación ni persistencia real, fichas y producción intactas; H-11 abierta y #46 bloqueante para urgencias. Siguiente: ampliar reconciliación a otros campos con evidencia sintética y baseline independiente.

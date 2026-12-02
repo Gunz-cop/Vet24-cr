@@ -1,4 +1,5 @@
----id: 12
+---
+id: 12
 nombre: "Clínica Veterinaria Ramírez"
 provincia: "Heredia"
 zona: "San Rafael de Heredia"
@@ -14,7 +15,7 @@ hotelVerificacion: "reportado"
 hotelFuente: "https://www.govserv.org/CR/San-Rafael/100698679984936/Cl%C3%ADnica-Veterinaria-Ram%C3%ADrez"
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "veteramirez.com"
+web: "https://veteramirez.com"
 facebook: ""
 instagram: ""
 slug: "clinica-veterinaria-ramirez-heredia"

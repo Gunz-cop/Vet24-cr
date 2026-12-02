@@ -1,0 +1,9 @@
+# H27.1 — Evaluación funcional reproducible de adquisición e identidad
+
+Base `c18246aea1bf106153798a809a920c7bc788ddef`, CI #195 success. Se retoma desarrollo funcional sintético sin cambiar autoridad de publicación. El oráculo anterior evaluaba solo acción/motivo del teléfono; ahora comprueba todas las salidas relevantes, incluyendo orden e identidad de fuentes, llamadas inesperadas, códigos, enfriamiento, conservación exacta, valores candidatos y redes no verificadas. Se mantienen los seis escenarios y se añaden otros seis. La referencia sintética se define de forma explícita y separada del resultado; no se alimenta al motor.
+
+## Métricas esperadas (pendientes de CI)
+
+12 escenarios, 13 solicitudes, 12 llamadas simuladas, 6 fuentes objetivo aceptadas, 0 falsa coincidencia de otra sede, 0 desconocida aceptada, 2 objetivo retenidas, 1 otra sede retenida y 4 desconocidas retenidas. Teléfono: 8 conservar, 2 proponer, 2 revisar, 7 sin evidencia utilizable. No equivalen a precisión real, ni una fuente aceptada equivale a propuesta o hecho confirmado. No se calcula una tasa de acierto de clínicas reales. Se prueba la capacidad del oráculo para detectar resultados erróneos con una decisión superficialmente correcta.
+
+CLI v2 cambia el artefacto a códigos y recuentos exclusivamente, sin URLs, IDs de fuente, teléfonos ni candidatos; el detalle de fixtures se conserva en memoria para tests. CI imprime métricas y checks. Tres pruebas nuevas y ampliación de determinismo. Reproducción: `node --test tests/unit/clinic-simulation.test.ts` y `npm run research:simulate`. CI del incremento pendiente; no se ejecutó suite local aquí. Sin modificaciones a fichas, caché, producción, main ni adquisición real. H-11 abierta, piloto bloqueado. Siguiente: ampliar reconciliación funcional por campo más allá de teléfono, conservando perfiles sociales como candidatos sujetos a autorización y sin publicar urgencias.

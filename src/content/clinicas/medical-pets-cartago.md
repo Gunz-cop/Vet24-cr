@@ -1,4 +1,5 @@
-﻿---id: 21
+---
+id: 21
 nombre: "Medical Pets Cartago"
 provincia: "Cartago"
 zona: "Cartago / La Unión"
@@ -11,9 +12,9 @@ categoriaHorario: "24/7 Emergencias"
 emergencias24h: true
 atiendeExoticos: false
 cirugiaEmergencia: true
-web: "medicalpetscr.com"
+web: "https://medicalpetscr.com"
 facebook: ""
-instagram: "@medicalpetscr"
+instagram: "https://instagram.com/medicalpetscr"
 slug: "medical-pets-cartago"
 estado: "verificado"
 copyDiferenciador: "Segunda sede de Medical Pets. Emergencias 24/7 con contacto por WhatsApp. Rayos X y laboratorio in situ."

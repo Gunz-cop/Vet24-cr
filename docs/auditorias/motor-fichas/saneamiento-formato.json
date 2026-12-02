@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "scope": "simulation-only-no-files-written",
+  "baselineCommit": "4a3e731595537b69645b8bd06b415cf9031ba694",
+  "clinicCount": 112,
+  "before": {
+    "parsedCount": 86,
+    "byCode": {
+      "invalid_opening_delimiter": 9,
+      "invalid_or_legacy_url": 20,
+      "bom": 17
+    }
+  },
+  "after": {
+    "parsedCount": 112,
+    "byCode": {
+      "invalid_or_legacy_url": 63
+    }
+  },
+  "changes": [
+    {
+      "path": "src/content/clinicas/agromedica-escazu.md",
+      "gitBlob": "20ba09432d45124b05c8d071b5befe6dad5a3ce5",
+      "beforeSha256": "8e2454ca778395d8569cf367d468691a8b5ddde09817fc66f97304822b5173d4",
+      "afterSha256": "62245364845c9c23556439ff6d4802fb7aa8e21b0d7754fb9f7d72865a9081f6",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/clinica-vet-san-juan-la-union.md",
+      "gitBlob": "34dd72c83e5e9f8074ffec8d4cdf0c9160f87a83",
+      "beforeSha256": "2aa136d279a3f787f18ee5cd907e4ce3540721d2286648a491f42c5d2da63a15",
+      "afterSha256": "9794fea36f20afbe691795f35b2bedcc826438dc87a8a93f7bd2c58d563ad9d8",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-ramirez-heredia.md",
+      "gitBlob": "b044436f7d4a8d56f73e98cbe815c6a50a51e68e",
+      "beforeSha256": "3049b9ec57092ef2ec48227964aef9c89ccc04f397df552755e690a5e4de18aa",
+      "afterSha256": "8a55451f22e5bf68992be4126139c6aea807394d3eb2d9fe78a4df35c221b9ad",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/guanavet-liberia.md",
+      "gitBlob": "7ed8578bce8f8c48bd7b28614aea107c3d1c2b76",
+      "beforeSha256": "479ad9bd7c12d0eb7c421106be71ef8dc27bc51e520247251f31e5f179100596",
+      "afterSha256": "76d401277743594f6bf096d06ee1ba6c449eb68415e3aac141791d30f8e36209",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/hems-una-heredia.md",
+      "gitBlob": "655b0b7ab80c7aa20d207fa2afb0abe75447402f",
+      "beforeSha256": "40d22af4fe214fa3834c090bb2b806d43f2b10897ee8bb5aae438b131c4f02d0",
+      "afterSha256": "04fd27cccef466e5df47461b3053a0ca62141060fb35367560ee801f3c21ef13",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-drs-chacon-guadalupe.md",
+      "gitBlob": "a36ed328aa4ddcf02134d415a24ca13b7d4da8fc",
+      "beforeSha256": "cd42d92051f150728985b5653e9f7fc3d22a69e24dc6d6386a78c1affc7de6ea",
+      "afterSha256": "4181446e2ed2dcc990b5ea1afb29446229e61c84e7ae59b45bc986c491f39a7f",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-hipermascotas-guadalupe.md",
+      "gitBlob": "4c903752fde373ca5a8f65761b986a46990109f1",
+      "beforeSha256": "53c85c138e96889c36a20aaaf9cab61f9691ade37aa29c87bbffd953fdbd5d8f",
+      "afterSha256": "bf63b03750dbfaa4614c6a07737d4f963bfd8ef369e3da58f87dcf27265ca7d1",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-santamaria-alajuela.md",
+      "gitBlob": "a32c85769bd27ae7ccf8b5d0fc0e8db063b7afdb",
+      "beforeSha256": "36a9280b0236c6accf51254a345b3bbf1c74ca8bec30b453ed39c187bd29514c",
+      "afterSha256": "0c927005cb7db7c3489dab714caec30d68fa4f5c1836d4ed095d7fc21dc3db73",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/ivdsa-santa-ana.md",
+      "gitBlob": "824f6186aa29930f44b74d52074a502eb4a7b250",
+      "beforeSha256": "230eb2e4b7414377a5d1763240d6da9d4d2f55a8a18dea22bff5b3044c652494",
+      "afterSha256": "36984f1deac3ad3c4fbac3009de37552f437ff54299e5601d0eb78e42dfe6bec",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/ivdsa-tres-rios.md",
+      "gitBlob": "474aa2ff506cbe8f1aeddde108359f161445df94",
+      "beforeSha256": "0952e05d2df226bce36dacaf5a8bbdfaf15509903ae611b56bdd5df91fec2b13",
+      "afterSha256": "8706f901936976fb2fcfa1dbeef74fd6b81caae81f06b186418dc7e8d0153a3e",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-agromedica-san-rafael-alajuela.md",
+      "gitBlob": "98c05f5061012217557ccae8ff1871c2824d6cce",
+      "beforeSha256": "f82847487efc6d744c55510188d565627704fd078c1c33c0f8ee24b8b16fc806",
+      "afterSha256": "88b87daeb404679fd6eee65ebde8db332bf90ed96f001798718e727edd7ef77b",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-alajuela.md",
+      "gitBlob": "7de4ce9e0376ca3a49809c199649a4a6a99bcdff",
+      "beforeSha256": "03e7d3ebdebc67d44a89a73c39a56fa4c195bcf497ce0849978b837d7fe84a9e",
+      "afterSha256": "48524d09e806f092730a1130498596663452e562dcc9d30c9dd2f07313e579f9",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-cariari-heredia.md",
+      "gitBlob": "2bf286ab6c0f2df8d0a3002906965bf2c89f2b1d",
+      "beforeSha256": "2890de560883c28675cb3ca22d132aad1258efc5d353f3de02c7b949db907861",
+      "afterSha256": "1eb83f14c34e56ed1d803c3bfe25bb8d1b7567d1558171134a8efaf692547564",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-curridabat.md",
+      "gitBlob": "7d73649d9547792b1bb3c163ac845f8383c12e2b",
+      "beforeSha256": "9d2b1f1b695b058eff7532fa7f971cafece929d9dd0bb99d655f7d02149e97ca",
+      "afterSha256": "a192c5a7628ca587810c22b302932fccef03e5e2f604e6200f49f7c1e3bedd52",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-escazu.md",
+      "gitBlob": "cabc2ede7d49130ff7b9732064e86b793cd2dc4a",
+      "beforeSha256": "d958917a1e879eff72539d3e7916e7f22547616173a85dd87dc74c42659c4cd0",
+      "afterSha256": "17a2c0372893beedc54b2bce2c1a585a58d39f23eab83680d907c14de9a5e5ae",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-herradura-jaco.md",
+      "gitBlob": "7d9d616eb30d012b56d75e3af64ae4e52c65004d",
+      "beforeSha256": "36e7a90dd2e8ce56fdb54ba99ecd1283de3eb58ce409af5f86f11b53272f5e3e",
+      "afterSha256": "55566da11de825446b470242ee21178b77af1b0fafac70ad4a49fdf94bceb235",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-mall-oxigeno.md",
+      "gitBlob": "afdf9f2cedb98b75cd9c6494b7973c59a6a14afc",
+      "beforeSha256": "54cff86db22cbfc07a35c6e17173be8fdab6f008731720261e1e7352bb9f8e97",
+      "afterSha256": "188255d0433fb5cb4496f5632f1151b3c64bebc213982725783060e6c91a4c9a",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-san-francisco-dos-rios.md",
+      "gitBlob": "e9a5625f9fcecc500406bcee6aec02ff8aa497d9",
+      "beforeSha256": "8fb64d41bd781b400a1fa46391a4bc10d737be022939def77d1df8dbcaca29fa",
+      "afterSha256": "71a87af918780f9aa8430774d759ef10dff6bd7db7d0b0ca6f3015a1535c641e",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/la-vete-san-pablo-heredia.md",
+      "gitBlob": "4ad238a62c615bf9ecd81cb0133997f301a17a20",
+      "beforeSha256": "6c0bd95223491d39cc274ef5be8630211e357fab0599dfa49db37dfc2bb18009",
+      "afterSha256": "445aed9c8e10e7510d24934a8c451abe2103771a1c5bafa0c674a2a8b3437a82",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/medical-pets-cartago.md",
+      "gitBlob": "28e57820170a4dda4ed9efb598e2408af50bdfba",
+      "beforeSha256": "c6bbdac4f457e45817462a962e2aaddf537c3273f679dace1a3ad699ddf10b72",
+      "afterSha256": "65ffb0073c5642c663e364059113ae750b70e5d1c60d08cb09f9bc0ebdcb54d3",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/medical-pets-curridabat.md",
+      "gitBlob": "5e3043ec3bdc82cd7350d035fa285b7acf9b1074",
+      "beforeSha256": "bdf4162d3c37cd73aaf14d973dd9492319bfc944372334d39b0b1809d3525c8e",
+      "afterSha256": "498e5fe1e586e042f804be4fe611c0d5ea1a28a480522e75d6e5aca625ba2c88",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/petopia-tibas.md",
+      "gitBlob": "579f330d8039b875296b08ef059bbc8f8c173d21",
+      "beforeSha256": "1ba35cdebc05f6d521e7911f3ce35f9121e0e89a400d3158dd9b4eec5769929c",
+      "afterSha256": "62713144e52d705f8443c52c1ee0a3c4072f4b87e1c81a97f4b1c0be2641e3ae",
+      "fixes": [
+        "bom",
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/pets-plus-san-antonio-belen.md",
+      "gitBlob": "df474846157f10cb5dcdbb82dcb23a477dba0151",
+      "beforeSha256": "808f1e2ba3dc964d843ab721de7e5ed3b190047b2e4016952dad6d0979066fd9",
+      "afterSha256": "f0de2622a6dba8a800432c667f9ad9f89af44341c321bed36eb5ed390f20f72c",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/san-martin-de-porres-desamparados.md",
+      "gitBlob": "41a26242da8049d89f71197476df116201dbe14f",
+      "beforeSha256": "550976bb741aace1d7d528f52b59c8e2958eda1d48038f6e5d0f0d71fc3b1ba7",
+      "afterSha256": "37f5a2a867779f8fce81961588d56f02febb1ee61601c637968fbf3397376b34",
+      "fixes": [
+        "bom"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-gocha-santo-domingo.md",
+      "gitBlob": "a7194151e216721c91e7b5509c78fe94b571492d",
+      "beforeSha256": "e0661554f69e3fcf183a663f8a115a8327fd7dcc02c02dce1aba0acf7bc1152c",
+      "afterSha256": "87e98513d6e39292f1efe051acd622043b2b9af519ef04380fac55b8b44eb194",
+      "fixes": [
+        "compact_id"
+      ]
+    },
+    {
+      "path": "src/content/clinicas/vitalvet-cartago.md",
+      "gitBlob": "c6d68277667d4b20e3372e4822f81eb19b0905db",
+      "beforeSha256": "1c683a282270723c25f0c97e201ac8756a19af88ef4689ad572e178a79bbe173",
+      "afterSha256": "ee18b8fec08c4ad500bf6ce850b6b2e71927b7d0e78b3012c18362853d203a75",
+      "fixes": [
+        "compact_id"
+      ]
+    }
+  ],
+  "blocked": [],
+  "sourceHead": "be707aee11c712efba1ff09d3dba5e6faafeb8d7",
+  "verificationRun": 46286125027
+}

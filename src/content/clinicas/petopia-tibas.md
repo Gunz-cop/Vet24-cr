@@ -1,4 +1,5 @@
-﻿---id: 4
+---
+id: 4
 nombre: "Petopia Hospital Veterinario"
 provincia: "San José"
 zona: "Tibás"
@@ -11,7 +12,7 @@ categoriaHorario: "24/7 Emergencias"
 emergencias24h: true
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "petopia.cr"
+web: "https://petopia.cr"
 facebook: ""
 instagram: ""
 slug: "petopia-tibas"
