@@ -4,6 +4,7 @@ import { checkServerIdentity } from 'node:tls';
 import { isIPv4 } from 'node:net';
 import { MAX_REQUESTS_PER_HOST, MIN_HOST_INTERVAL_MS, requestHostGroup } from './host-cooldowns.ts';
 import { AcquisitionFailure } from './acquisition-errors.ts';
+import { parseReviewedUrl } from './request-plan.ts';
 import { limits, type SourceRequest, type SourceTransport, type TransportResponse } from './acquire-source.ts';
 
 /** Explicit per-URL review, supplied out of band by an authorized operator.
@@ -46,13 +47,9 @@ export function isPublicIPv4(ip:string):boolean{
     (a===198&&(b===18||b===19||(b===51&&c===100)))||(a===203&&b===0&&c===113));
 }
 function allowedURL(raw:string):URL{
-  if(raw.length>2048||/[\s\\]/.test(raw))throw new AcquisitionFailure('access_denied', 'url_not_allowed');
-  let u: URL;
-  try { u = new URL(raw); } catch { throw new AcquisitionFailure('access_denied'); }
-  if(!/^https:\/\//.test(raw)||raw.includes('?')||raw.includes('#')||u.protocol!=='https:'||u.username||u.password||u.port||u.hash||u.search||
-    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||
-    /\.(?:local|localhost|internal|invalid|test|example|onion|arpa)$/.test(u.hostname))throw new AcquisitionFailure('access_denied', 'url_not_allowed');
-  return u;
+  const url=parseReviewedUrl(raw);
+  if(!url)throw new AcquisitionFailure('access_denied','url_not_allowed');
+  return url;
 }
 const header=(x:string|string[]|undefined):string=>typeof x==='string'?x:'';
 /** Actual socket pinned to the selected IP; TLS SNI/cert and Host use the
@@ -103,9 +100,9 @@ export function createReviewedTransport(grants: readonly FetchGrant[], now: () =
   const allowed = new Map<string, FetchGrant>();
   const key = (url: string, target: string, provenanceId: string) => JSON.stringify([url, target, provenanceId]);
   for (const grant of grants) {
-    const u = allowedURL(grant.url);
+    allowedURL(grant.url);
     const scope = key(grant.url, grant.target, grant.provenanceId);
-    if (u.href !== grant.url || allowed.has(scope) || grant.access !== 'approved' ||
+    if (allowed.has(scope) || grant.access !== 'approved' ||
       !['public_fact', 'candidate_only'].includes(grant.reuse) ||
       !/^[a-z0-9_-]{1,100}$/.test(grant.target) || !/^[a-zA-Z0-9_-]{1,32}$/.test(grant.provenanceId) ||
       !/^review-[a-z0-9-]{1,48}$/.test(grant.reviewRef) || !Number.isFinite(Date.parse(grant.expiresAt))) {

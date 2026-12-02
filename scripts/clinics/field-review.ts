@@ -18,7 +18,7 @@ export type FieldReview = {
   action: 'keep' | 'propose' | 'review';
   current: FieldValue;
   candidates: FieldValue[];
-  reason: 'no_usable_evidence' | 'agrees' | 'conflict' | 'protected_decision' | 'retired_value' | 'single_candidate' | 'closure_reported' | 'pending_review' | 'identity_unresolved';
+  reason: 'no_usable_evidence' | 'agrees' | 'conflict' | 'protected_decision' | 'retired_value' | 'single_candidate' | 'closure_reported' | 'pending_review' | 'identity_unresolved' | 'run_interrupted';
 };
 
 /** Input authority and source scope must be established by a reviewer upstream.

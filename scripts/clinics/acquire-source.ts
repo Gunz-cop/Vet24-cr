@@ -1,4 +1,5 @@
 import { HostCooldowns } from './host-cooldowns.ts';
+import { MAX_REQUESTS_PER_CLINIC } from './request-plan.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
 import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue, fieldComparisonKey } from './field-values.ts';
@@ -15,7 +16,7 @@ export type SourceTransport=(url:string, options:{
   signal:AbortSignal; maxBytes:number; redirect:'error';
   scope?: Pick<SourceRequest, 'provenanceId' | 'reuse'> & { target: string };
 })=>Promise<TransportResponse>;
-export const limits={maxBytes:262144,maxRequests:8,timeoutMs:5000,maxNodes:128,abortDrainMs:250} as const;
+export const limits={maxBytes:262144,maxRequests:MAX_REQUESTS_PER_CLINIC,timeoutMs:5000,maxNodes:128,abortDrainMs:250} as const;
 export type AcquisitionRun={transportStalled:boolean};
 type Code=AcquisitionFailureCode|'transport_stalled'|'cancelled'|'available'|'invalid_request'|'redirect'|'inaccessible'|'rate_limited'|'temporary_failure'|'oversized'|'unsupported_content'|'invalid_document'|'identity_unresolved'|'candidate_only'|'no_entity';
 type SocialCandidate={field:'facebook'|'instagram';value:string};

@@ -39,3 +39,39 @@ test('invalid private values are not echoed in diagnostics',()=>{
 test('blocked preflight cannot produce candidate grants',()=>{
  const m=fixture();m.cases[0].sources[0].provenanceId='src-independent';assert.throws(()=>plannedGrants(m,snap,now),/preflight_blocked/);
 });
+
+function spreadSources(count:number){
+ const m=fixture();
+ const template=m.cases[0].sources[0];
+ for(let n=0;n<count;n++){
+  const i=n%2, label=String.fromCharCode(97+n);
+  if(!n)m.cases[0].sources=[];
+  m.cases[i].disposition='acquire';
+  m.cases[i].sources.push({...template,review:rev('synthetic'+label),
+   url:'https://'+(i?'www.':'')+'clinic.example.org/fixture-'+label});
+ }
+ return m;
+}
+
+test('H28.2f: eight calls across www/apex are allowed; nine block all grants',()=>{
+ const exact=spreadSources(8);
+ assert.deepEqual(check(exact),{status:'ready_for_operator_review',issues:[]});
+ assert.equal(plannedGrants(exact,snap,now).length,8);
+ const excessive=spreadSources(9);
+ const issues=check(excessive);
+ assert.deepEqual(issues,{status:'blocked',issues:['source_host_budget_exceeded']});
+ assert.throws(()=>plannedGrants(excessive,snap,now),{message:'preflight_blocked'});
+});
+
+test('H28.2f: one URL assigned to two different branches blocks all grants',()=>{
+ const m=spreadSources(2);
+ m.cases[1].sources[0].url=m.cases[0].sources[0].url;
+ const issues=check(m);
+ assert.deepEqual(issues,{status:'blocked',issues:['duplicate_source_url']});
+ assert.throws(()=>plannedGrants(m,snap,now),{message:'preflight_blocked'});
+ // Also preserve rejection within one branch.
+ m.cases[0].sources.push(...m.cases[1].sources);
+ m.cases[1].sources=[];
+ m.cases[1].disposition='abstain_no_permitted_source';
+ assert.deepEqual(check(m),issues);
+});

@@ -283,3 +283,7 @@ El candidato local condiciona reserva y confirmación a la huella exacta del rec
 ### Adquisición revisada H28.2d/e (candidata, no activada)
 
 En la rama de corrección: presupuesto por grupo de host, deduplicación estricta del plan, separación monotónica de intentos y cierre de la corrida si el transporte no confirma cancelación. El lote marca cruces de links entre sedes solo en el resultado interno. Las garantías son locales a una corrida y tienen las limitaciones descritas en el [informe](admin/auditorias/h28-2de-revision-funcional.md). Sin verificar: adaptación operativa, revisión independiente, despliegue y publicación H-11.
+
+### Preintegración H28.2f (candidata, sin activar)
+
+El preflight privado y el lote comparten el presupuesto por grupo de hosts y el rechazo de recursos duplicados; el adaptador comparte la sintaxis exacta de URL y el límite por grupo. No se emiten grants desde un plan bloqueado. Si el transporte no confirma la cancelación, la corrida permanece bloqueada y el lote conserva el valor vigente en lugar de devolver propuestas basadas en datos parciales, incluidas las de sedes anteriores. La señal de interrupción contiene solo un código cerrado. Sin verificar: revisión independiente, puente a operación real y frontera de publicación H-11. Ver [informe H28.2f](admin/auditorias/h28-2f-preintegracion.md).

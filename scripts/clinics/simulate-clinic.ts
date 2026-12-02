@@ -26,7 +26,9 @@ export type SimulationInput={
   // Shared across every sequential batch in one controlled run.
   cooldowns?:HostCooldowns;
 };
+export type SimulationRunStatus='transport_stalled';
 export type SimulationResult={
+  runStatus?:SimulationRunStatus;
   slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
@@ -34,9 +36,18 @@ export type SimulationResult={
   additionalContactReviews?:Partial<Record<AdditionalContactField,AdditionalContactReview>>;
   identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
 };
+/** A stall is run-wide and irreversible. Retain diagnostics and established
+ * keep/review decisions, but never emit a change from incomplete evidence. */
+export function applyRunAbstention(result:SimulationResult,run:AcquisitionRun):SimulationResult{
+ if(!run.transportStalled)return result;
+ const phone:FieldReview=result.phone.action==='propose'
+  ?{action:'keep',current:result.phone.current,candidates:[],reason:'run_interrupted'}:result.phone;
+ return {...result,phone,runStatus:'transport_stalled'};
+}
+
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
  * confirmed facts. The caller is responsible for the private/public boundary. */
-export async function simulateClinic(input:SimulationInput, transport:SourceTransport,run?:AcquisitionRun):Promise<SimulationResult>{
+export async function simulateClinic(input:SimulationInput, transport:SourceTransport,run:AcquisitionRun={transportStalled:false}):Promise<SimulationResult>{
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
   const identityCandidates:IdentityCandidate[]=[];
   const extraCandidates:AdditionalContactCandidate[]=[];
@@ -84,10 +95,10 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   const phone:FieldReview=plannedPhone.action==='propose'&&concern
     ?{...plannedPhone,action:'review',reason:concern,candidates:concern==='conflict'?plannedPhone.candidates:[]}
     :plannedPhone;
-  return {slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
+  return applyRunAbstention({slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
     ...(r.targetPhoneConcern?{targetPhoneConcern:r.targetPhoneConcern}:{})})),
     phone,
     socialCandidates:socials,socialReviews,identityReviews,
     ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
-    ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})};
+    ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})},run);
 }

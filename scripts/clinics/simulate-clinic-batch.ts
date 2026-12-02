@@ -1,6 +1,7 @@
-import {simulateClinic,type SimulationInput,type SimulationResult} from './simulate-clinic.ts';
-import {HostCooldowns,MAX_REQUESTS_PER_HOST,requestHostGroup} from './host-cooldowns.ts';
+import {applyRunAbstention,simulateClinic,type SimulationInput,type SimulationResult,type SimulationRunStatus} from './simulate-clinic.ts';
+import {HostCooldowns,MAX_REQUESTS_PER_HOST} from './host-cooldowns.ts';
 import {limits,type SourceTransport} from './acquire-source.ts';
+import {sourcePlanIssues} from './request-plan.ts';
 import {fieldRetirementKey} from './field-values.ts';
 import type {BranchAnchor} from './branch-identity.ts';
 
@@ -13,7 +14,7 @@ type LinkField=typeof linkFields[number];
 type Decision={action:'keep'|'review'|'propose';reason:string;candidates:readonly unknown[]};
 type Coverage={planned:number,notPlanned:number,missingDecision:number,withCandidates:number,withoutCandidates:number,
  keep:number,review:number,propose:number,noUsableEvidence:number,identityUnresolved:number};
-export type BatchResult={clinicCount:number;requestedSources:number;transportCalls:number;
+export type BatchResult={runStatus?:SimulationRunStatus;clinicCount:number;requestedSources:number;transportCalls:number;
  clinics:{result:SimulationResult;calls:number;linkWarnings:Partial<Record<LinkField,'cross_branch_candidate'>>}[];coverage:Record<CoverageField,Coverage>};
 const emptyCoverage=():Coverage=>({planned:0,notPlanned:0,missingDecision:0,withCandidates:0,withoutCandidates:0,keep:0,review:0,propose:0,noUsableEvidence:0,identityUnresolved:0});
 function planned(input:BatchClinic,field:CoverageField):boolean{
@@ -91,18 +92,8 @@ export async function simulateClinicBatch(catalog:readonly BranchAnchor[],inputs
   if(ids&&(ids.length>limits.maxRequests||new Set(ids).size!==ids.length||ids.some(id=>!x.requests.some(r=>r.id===id))))
    throw Error('invalid_batch_plan');
  }
- // Compare exact parsed request resources, not editorial link equivalence.
- // Fragments never reach the server; do not share a response across identities.
- const seen=new Set<string>(),hostCounts=new Map<string,number>();
- for(const input of inputs)for(const request of input.requests){
-  let url:URL;
-  try{url=new URL(request.url);}catch{throw Error('invalid_batch_plan');}
-  url.hash='';
-  url.hostname=url.hostname.replace(/\.$/,'');
-  const host=requestHostGroup(url.href),count=(hostCounts.get(host)??0)+1;
-  if(seen.has(url.href)||count>batchLimits.maxRequestsPerHost)throw Error('invalid_batch_plan');
-  seen.add(url.href);hostCounts.set(host,count);
- }
+ if(sourcePlanIssues(inputs.flatMap(input=>input.requests.map(request=>request.url))).length)
+  throw Error('invalid_batch_plan');
  const run={transportStalled:false};
  const cooldowns=new HostCooldowns(),clinics:BatchResult['clinics']=[];
  let transportCalls=0;
@@ -114,6 +105,8 @@ export async function simulateClinicBatch(catalog:readonly BranchAnchor[],inputs
   },run);
   clinics.push({result,calls,linkWarnings:{}});
  }
+ // Do not return an earlier proposal when a later branch stalled the same run.
+ if(run.transportStalled)for(const clinic of clinics)clinic.result=applyRunAbstention(clinic.result,run);
  flagCrossBranchLinks(inputs,clinics);
- return {clinicCount:inputs.length,requestedSources,transportCalls,clinics,coverage:measureFieldCoverage(inputs,clinics.map(c=>c.result))};
+ return {...(run.transportStalled?{runStatus:'transport_stalled' as const}:{}),clinicCount:inputs.length,requestedSources,transportCalls,clinics,coverage:measureFieldCoverage(inputs,clinics.map(c=>c.result))};
 }

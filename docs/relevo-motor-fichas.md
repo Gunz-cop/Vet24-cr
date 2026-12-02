@@ -401,3 +401,7 @@ CI #204 success: 463 unitarias, 4 Worker, 109 E2E + 1 flaky resuelta, 11 omitida
 ## H28.2d/e — Transporte y cruces de sede (candidato aislado)
 
 Remediaciones A27-05/06/07/09 sobre 28befbd y evidencia en [informe funcional](admin/auditorias/h28-2de-revision-funcional.md). A27-01/02/03/04/08 conservan sus regresiones. No cerrar por cuenta del implementador: reevaluar el diff exacto con otra revisión. H-11 y #46 siguen abiertos; no piloto real, escritor, producción ni D1 remota.
+
+## H28.2f — Correcciones previas a la integración
+
+El preflight privado bloquea todo el plan si excede el presupuesto compartido o repite un recurso; una interrupción irreversible invalida las propuestas nuevas de toda la corrida. [Informe y evidencia](admin/auditorias/h28-2f-preintegracion.md). Pendiente revisión independiente. No habilita el piloto, el escritor ni la publicación; H-11 permanece abierta.
