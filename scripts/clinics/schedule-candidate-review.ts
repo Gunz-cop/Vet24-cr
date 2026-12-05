@@ -110,7 +110,8 @@ function prepare(observations:readonly ScheduleObservation[],now:Date):Prepared{
   }
   if(bad){out.ignored.invalid++;continue;}
   const partial=new Set<number>();
-  for(const d of spills.keys())if(!explicit.has(d))partial.add(d);
+  // Spill-over onto a day this source did not describe as open (absent or explicitly unknown) is only a partial claim.
+  for(const d of spills.keys())if(!claims.has(d))partial.add(d);
   if(!temporary){
    for(const [d,day] of claims)weeklyClaims.set(d,[...(weeklyClaims.get(d)??[]),{day,sourceId:o.sourceId}]);
    for(const d of partial)out.partial.add(d);
@@ -141,6 +142,8 @@ function decide(current:ScheduleDay|null,claims:readonly Claim[]|undefined,prote
  const live=(claims??[]).filter(c=>!(retired??[]).some(r=>isDeepStrictEqual(r,c.day)));
  if(claims?.length&&!live.length)return d('keep','retired_value');
  if(!live.length)return partial?d('review','partial_day'):d('keep','no_usable_evidence');
+ // Another source's spill-over covers part of this day: never offer a whole-day value that omits it.
+ if(partial)return d('review','partial_day');
  if(live.length>1)return d('review','conflict',live.map(c=>c.day));
  const [claim]=live;
  if(current&&isDeepStrictEqual(current,claim.day))return d('keep','agrees',[claim.day]);

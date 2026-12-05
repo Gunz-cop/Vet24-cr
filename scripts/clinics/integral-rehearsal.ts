@@ -14,7 +14,7 @@ import type {BranchAnchor} from './branch-identity.ts';
  * budget and spacing) with an injected resolver, dialer and monotonic clock →
  * paced acquisition → reconcilers → consolidated coverage → public report.
  *
- * Nothing here touches the network, DNS, the wall clock, timers or disk: the
+ * Nothing here touches the network, DNS, the wall clock or disk (the shared acquisition code arms a per-request abort timer that is always cleared): the
  * dialer serves in-memory behaviors, time is a virtual counter and "sleep" only
  * advances it. It is not a pilot: grants are synthetic `example.org` entries
  * created by the rehearsal itself, never approved by a reviewer, and cannot be

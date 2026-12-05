@@ -24,7 +24,7 @@ const byField=(queue:ReturnType<typeof editorQueue>,field:string)=>queue.find(i=
 
 test('H31.3 every engine candidate reaches the dossier as a private pending item; only three fields are publishable',async()=>{
  const {summary,queue}=await setup();
- assert.deepEqual(summary,{appended:7,skippedNotAllowed:0,skippedNoCandidate:4});
+ assert.deepEqual(summary,{appended:7,skippedNotAllowed:0,skippedNoCandidate:4,interrupted:false});
  const q=queue();
  assert.deepEqual(q.map(i=>i.field),['telefono1','whatsapp','web','facebook','instagram','provincia','ubicacion']);
  assert.equal(q.every(i=>i.state==='pending'),true);

@@ -8,8 +8,11 @@ import {pilotSlugs} from './prepare-p1.ts';
  * sample needs the owner's definition of the historical flag and a reviewed
  * catalog snapshot, and is not done in this increment. The six tuning sedes
  * (the P1 pilot slugs) can never enter the sample. A holdout sede's reference
- * values are never stored: the manifest keeps only a SHA-256 fingerprint, so a
- * tuning pass that reads the manifest learns nothing to fit. Real precision
+ * values are never stored: the manifest keeps only an UNSALTED SHA-256
+ * fingerprint. That makes it tamper-evident, not secret: low-entropy references
+ * (phones, closed lists) can be recovered by brute force and the fingerprint
+ * works as an oracle for anyone who can hash candidate outputs. A real holdout
+ * needs a keyed commitment (HMAC) with a key kept outside the repository. Real precision
  * indicators stay `not_evaluated`; no metric computed here is a precision. */
 export const FREEZE_SCHEMA=1;
 export const SAMPLE_SIZE=42,PER_STRATUM=21,MIN_HOLDOUT=14;
@@ -95,8 +98,8 @@ export function verifyFreeze(manifest:FreezeManifest,current:readonly Candidate[
   if(tuning.has(e.slug))issues.add('tuning_sede_in_sample');
   const now=bySlug.get(e.slug);
   if(!now||now.stratum!==e.stratum){drifted++;continue;}
-  if(fingerprintReference(e.slug,now.reference)!==e.fingerprint)drifted++;
-  if(e.reference&&canonical(e.reference)!==canonical(now.reference))drifted++;
+  // One drift per entry, whichever check detects it.
+  if(fingerprintReference(e.slug,now.reference)!==e.fingerprint||(e.reference&&canonical(e.reference)!==canonical(now.reference)))drifted++;
  }
  if(drifted)issues.add('reference_drift');
  const recomputed=sha(canonical({selection:manifest.selection,fingerprints:manifest.entries.map(e=>[e.slug,e.stratum,e.holdout,e.fingerprint])}));

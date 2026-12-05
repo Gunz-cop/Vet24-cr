@@ -2,7 +2,7 @@
 
 - **Rama:** `feat/h29-h31-aceleracion-codex`, sobre H29.
 - **Quién revisa:** el implementador. **No es una auditoría independiente.**
-- Sin red, DNS, temporizadores reales, disco, producción, D1 remota, grants reales ni sitios reales. Todos los identificadores son sintéticos (`scale-NNN`, `gK.example.org`, `freeze-NNN`). **Esto no es un piloto P1 ni autoriza uno.**
+- Sin red, DNS, reloj de pared, disco, producción, D1 remota, grants reales ni sitios reales. Todos los identificadores son sintéticos (`scale-NNN`, `gK.example.org`, `freeze-NNN`). **Esto no es un piloto P1 ni autoriza uno.**
 
 ## 30.1 Ensayo integral determinista
 
@@ -44,7 +44,7 @@ CLI de reproducción: `node scripts/clinics/research-rehearse.ts --synthetic` (t
 Módulo: `scripts/clinics/evaluation-freeze.ts`. **Solo el mecanismo**, aplicado a candidatos sintéticos. Elegir la muestra real exige la definición del propietario de «marca histórica» y una instantánea de catálogo revisada; no se hace aquí.
 
 - **Muestra:** 42 sedes = 21 con marca histórica + 21 controles, elegidas por orden SHA-256(semilla + slug) dentro de cada estrato (determinista, independiente del orden de entrada).
-- **Holdout:** 14 sedes (7 por estrato, mínimo 14), **selladas**: el manifiesto solo guarda su huella; las 28 restantes conservan su referencia para desarrollo.
+- **Holdout:** 14 sedes (7 por estrato, mínimo 14), **selladas en el sentido de «no se guarda la referencia»**: el manifiesto solo guarda su huella SHA-256 **sin sal**, que detecta alteraciones pero no es secreta (valores de baja entropía se pueden recuperar por fuerza bruta y la huella sirve de oráculo); un holdout real necesita un compromiso con clave (HMAC) fuera del repositorio; las 28 restantes conservan su referencia para desarrollo.
 - **Nunca las seis sedes de ajuste** (Medical Care, Drs. Chacón, Atlantic Vet, PETS+ San Antonio, PETS+ Gravilias, Gocha = `pilotSlugs`): se excluyen antes de ordenar, de modo que ni entran ni desplazan la selección; un manifiesto que las contenga falla en `verifyFreeze`.
 - **Huellas:** SHA-256 de JSON canónico (claves ordenadas, solo números finitos) ligado al slug; huella del manifiesto sobre selección y entradas. `verifyFreeze` informa solo de conteos y códigos fijos (`reference_drift`, `manifest_altered`, `holdout_unsealed`, `tuning_sede_in_sample`, `holdout_too_small`…), nunca de qué valor cambió.
 - **Indicadores reales:** `realPrecision` y `realRecall` son `not_evaluated`; nada calculado aquí es una precisión.

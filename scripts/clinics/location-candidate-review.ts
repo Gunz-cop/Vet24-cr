@@ -68,10 +68,13 @@ export function reconcileLocation(target:string,baseline:LocationBaseline,candid
  const retired=(baseline.retired??[]).filter(isSet);
  const live=inside.filter(p=>!retired.some(r=>near(r,p)));
  if(!live.length)return out('keep','retired_value');
- // Stable first-observed representative per cluster; comparison never rewrites a point.
+ // Deterministic representative per cluster (lowest sorted point); comparison never rewrites a point.
+ // Points are sorted first so the grouping never depends on observation order.
  const clusters:GeoPoint[]=[];
- for(const p of live)if(!clusters.some(q=>near(q,p)))clusters.push(p);
+ for(const p of [...live].sort((a,b)=>a.lat-b.lat||a.lng-b.lng))if(!clusters.some(q=>near(q,p)))clusters.push(p);
  if(clusters.length>1)return out('review','conflict',clusters);
+ // A source pointing outside the territory contradicts the others: never hide it.
+ if(inside.length<points.length)return out('review','conflict',clusters);
  const [point]=clusters;
  if(current&&near(current,point))return out('keep','agrees',[point]);
  return out('review',current?'protected_decision':'location_review_required',[point]);

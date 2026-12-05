@@ -1,7 +1,7 @@
 import {runSyntheticScale} from './synthetic-scale.ts';
 import {freezeEvaluationSet,syntheticCandidates,verifyFreeze} from './evaluation-freeze.ts';
 // H30: synthetic rehearsal at the 112-clinic scale plus the P2 freeze mechanism.
-// No network, DNS, timers, disk or real data; the report holds counts and fixed codes only.
+// No network, DNS, wall clock, disk or real data; the report holds counts and fixed codes only.
 if(process.argv.length!==3||process.argv[2]!=='--synthetic'){
   console.error('Uso: node scripts/clinics/research-rehearse.ts --synthetic (sin acceso a red ni datos reales)');
   process.exitCode=1;

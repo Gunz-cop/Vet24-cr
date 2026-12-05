@@ -169,7 +169,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - El formulario llama a `/api/report-incorrect` sin barra final: con `trailingSlash: always`, `astro dev` responde 404 y el Worker un 308 (que el navegador reenvía como POST con cuerpo). No se cambió (fuera de alcance) ni se verificó en producción.
 - Que `X-Frame-Options: SAMEORIGIN` y `Permissions-Policy` no afecten al widget en producción: en local el widget de prueba se incrusta bien, pero esas cabeceras solo las añade el Worker de producción en el borde; no se comprobó contra `vet24cr.com`.
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
-- La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
+- ~~La tarea programada (`crons`)~~: ya no existe; `wrangler.toml` no tiene `[triggers]` y `src/worker.ts` no define `scheduled` (retirado por H-11; comprobado en la auditoría posterior del 2026-12-05).
 - Protección de la rama `main` y accesos al repositorio en GitHub. Hay una configuración propuesta en el [ADR-001](admin/deuda/ADR-001-gate-deuda.md); no se aplicó ni se leyó la configuración remota.
 - Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
 
@@ -291,3 +291,15 @@ El preflight privado y el lote comparten el presupuesto por grupo de hosts y el 
 ### Aceleración H28.3–H31 (candidata, sin activar)
 
 Sin cambios en controles de Cloudflare, cabeceras, panel de administración ni endpoints públicos. Cambios solo en código de investigación local (`scripts/clinics/`) y pruebas: el retiro de valores bloquea más notaciones (solo bloquea, nunca propone); el informe sintético añade `runStatus`, `linkWarnings` y cobertura consolidada con códigos y enteros fijos; el ensayo de 112 sedes usa el transporte revisado con dependencias inyectadas y sin red; el expediente privado y el puente editorial son módulos simulados que ningún archivo de runtime, build ni CI importa (comprobado por prueba de grafo), con marcadores privados ausentes de bytes proyectados, objetos Git simulados, texto de PR, auditoría y salidas públicas. El escritor legacy sigue retirado e inerte. **H-11 sigue abierta**; #46, #45 y #57 sin implementar. Sin verificar: revisión independiente, CI del SHA final, E2E con configuración de CI, integración D1+Git, gate de publicación y ejecutor aislado. Ver [relevo](admin/auditorias/relevo-aceleracion-codex.md) y el [inventario de puertas H-11](admin/auditorias/h31-preparacion-frontera-privada.md).
+
+### Auditoría posterior a H28.3–H31 (implementador, 2026-12-05; no es independiente)
+
+Hallazgos que afectan a lo que este registro presenta como aplicado (detalle y verificación en [auditoria-posterior-aceleracion.md](admin/auditorias/auditoria-posterior-aceleracion.md)); ningún control se cambió en esta rama:
+
+- **Panel de avisos (P1, reproducido):** un aviso con mensaje o `schedule` pero sin cierre se guarda con `is_temporarily_closed=1` y sin caducidad (`src/lib/admin/api.ts`, línea de `active`). Los endpoints públicos lo publican como cierre temporal. Pendiente de corrección en rama aparte.
+- **Identidad del panel (P2, reproducido):** `auth.ts` acepta como respaldo la cabecera `Cf-Access-Authenticated-User-Email` cuando el JWT no trae `email`. Hoy exige un JWT válido de la AUD; es latente.
+- **Idempotencia del panel (P2, estático):** una reserva en estado 102 no caduca.
+- **`/api/report-incorrect` (P2/P3):** el manejador POST no tiene pruebas; la prueba de «no seguir redirecciones» de Turnstile no detecta la mutación `redirect: "follow"`; el `catch` final devuelve `err.message`; hay un correo personal como destinatario por defecto y el cuerpo con el contacto se registra si falta el binding de correo.
+- **§5 de este registro:** `Access-Control-Allow-Methods` solo está en el bloque `/*` de `public/_headers` (activos), no en las respuestas del Worker; y `run_worker_first` también incluye `/` y `/api/clinic-overrides`.
+- **Sin verificar:** nada de lo anterior se probó en producción.
+

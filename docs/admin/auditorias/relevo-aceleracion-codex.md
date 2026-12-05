@@ -6,7 +6,7 @@ Quién escribe: el implementador (Claude, sesión de código en la nube). **Nada
 `21945d802a3cff3419f5ef60a1846b7bcef895ce` (cabeza de `feat/motor-fichas-integracion-p1`, PR #63 en borrador hacia `feat/motor-fichas-verificadas`). `main` (`d48cef6`) es ancestro.
 
 ## 2. SHA final
-Ver el SHA completo del último commit de la rama en la entrega (se anota al empujar; el último commit de código es `24a19b549645a3991fdf58219c549e4295ef7920`, y este relevo y las notas de seguridad se añaden en un commit posterior de solo documentación).
+El SHA completo del último commit va en el informe de entrega y en la cabeza de la rama `feat/h29-h31-aceleracion-codex` (un documento no puede contener el hash de su propio commit). Historial: último commit de la implementación original `24a19b549645a3991fdf58219c549e4295ef7920`; documentación `bf48d26`; E2E `3cbca2a`; y un commit posterior con las correcciones de la auditoría (§9b). Se obtiene con `git rev-parse origin/feat/h29-h31-aceleracion-codex`.
 
 ## 3. Rama
 `feat/h29-h31-aceleracion-codex`, independiente: no se tocó la rama de integración compartida ni el destino de #63. Se empujó también a `claude/intelligent-hopper-w1gzik` (rama de desarrollo de la sesión) con el mismo contenido.
@@ -20,6 +20,9 @@ Ver el SHA completo del último commit de la rama en la entrega (se anota al emp
 | `c6bc216` | H29.1 cobertura consolidada versionada; informe H29 |
 | `c0e62d5` | H30 ensayo integral, escala 112, congelación de evaluación; informe H30 |
 | `24a19b5` | H31 expediente privado simulado, frontera con marcadores, flujo editorial; informe H31 |
+| `bf48d26` | Relevo y notas de seguridad/relevo |
+| `3cbca2a` | Resultado E2E en el relevo |
+| posterior | Correcciones de la auditoría posterior (§9b), `auditoria-regresiones.test.ts`, informe `auditoria-posterior-aceleracion.md` |
 
 ## 5. Archivos modificados
 38 archivos, +3336/−29 en el último commit de código (`git diff --stat 21945d8..24a19b5`). Código nuevo en `scripts/clinics/`: `consolidated-coverage`, `location-candidate-review`, `schedule-candidate-review`, `integral-rehearsal`, `synthetic-scale`, `synthetic-coverage`, `evaluation-freeze`, `private-dossier`, `editorial-bridge`, `research-rehearse`. Modificados: `field-values`, `acquire-source`, `simulate-clinic`, `branch-identity`, `identity-candidate-review`, `social-candidate-review`, `additional-contact-review`, `evidence-observations`, `clinic-frontmatter`, `synthetic-batch`, `synthetic-p1-acceptance`, `research-simulate`, `package.json` (script `research:rehearse`). Ocho archivos de prueba nuevos y cuatro informes en `docs/admin/auditorias/`. No se modificó ninguna ficha, el catálogo, la caché de Linkzip, `ci.yml`, migraciones ni código de Worker/admin.
@@ -61,8 +64,14 @@ Sin P0 ni P1 nuevos.
 | H29-02 | P3 (hallado durante el desarrollo, en código nuevo) | Un intervalo `22:00–00:00` se descartaba y un cruce vacío marcaba el día siguiente como parcial | Corregido (hallado por la prueba) |
 | E2E-env | Info | `npm run preview` se demoniza en este entorno y Playwright lo toma como «salida temprana» | Ver §10 |
 
+## 9b. Auditoría posterior (implementador, no independiente)
+Cinco revisiones de solo lectura sobre `bf48d26`. Detalle, niveles de verificación y estado: [auditoria-posterior-aceleracion.md](auditoria-posterior-aceleracion.md).
+- **P0:** ninguno. **P1:** ninguno en el motor ni en H28.3–H31; **cinco P1 en código y datos preexistentes** fuera del alcance (panel de avisos que publica «cerrado temporalmente» sin cierre; tarjetas «Abierto ahora» para 15 fichas con `emergencias24h` y horario no 24/7; «Cerrado ahora» con turno partido; PETS+ San Antonio fuera de Heredia; teléfonos de apariencia inventada marcados como verificados). **No se tocaron** (código de runtime y fichas).
+- **Corregidos en esta rama (código nuevo):** colisión de ids al restaurar el expediente (AUD-NEW-01); ingesta de una corrida interrumpida (AUD-NEW-02); desbordamiento de medianoche oculto (AUD-NEW-04); agrupación de ubicación dependiente del orden y punto exterior descartado (AUD-NEW-05); deriva contada dos veces en `verifyFreeze`; frases que sobreafirmaban (holdout «sellado», «temporizadores», «55 m»); línea obsoleta del cron en `seguridad-aplicada.md`. Cinco pruebas de regresión.
+- **Documentado, sin corregir:** holdout con hash sin sal (necesita HMAC y clave fuera del repo, decisión del dueño); el resto de P2/P3.
+
 ## 10. Evidencia reproducible
-Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejecutados por mí, sobre el árbol en `24a19b5`):
+Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejecutados por mí, sobre el árbol en `24a19b5`; `check`, `test`, `research-simulate`, `research-rehearse` y `check-runtime-boundary` se repitieron tras las correcciones de la auditoría, ver la fila `npm test` y la nota al final de esta tabla):
 
 | Comando | Resultado |
 | --- | --- |
@@ -71,7 +80,7 @@ Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejec
 | `node scripts/verification/agent-markdown.mjs` | `OK (127 mirrors)` |
 | `npm run types:worker` + `git diff --exit-code -- worker-configuration.d.ts` | exit 0 / sin diferencias |
 | `npm run check` | 0 errores, 0 avisos |
-| `npm test` | **557/557** (476 de referencia + 81 nuevas) |
+| `npm test` | **557/557** en `24a19b5` (476 de referencia + 81 nuevas); **562/562** tras las correcciones de la auditoría (+5 de `auditoria-regresiones`) |
 | `npm run test:admin:worker` | 4/4 |
 | `audit-catalog HEAD` | 112 fichas, 112 analizadas, 1 error, 0 avisos |
 | `plan-format`, `debt-candidates` (112, 1 afectada, 1 candidata, 0 bloqueantes), `plan-url-normalization`, `verify-url-normalization` (33 registros, 62 URL, `errors: []`), `check-sidecar-migration HEAD` (0 comprobados, 0 problemas), `prepare-p1 HEAD` | exit 0 |
@@ -80,7 +89,7 @@ Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejec
 | `node scripts/admin/check-runtime-boundary.mjs` / `npm run check:runtime-bundle` | PASS (279 archivos) / PASS (40, bundle) |
 | `npm run deploy:dry-run` | exit 0 |
 
-**E2E (Playwright):** ver §11. Reproducir las pruebas nuevas: `node --test tests/unit/h28-3-regressions.test.ts tests/unit/h27-contraejemplos-regresion.test.ts tests/unit/h29-*.test.ts tests/unit/h30-*.test.ts tests/unit/h31-*.test.ts`.
+Tras las correcciones: `npm run check` 0 errores y 0 avisos; `research-simulate` y `research-rehearse` exit 0; `check-runtime-boundary` PASS (279 archivos). El resto de la tabla (`build`, `agent-markdown`, `types:worker`, `audit-catalog`, `deploy:dry-run`…) no se repitió tras ese commit: solo cambiaron `scripts/clinics/`, un test y documentación, sin tocar `src/`, `public/` ni el contenido. **E2E (Playwright):** ver §11. Reproducir las pruebas nuevas: `node --test tests/unit/h28-3-regressions.test.ts tests/unit/h27-contraejemplos-regresion.test.ts tests/unit/h29-*.test.ts tests/unit/h30-*.test.ts tests/unit/h31-*.test.ts`.
 
 ## 11. Resultados exactos de pruebas
 - **Ejecutado por mí:** todo lo anterior.
@@ -89,7 +98,7 @@ Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejec
   2. Con el servidor ya en marcha → 94 fallos, todos por la misma causa de entorno: falta el binario `chromium_headless_shell-1223` de Playwright (no se ejecutó `playwright install`, que el entorno no permite reinstalar).
   3. Con un archivo de configuración **fuera del repositorio** (en el *scratchpad*, `pw.config.ts`) que apunta al Chromium preinstalado (`/opt/pw-browsers/chromium`) y reutiliza el servidor de vista previa: **110 pasadas, 11 omitidas, 0 fallos, exit 0** (1,2 min), sobre el árbol en `bf48d26`. Las 11 omisiones son `test.fixme` ya presentes en los specs (tier1 #21–25, tier2 #46–50, tier4 #58), no del entorno.
   **No equivale a la ejecución de CI** (que usa `CI=1`, un trabajador, dos reintentos, `playwright install` y la configuración del repositorio), así que el resultado de CI para el SHA final sigue pendiente. No se modificó `playwright.config.ts` ni ningún spec.
-- **CI:** no ejecutada para este SHA (nada empujado antes de este relevo). La referencia de CI #206 es la del SHA inicial.
+- **CI:** no ejecutada para el SHA final (no consulté el resultado de CI de GitHub; solo lo que corrí localmente). La referencia de CI #206 es la del SHA inicial.
 - **Inspección estática:** el JSON-LD de `src/pages/clinica/[slug].astro` no se ejecutó en Node; las pruebas de frontera cubren los renderizadores de `src/lib` (catálogo JSON, espejo Markdown, meta descripción).
 - **No ejecutado:** pruebas contra red, D1 remota, GitHub, producción.
 
@@ -97,7 +106,7 @@ Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejec
 Cambios aditivos de informe (`schemaVersion` 10 con `consolidated`; `runStatus` y `linkWarnings` en el resumen del lote). El bloque `batch.coverage` y el gate de aceptación P1 no cambian de contrato salvo la exigencia adicional `runStatus === null` y cero avisos en el lote limpio. `SourceIdentity.region` y el campo `provincia` en candidatos de identidad son opcionales. Sin cambios en esquemas de ficha, evidencia, D1 ni API.
 
 ## 13. Riesgos residuales
-Sin revisión independiente de H27–H31; sin extractor de horarios; congelación no aplicada al catálogo real; el plan admitido depende de un *pacer* que solo existe en el ensayo (un runner real necesitaría el suyo); cooldowns que no caducan dentro de un lote; `verify-url-normalization` informa `remainingErrors: 1` ya presente antes (Gocha, diferido a #61); el único error de `audit-catalog` es previo.
+Sin revisión independiente de H27–H31; cinco P1 preexistentes en el panel y el sitio público sin corregir (§9b); sin extractor de horarios; congelación no aplicada al catálogo real; el plan admitido depende de un *pacer* que solo existe en el ensayo (un runner real necesitaría el suyo); cooldowns que no caducan dentro de un lote; `verify-url-normalization` informa `remainingErrors: 1` ya presente antes (Gocha, diferido a #61); el único error de `audit-catalog` es previo.
 
 ## 14. Estado de H-11, #46 y #57
 - **H-11 abierta.** Inventario de 11 puertas en [h31](h31-preparacion-frontera-privada.md): 3 cubiertas o cumplidas (marcadores en simulación, sin P1 real, sin cron), 4 parciales (revocación integrada, retención y roles reales, vía legacy, outbox) y 4 pendientes (revisión independiente, gate de publicación, ejecutor aislado, auditoría final).
@@ -112,4 +121,4 @@ Sin revisión independiente de H27–H31; sin extractor de horarios; congelació
 6. Añadir `research-rehearse` a CI si se desea.
 
 ## 16. Veredicto de preparación para integración
-**Apto para revisión de integración, no para activación.** El código es aditivo, sintético y está aislado (grafo de importaciones comprobado), con suite completa en verde en este entorno. Bloqueantes antes de fusionar o usar: (a) CI propia del SHA final, incluida E2E con la configuración real de CI; (b) revisión independiente de H27–H31; (c) ninguna de las puertas H-11 pendientes se resuelve con este trabajo. No fusionar a `main` ni al destino de #63 sin esas condiciones.
+**Apto para revisión de integración, no para activación.** El código es aditivo, sintético y está aislado (grafo de importaciones comprobado), con suite completa en verde en este entorno. Bloqueantes antes de fusionar o usar: (a) CI propia del SHA final, incluida E2E con la configuración real de CI; (b) revisión independiente de H27–H31; (b2) decidir qué hacer con los P1 preexistentes de §9b (no son de esta rama, pero afectan a datos públicos); (c) ninguna de las puertas H-11 pendientes se resuelve con este trabajo. No fusionar a `main` ni al destino de #63 sin esas condiciones.

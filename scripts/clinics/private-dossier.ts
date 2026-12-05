@@ -159,6 +159,8 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
     // One dossier per sede at a time; an expired one must be purged before reopening.
     if([...dossiers.values()].some(d=>d.slug===slug))throw new DossierError('duplicate_slug');
     const dossierId='dos-'+hex(++idCounters.dossier);
+    // A counter behind existing ids must never overwrite a dossier.
+    if(dossiers.has(dossierId))throw new DossierError('invalid_snapshot');
     dossiers.set(dossierId,{schemaVersion:DOSSIER_SCHEMA,dossierId,slug,openedAt:new Date(t).toISOString(),retentionUntil:new Date(t+retentionDays*DAY).toISOString(),entries:[]});
     return dossierId;
    });
@@ -172,6 +174,7 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
     if(d.entries.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');
     if(clean.kind==='candidate'&&!linkValueAllowed(clean.field,clean.value))throw new DossierError('value_not_allowed');
     const id='e-'+hex(++idCounters.entry);
+    if([...dossiers.values()].some(x=>x.entries.some(e=>e.id===id)))throw new DossierError('invalid_snapshot');
     if(clean.kind==='decision'){
      const target=d.entries.find(e=>e.kind==='candidate'&&e.id===clean.candidateId);
      if(!target||target.kind!=='candidate')throw new DossierError('unknown_candidate');
@@ -225,7 +228,7 @@ export function restoreSimulatedDossierStore(serialized:string):DossierStore{
  try{raw=JSON.parse(serialized);}catch{throw new DossierError('invalid_snapshot');}
  if(!plain(raw)||!exactKeys(raw,['schemaVersion','counters','dossiers'])||raw.schemaVersion!==DOSSIER_SCHEMA||!Array.isArray(raw.dossiers)||
   !plain(raw.counters)||!exactKeys(raw.counters,['dossier','entry'])||!Number.isSafeInteger(raw.counters.dossier)||!Number.isSafeInteger(raw.counters.entry)||
-  raw.dossiers.length>dossierLimits.maxDossiers)throw new DossierError('invalid_snapshot');
+  raw.dossiers.length>dossierLimits.maxDossiers||(raw.counters.dossier as number)<0||(raw.counters.entry as number)<0)throw new DossierError('invalid_snapshot');
  const out:Dossier[]=[],ids=new Set<string>(),slugs=new Set<string>(),entryIds=new Set<string>();
  for(const item of raw.dossiers){
   if(!plain(item)||!exactKeys(item,['schemaVersion','dossierId','slug','openedAt','retentionUntil','entries'])||item.schemaVersion!==DOSSIER_SCHEMA||
@@ -250,5 +253,8 @@ export function restoreSimulatedDossierStore(serialized:string):DossierStore{
   }
   out.push({schemaVersion:DOSSIER_SCHEMA,dossierId:item.dossierId,slug:item.slug,openedAt:item.openedAt,retentionUntil:item.retentionUntil,entries});
  }
+ // Counters must be at or past every id already issued, or the next id would collide.
+ const maxOf=(ids:Iterable<string>)=>Math.max(0,...[...ids].map(id=>parseInt(id.slice(id.indexOf('-')+1),16)));
+ if((raw.counters.dossier as number)<maxOf(ids)||(raw.counters.entry as number)<maxOf(entryIds))throw new DossierError('invalid_snapshot');
  return createSimulatedDossierStore(out,{dossier:raw.counters.dossier as number,entry:raw.counters.entry as number});
 }

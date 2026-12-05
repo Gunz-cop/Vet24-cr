@@ -12,7 +12,7 @@ import type {SimulationResult} from './simulate-clinic.ts';
  * schedules can be recorded and decided privately, but they can never leave the
  * dossier through this flow. The engine never decides; an editor does. */
 export type SourceSnapshot={slug:string;baseCommit:string;blobSha:string};
-export type IngestSummary={appended:number;skippedNotAllowed:number;skippedNoCandidate:number};
+export type IngestSummary={appended:number;skippedNotAllowed:number;skippedNoCandidate:number;interrupted:boolean};
 export type QueueItem={candidateId:string;field:CandidateField;value:string;publishable:boolean;state:'pending'|'approved'|'rejected'};
 export type LinkProposal=
  |{status:'nothing_approved'}
@@ -44,11 +44,15 @@ function decisionFor(result:SimulationResult,field:CandidateField):Decision|unde
 
 /** Appends every candidate offered by the engine. Values a link field may not
  * carry (query strings, shorteners, credentials) are counted and dropped, never
- * stored. The engine role cannot read the dossier back. */
+ * stored. The engine role cannot read the dossier back, so ingestion is not
+ * idempotent: call it once per run (a second call appends the candidates again).
+ * An interrupted run (`runStatus` set) appends nothing. */
 export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,dossierId:string,result:SimulationResult,now:Date):IngestSummary{
- const summary:IngestSummary={appended:0,skippedNotAllowed:0,skippedNoCandidate:0};
- const available=result.sources.filter(s=>s.code==='available').map(s=>s.id);
- const sourceRef=available.length===1?available[0]:'multi';
+ const summary:IngestSummary={appended:0,skippedNotAllowed:0,skippedNoCandidate:0,interrupted:false};
+ // An interrupted run keeps the current values: candidates built on partial data are not offered.
+ if(result.runStatus){summary.interrupted=true;return summary;}
+ const available=result.sources.filter(s=>s.code==='available').map(s=>s.id.toLowerCase());
+ const sourceRef=available.length===1&&/^[a-z0-9][a-z0-9_-]{0,31}$/.test(available[0])?available[0]:'multi';
  for(const field of candidateFields){
   const d=decisionFor(result,field);
   if(!queueable(d)){summary.skippedNoCandidate++;continue;}
