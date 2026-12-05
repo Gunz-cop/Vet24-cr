@@ -35,6 +35,8 @@ async function own(db: FakeD1, hash = "h1", key = K): Promise<Reservation> {
   assert.equal(r.kind, "owned");
   return (r as { kind: "owned"; reservation: Reservation }).reservation;
 }
+const seedReport = (db: FakeD1, id: number) =>
+  db.raw.prepare("INSERT INTO reports (id, clinic_slug, clinic_name, reason, description) VALUES (?, 'c', 'Clínica', 'otro', 'x')").run(id);
 /** A reservation A that went stale and was taken over by B. */
 async function takenOver(db: FakeD1, hash = "h1", key = K) {
   const a = await own(db, hash, key);
@@ -66,12 +68,12 @@ test("el original lento, ya desplazado, no escribe nada y se entera de la respue
   const { a, b } = await takenOver(db);
 
   // A wakes up before B has written anything: every statement is a no-op.
-  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, write("A")))), [0, 0, 0]);
+  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, write("A")))), [0, 0, 0, 0]);
   assert.equal(count(db, "admin_overrides"), 0);
   assert.equal(count(db, "override_audit"), 0);
 
   // B performs the operation once.
-  assert.deepEqual(changes(await db.batch(overrideStatements(db, b, write("B")))), [1, 1, 1]);
+  assert.deepEqual(changes(await db.batch(overrideStatements(db, b, write("B")))), [1, 1, 1, 1]);
 
   // A, still alive, now tries to record its own outcome: it must not overwrite B's.
   const late = await settle(db, a, 503, JSON.stringify({ success: false, by: "A" }));
@@ -87,10 +89,10 @@ test("el original lento llega DESPUÉS de que el nuevo dueño escribió: tampoco
   const { a, b } = await takenOver(db);
   const upd = (who: string) => write(who, { exists: true, expectedRevision: 3, next: 4 });
 
-  assert.deepEqual(changes(await db.batch(overrideStatements(db, b, upd("B")))), [1, 1, 1]);
+  assert.deepEqual(changes(await db.batch(overrideStatements(db, b, upd("B")))), [1, 1, 1, 1]);
   // The same CAS would fail for A anyway (revision moved). The point is that A reports nothing
   // as its own and cannot change the stored answer either.
-  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, upd("A")))), [0, 0, 0]);
+  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, upd("A")))), [0, 0, 0, 0]);
   assert.equal(row(db, "SELECT updated_by AS u, revision AS r FROM admin_overrides")?.u, "B");
   assert.equal(count(db, "override_audit"), 1);
   assert.equal((await settle(db, a, 409, "{}")).kind, "replay");
@@ -116,7 +118,7 @@ test("el estado final de A no puede sobrescribir el de B ni con un finish direct
 test("si el original termina ANTES de la toma, el reintento recibe la respuesta guardada (nunca ejecuta de nuevo)", async () => {
   const db = createD1();
   const a = await own(db);
-  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, write("A")))), [1, 1, 1]);
+  assert.deepEqual(changes(await db.batch(overrideStatements(db, a, write("A")))), [1, 1, 1, 1]);
   age(db, S, K, 600);
   const retry = await reserve(db, S, K, "PUT", "/api/x", "h1");
   assert.deepEqual(retry, { kind: "replay", status: 200, body: JSON.stringify({ success: true, by: "A" }) });
@@ -213,11 +215,11 @@ test("retry de propuesta: el original lento no revierte dos veces la misma opera
   const { a, b } = await takenOver(db);
   const body = JSON.stringify({ operationId: "op-1", status: "pending", prUrl: null });
 
-  assert.deepEqual(changes(await db.batch(retryProposalStatements(db, b, "op-1", S, 202, body))), [1, 1]);
+  assert.deepEqual(changes(await db.batch(retryProposalStatements(db, b, "op-1", S, 202, body))), [1, 1, 1]);
   // The runner picks it up and it fails again; the operation is retryable once more.
   db.raw.prepare("UPDATE clinic_proposals SET status = 'failed', retryable = 1 WHERE operation_id = 'op-1'").run();
   // A (the original request, still alive) must NOT apply the same retry a second time.
-  assert.deepEqual(changes(await db.batch(retryProposalStatements(db, a, "op-1", S, 202, body))), [0, 0]);
+  assert.deepEqual(changes(await db.batch(retryProposalStatements(db, a, "op-1", S, 202, body))), [0, 0, 0]);
   assert.equal(row(db, "SELECT status FROM clinic_proposals WHERE operation_id = 'op-1'")?.status, "failed");
 });
 
@@ -240,29 +242,30 @@ test("alta de propuesta: el original desplazado no inserta y no rompe con el ín
 
 test("PATCH de reporte: el original desplazado no cambia el estado (alta y actualización)", async () => {
   const db = createD1();
+  seedReport(db, 7);
   const { a, b } = await takenOver(db);
   const rep = (who: string, r: Reservation, expectedRevision: number, next: number) =>
     reportStatements(db, r, { id: 7, status: "reviewed", next, actor: who, note: `nota ${who}`, expectedRevision, responseStatus: 200, responseText: JSON.stringify({ success: true, by: who }) });
 
-  assert.deepEqual(changes(await db.batch(rep("A", a, 0, 1))), [0, 0]);
+  assert.deepEqual(changes(await db.batch(rep("A", a, 0, 1))), [0, 0, 0]);
   assert.equal(count(db, "admin_report_state"), 0);
-  assert.deepEqual(changes(await db.batch(rep("B", b, 0, 1))), [1, 1]);
+  assert.deepEqual(changes(await db.batch(rep("B", b, 0, 1))), [1, 1, 1]);
 
   // Update path (ON CONFLICT DO UPDATE): a later retry key where A lost its reservation.
   const k2 = "22222222-2222-4222-8222-222222222222";
   const { a: a2, b: b2 } = await takenOver(db, "h2", k2);
-  assert.deepEqual(changes(await db.batch(rep("A2", a2, 1, 2))), [0, 0]);
+  assert.deepEqual(changes(await db.batch(rep("A2", a2, 1, 2))), [0, 0, 0]);
   assert.equal(row(db, "SELECT revision AS r, reviewed_by AS u FROM admin_report_state")?.u, "B");
-  assert.deepEqual(changes(await db.batch(rep("B2", b2, 1, 2))), [1, 1]);
+  assert.deepEqual(changes(await db.batch(rep("B2", b2, 1, 2))), [1, 1, 1]);
   assert.equal(row(db, "SELECT revision AS r, reviewed_by AS u FROM admin_report_state")?.u, "B2");
 });
 
 test("baja de un override inexistente: solo el dueño deja la marca de auditoría", async () => {
   const db = createD1();
   const { a, b } = await takenOver(db);
-  assert.deepEqual(changes(await db.batch(removeMissingOverrideStatements(db, a, "c", S, 200, "{}"))), [0, 0]);
+  assert.deepEqual(changes(await db.batch(removeMissingOverrideStatements(db, a, "c", S, 200, "{}"))), [0, 0, 0]);
   assert.equal(count(db, "override_audit"), 0);
-  assert.deepEqual(changes(await db.batch(removeMissingOverrideStatements(db, b, "c", S, 200, "{}"))), [1, 1]);
+  assert.deepEqual(changes(await db.batch(removeMissingOverrideStatements(db, b, "c", S, 200, "{}"))), [1, 1, 1]);
 });
 
 test("api.ts no conserva ninguna escritura de reserva fuera del control de propiedad", () => {

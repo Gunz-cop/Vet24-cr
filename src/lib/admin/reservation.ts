@@ -13,6 +13,17 @@
 //    and therefore in the same atomic batch, that the token is still the caller's. A request
 //    that lost ownership changes nothing, whichever statement it reaches first.
 //
+// Owning the reservation is necessary but not sufficient. Two requests with DIFFERENT keys
+// can compete for the same entity (same report revision, same failed proposal). The loser's
+// mutation changes 0 rows, so its final status must not claim success: the entity builders
+// below start with a CLAIM, a single statement that swaps the reservation's token for a new
+// one only if the caller still owns it AND the entity precondition (expected revision, row
+// absent, proposal failed and retryable, ...) holds at that very moment. Every later
+// statement, and the final status update, require the claimed token. The claim is therefore
+// the witness that this request's own mutation happened: no claim, no mutation, no success.
+// A batch is applied if and only if its first (claim or insert) and last (final status)
+// statements each changed exactly one row; see `applied`.
+//
 // No schema change is needed. This module is pure (no Worker imports) so the exact SQL can
 // be exercised against a real SQLite in unit tests.
 
@@ -111,10 +122,68 @@ export async function settle(db: Database, r: Reservation, status: number, body:
   return { kind: "superseded" };
 }
 
+/**
+ * Read-only look at the key BEFORE anything mutable is consulted (GitHub, proposal or report
+ * state, time-dependent validation): a stored outcome must be replayed as it was, even if the
+ * world has moved on since. Returns null when the key is new or still in flight; `reserve`
+ * remains the only authority that grants ownership.
+ */
+export async function peek(db: Database, subject: string, key: string, payloadHash: string): Promise<ReserveResult | null> {
+  const row = await db
+    .prepare("SELECT payload_hash as payloadHash, status, response_json as responseJson FROM admin_idempotency WHERE subject = ? AND idempotency_key = ?")
+    .bind(subject, key)
+    .first<{ payloadHash: string; status: number; responseJson: string }>();
+  if (!row) return null;
+  if (row.payloadHash !== payloadHash) return { kind: "payload_conflict" };
+  if (Number(row.status) !== 102) return { kind: "replay", status: Number(row.status), body: row.responseJson };
+  return null;
+}
+
+type Precondition = { sql: string; binds: unknown[] };
+
+/**
+ * First statement of an entity batch. Swaps the token (and so proves ownership and the
+ * entity precondition in one atomic step). Returns the statement and the reservation the
+ * remaining statements must present.
+ */
+function claim(db: Database, r: Reservation, pre: Precondition): { statement: Statement; owner: Reservation } {
+  const owner: Reservation = { ...r, token: pendingToken() };
+  const statement = db
+    .prepare(`UPDATE admin_idempotency SET response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND response_json = ? AND ${pre.sql}`)
+    .bind(owner.token, r.subject, r.key, r.token, ...pre.binds);
+  return { statement, owner };
+}
+
+const changedRows = (r: { meta?: { changes?: number } } | undefined) => Number(r?.meta?.changes || 0);
+
+/** True only when this request's own mutation and its final status both took effect. */
+export function applied(results: Array<{ meta?: { changes?: number } }>): boolean {
+  return results.length >= 2 && changedRows(results[0]) === 1 && changedRows(results[results.length - 1]) === 1;
+}
+
+export type Committed =
+  | { kind: "applied" }
+  | { kind: "rejected" }
+  | { kind: "replay"; status: number; body: string }
+  | { kind: "superseded" };
+
+/**
+ * Runs an entity batch. `applied`: the caller's own mutation happened and its success is
+ * stored. Otherwise nothing of this request was applied and `rejected` means the fallback
+ * (a 409, normally) was stored as the outcome of the key; a request that no longer owns the
+ * key gets the new owner's stored response, or `superseded`. A throwing batch rolls back
+ * entirely (the caller handles the exception).
+ */
+export async function commit(db: Database, r: Reservation, statements: Statement[], fallback: { status: number; body: string }): Promise<Committed> {
+  const results = await db.batch(statements);
+  if (applied(results)) return { kind: "applied" };
+  const settled = await settle(db, r, fallback.status, fallback.body);
+  return settled.kind === "stored" ? { kind: "rejected" } : settled;
+}
+
+
 // ---------------------------------------------------------------------------
-// Writes. Each builder returns the statements of ONE atomic batch. The last statement is
-// always the owner-checked final status update, so a batch either applies entirely for the
-// current owner or changes nothing.
+// Entity batches. Each builder returns the statements of ONE atomic batch.
 // ---------------------------------------------------------------------------
 
 export type OverrideWrite = {
@@ -135,27 +204,45 @@ export type OverrideWrite = {
 };
 
 export function overrideStatements(db: Database, r: Reservation, w: OverrideWrite): Statement[] {
-  const audit = db
-    .prepare(`INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE ${OWNS} AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)`)
-    .bind(crypto.randomUUID(), w.slug, w.next, w.actor, w.beforeJson, w.afterJson, ...ownsBinds(r), w.slug, w.next);
-  const finish = finishStatement(db, r, w.status, w.responseText, { sql: "EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)", binds: [w.slug, w.next] });
+  const eventId = crypto.randomUUID();
+  const { statement: claimed, owner } = claim(
+    db,
+    r,
+    w.exists
+      ? { sql: "EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)", binds: [w.slug, w.expectedRevision] }
+      : { sql: "? = 0 AND NOT EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ?)", binds: [w.expectedRevision, w.slug] },
+  );
   const write = w.exists
     ? db
         .prepare(`UPDATE admin_overrides SET is_temporarily_closed = ?, override_status_text = ?, schedule_json = ?, expires_at = ?, revision = ?, updated_by = ?, active = ?, updated_at = datetime('now') WHERE clinic_slug = ? AND revision = ? AND ${OWNS}`)
-        .bind(w.closed, w.message, w.schedule, w.expiresAt, w.next, w.actor, w.active, w.slug, w.expectedRevision, ...ownsBinds(r))
+        .bind(w.closed, w.message, w.schedule, w.expiresAt, w.next, w.actor, w.active, w.slug, w.expectedRevision, ...ownsBinds(owner))
     : db
         .prepare(`INSERT INTO admin_overrides (clinic_slug, is_temporarily_closed, override_status_text, schedule_json, expires_at, revision, updated_by, active) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 AND ${OWNS}`)
-        .bind(w.slug, w.closed, w.message, w.schedule, w.expiresAt, w.next, w.actor, w.active, w.expectedRevision, ...ownsBinds(r));
-  return [write, audit, finish];
+        .bind(w.slug, w.closed, w.message, w.schedule, w.expiresAt, w.next, w.actor, w.active, w.expectedRevision, ...ownsBinds(owner));
+  // The audit row is this operation's: it carries a fresh event id and is written only under the claim.
+  const audit = db
+    .prepare(`INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE ${OWNS} AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)`)
+    .bind(eventId, w.slug, w.next, w.actor, w.beforeJson, w.afterJson, ...ownsBinds(owner), w.slug, w.next);
+  const finish = finishStatement(db, owner, w.status, w.responseText, {
+    sql: "EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?) AND EXISTS (SELECT 1 FROM override_audit WHERE event_id = ?)",
+    binds: [w.slug, w.next, eventId],
+  });
+  return [claimed, write, audit, finish];
 }
 
-/** Removing an override that does not exist: only an audit marker, still owner-gated. */
+/**
+ * Removing an override that does not exist. The success being claimed is "no override exists",
+ * which the claim verifies atomically (a request that raced a creation is rejected, not told
+ * it succeeded). The audit marker is best effort and deduplicated by (slug, 0).
+ */
 export function removeMissingOverrideStatements(db: Database, r: Reservation, slug: string, actor: string, status: number, responseText: string): Statement[] {
+  const { statement: claimed, owner } = claim(db, r, { sql: "NOT EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ?)", binds: [slug] });
   return [
+    claimed,
     db
       .prepare(`INSERT OR IGNORE INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, 0, ?, NULL, NULL WHERE ${OWNS}`)
-      .bind(crypto.randomUUID(), slug, actor, ...ownsBinds(r)),
-    finishStatement(db, r, status, responseText),
+      .bind(crypto.randomUUID(), slug, actor, ...ownsBinds(owner)),
+    finishStatement(db, owner, status, responseText, { sql: "NOT EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ?)", binds: [slug] }),
   ];
 }
 
@@ -164,21 +251,31 @@ export type ProposalWrite = {
   baseCommit: unknown; blobSha: unknown; payloadJson: string; status: number; responseText: string;
 };
 
+/** The operation id is fresh and unique: its row is the witness that this request inserted it. */
 export function proposalStatements(db: Database, r: Reservation, w: ProposalWrite): Statement[] {
   return [
     db
       .prepare(`INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, retryable, attempts, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, datetime('now') WHERE ${OWNS}`)
       .bind(w.operationId, w.subject, w.key, w.payloadHash, w.slug, w.baseCommit, w.blobSha, w.payloadJson, ...ownsBinds(r)),
-    finishStatement(db, r, w.status, w.responseText),
+    finishStatement(db, r, w.status, w.responseText, {
+      sql: "EXISTS (SELECT 1 FROM clinic_proposals WHERE operation_id = ? AND subject = ? AND idempotency_key = ?)",
+      binds: [w.operationId, w.subject, w.key],
+    }),
   ];
 }
 
 export function retryProposalStatements(db: Database, r: Reservation, operationId: string, subject: string, status: number, responseText: string): Statement[] {
+  const failed = "EXISTS (SELECT 1 FROM clinic_proposals WHERE operation_id = ? AND subject = ? AND status = 'failed' AND retryable = 1)";
+  const { statement: claimed, owner } = claim(db, r, { sql: failed, binds: [operationId, subject] });
   return [
+    claimed,
     db
-      .prepare(`UPDATE clinic_proposals SET status = 'pending', error_code = NULL, retryable = 0, updated_at = datetime('now') WHERE operation_id = ? AND subject = ? AND status = 'failed' AND ${OWNS}`)
-      .bind(operationId, subject, ...ownsBinds(r)),
-    finishStatement(db, r, status, responseText),
+      .prepare(`UPDATE clinic_proposals SET status = 'pending', error_code = NULL, retryable = 0, updated_at = datetime('now') WHERE operation_id = ? AND subject = ? AND status = 'failed' AND retryable = 1 AND ${OWNS}`)
+      .bind(operationId, subject, ...ownsBinds(owner)),
+    finishStatement(db, owner, status, responseText, {
+      sql: "EXISTS (SELECT 1 FROM clinic_proposals WHERE operation_id = ? AND subject = ? AND status = 'pending' AND retryable = 0)",
+      binds: [operationId, subject],
+    }),
   ];
 }
 
@@ -188,10 +285,15 @@ export type ReportWrite = {
 };
 
 export function reportStatements(db: Database, r: Reservation, w: ReportWrite): Statement[] {
+  const { statement: claimed, owner } = claim(db, r, {
+    sql: "EXISTS (SELECT 1 FROM reports WHERE id = ?) AND COALESCE((SELECT revision FROM admin_report_state WHERE report_id = ?), 0) = ?",
+    binds: [w.id, w.id, w.expectedRevision],
+  });
   return [
+    claimed,
     db
       .prepare(`INSERT INTO admin_report_state (report_id, status, revision, reviewed_by, reviewed_at, resolution_note) SELECT ?, ?, ?, ?, datetime('now'), ? WHERE ${OWNS} ON CONFLICT(report_id) DO UPDATE SET status = excluded.status, revision = excluded.revision, reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, resolution_note = excluded.resolution_note WHERE admin_report_state.revision = ? AND ${OWNS}`)
-      .bind(w.id, w.status, w.next, w.actor, w.note, ...ownsBinds(r), w.expectedRevision, ...ownsBinds(r)),
-    finishStatement(db, r, w.responseStatus, w.responseText, { sql: "EXISTS (SELECT 1 FROM admin_report_state WHERE report_id = ? AND revision = ? AND reviewed_by = ?)", binds: [w.id, w.next, w.actor] }),
+      .bind(w.id, w.status, w.next, w.actor, w.note, ...ownsBinds(owner), w.expectedRevision, ...ownsBinds(owner)),
+    finishStatement(db, owner, w.responseStatus, w.responseText, { sql: "EXISTS (SELECT 1 FROM admin_report_state WHERE report_id = ? AND revision = ? AND reviewed_by = ?)", binds: [w.id, w.next, w.actor] }),
   ];
 }

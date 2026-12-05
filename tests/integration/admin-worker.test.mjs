@@ -188,7 +188,8 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(staleReplay.headers.get('Idempotency-Replayed'), 'true');
 
     const proposalKey = crypto.randomUUID();
-    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
+    const proposalBody = JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } });
+    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: proposalBody });
     assert.equal(proposal.status, 202);
     const partialProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { direccion: detail.clinic.direccion }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(partialProposal.status, 202, await partialProposal.text());
@@ -202,6 +203,52 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     githubBlobSha = 'b'.repeat(40);
     const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(remoteConflict.status, 409);
+
+    // Replay precedes mutable state: GitHub now disagrees (the blob moved), a NEW request with
+    // that body is refused, but the stored answer of the original key is replayed as it was.
+    const proposalReplay = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: proposalBody });
+    assert.equal(proposalReplay.status, 202, await proposalReplay.text());
+    assert.equal(proposalReplay.headers.get('Idempotency-Replayed'), 'true');
+    const otherBody = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ ...JSON.parse(proposalBody), baseCommit: 'c'.repeat(40) }) });
+    assert.equal(otherBody.status, 409);
+    assert.equal((await otherBody.json()).error, 'IDEMPOTENCY_CONFLICT');
+
+    // DIFFERENT keys competing for the same failed operation: exactly one retry takes effect and
+    // the loser stores and replays a conflict instead of a success its own mutation never made.
+    const subject = (await db.prepare('SELECT subject FROM clinic_proposals LIMIT 1').first()).subject;
+    await db.prepare("INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, payload_json, status, retryable) VALUES ('op-retry', ?, ?, 'h', ?, ?, '{}', 'failed', 1)").bind(subject, crypto.randomUUID(), slug, expectedCommit).run();
+    const retry = (key, reason = 'reintento') => fetch('/api/admin/operations/op-retry/retry/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ reason }) });
+    const [r1, r2] = [crypto.randomUUID(), crypto.randomUUID()];
+    const racing = await Promise.all([retry(r1), retry(r2)]);
+    assert.deepEqual(racing.map(r => r.status).sort(), [200, 409], 'one retry wins, one is a CONFLICT');
+    assert.deepEqual({ ...await db.prepare("SELECT status, retryable FROM clinic_proposals WHERE operation_id = 'op-retry'").first() }, { status: 'pending', retryable: 0 });
+    const winnerKey = racing[0].status === 200 ? r1 : r2;
+    const loserKey = winnerKey === r1 ? r2 : r1;
+    // The winner's key replays its 200 even though the operation is no longer 'failed'.
+    const winnerReplay = await retry(winnerKey);
+    assert.equal(winnerReplay.status, 200);
+    assert.equal(winnerReplay.headers.get('Idempotency-Replayed'), 'true');
+    const loserReplay = await retry(loserKey);
+    assert.equal(loserReplay.status, 409, 'the loser never gets a success replayed');
+    assert.equal(loserReplay.headers.get('Idempotency-Replayed'), 'true');
+    // A permanent failure cannot be resurrected by a late retry.
+    await db.prepare("UPDATE clinic_proposals SET status = 'failed', retryable = 0, error_code = 'PERMANENT' WHERE operation_id = 'op-retry'").run();
+    assert.equal((await retry(crypto.randomUUID())).status, 409);
+    assert.equal((await db.prepare("SELECT status FROM clinic_proposals WHERE operation_id = 'op-retry'").first()).status, 'failed');
+
+    // The same for report PATCH and for overrides: two keys, same expected revision.
+    const patch = (key, expectedRevision, note) => fetch(`/api/admin/reports/${report.id}/`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ expectedRevision, status: 'resolved', resolutionNote: note }) });
+    const reportRevision = Number((await db.prepare('SELECT revision FROM admin_report_state WHERE report_id = ?').bind(report.id).first()).revision);
+    const patches = await Promise.all([patch(crypto.randomUUID(), reportRevision, 'A'), patch(crypto.randomUUID(), reportRevision, 'B')]);
+    assert.deepEqual(patches.map(r => r.status).sort(), [200, 409]);
+    assert.equal(Number((await db.prepare('SELECT revision FROM admin_report_state WHERE report_id = ?').bind(report.id).first()).revision), reportRevision + 1);
+    const overrideRevision = Number((await db.prepare('SELECT revision FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first()).revision);
+    const put = (key, message) => fetch(`/api/admin/overrides/${slug}/`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ expectedRevision: overrideRevision, temporarilyClosed: false, message, schedule: null, expiresAt: null }) });
+    const puts = await Promise.all([put(crypto.randomUUID(), 'Aviso A'), put(crypto.randomUUID(), 'Aviso B')]);
+    assert.deepEqual(puts.map(r => r.status).sort(), [200, 409], 'a lost revision race is a 409, not a 503');
+    assert.equal(Number((await db.prepare('SELECT revision FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first()).revision), overrideRevision + 1);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS n FROM override_audit WHERE clinic_slug = ? AND revision = ?').bind(slug, overrideRevision + 1).first()).n), 1);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS n FROM admin_idempotency WHERE status = 200 AND path LIKE ?').bind(`%/overrides/${slug}/`).first()).n >= 1), 1);
   } finally { await mf.dispose(); }
 });
 
