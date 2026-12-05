@@ -2,9 +2,9 @@ import {resolveBranchIdentity,type IdentityContext,type SourceIdentity} from './
 import {canonicalFieldValue,fieldComparisonKey,fieldRetirementKey} from './field-values.ts';
 import {planFieldReview,type FieldReview,type FieldReviewInput} from './field-review.ts';
 
-export const identityCandidateFields=['nombre','zona','direccion'] as const;
+export const identityCandidateFields=['nombre','zona','direccion','provincia'] as const;
 export type IdentityCandidateField=typeof identityCandidateFields[number];
-export const identityAnchorKey={nombre:'name',zona:'zone',direccion:'address'} as const satisfies Record<IdentityCandidateField,keyof SourceIdentity>;
+export const identityAnchorKey={nombre:'name',zona:'zone',direccion:'address',provincia:'region'} as const satisfies Record<IdentityCandidateField,keyof SourceIdentity>;
 export type IdentityCandidate={sourceId:string;field:IdentityCandidateField;value:string};
 // Only an explicit in-memory caller may opt into bounded candidate capture.
 // Ordinary acquisition results and diagnostics do not include these texts.

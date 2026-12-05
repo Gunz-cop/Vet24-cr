@@ -9,6 +9,7 @@ import {reconcileSocialCandidates,socialFields,type SocialField,type SocialCandi
 import {reconcileWebsite,type WebsiteBaseline,type WebsiteReview} from './website-candidate-review.ts';
 import {identityCandidateFields,reconcileIdentityCandidate,type IdentityCandidate,type IdentityCandidateField,type IdentityCandidateReview,type IdentityBaseline} from './identity-candidate-review.ts';
 
+import {reconcileLocation,type LocationBaseline,type LocationCandidate,type LocationReview} from './location-candidate-review.ts';
 import {additionalContactFields,reconcileAdditionalContact,type AdditionalContactField,type AdditionalContactBaseline,type AdditionalContactCandidate,type AdditionalContactReview} from './additional-contact-review.ts';
 
 export type SimulationInput={
@@ -20,6 +21,8 @@ export type SimulationInput={
   // Omitted fields have no trusted baseline; never treat absence as an empty profile.
   currentSocials?:Readonly<Partial<Record<SocialField,SocialReviewInput>>>;
   currentWeb?:WebsiteBaseline;
+  // H29.2: explicit coordinate baseline. Absent means not planned, not an empty location.
+  currentLocation?:LocationBaseline;
   // Explicit baseline only; no implicit empty or automatic identity changes.
   currentIdentity?:Readonly<Partial<Record<IdentityCandidateField,IdentityBaseline>>>;
   now:Date;
@@ -34,6 +37,7 @@ export type SimulationResult={
   socialReviews:Partial<Record<SocialField,SocialReview>>;
   websiteReview?:WebsiteReview;
   additionalContactReviews?:Partial<Record<AdditionalContactField,AdditionalContactReview>>;
+  locationReview?:LocationReview;
   identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
 };
 /** A stall is run-wide and irreversible. Retain diagnostics and established
@@ -51,11 +55,13 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   if(!Number.isFinite(input.now.getTime()))throw new Error('invalid_clock');
   const identityCandidates:IdentityCandidate[]=[];
   const extraCandidates:AdditionalContactCandidate[]=[];
+  const geoCandidates:LocationCandidate[]=[];
   const extraFields=additionalContactFields.filter(field=>input.currentAdditionalContacts?.[field]!==undefined);
   const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
   const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
     captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined,
-    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined,run);
+    extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined,run,
+    input.currentLocation?{accept:candidate=>geoCandidates.push(candidate)}:undefined);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
@@ -100,5 +106,6 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
     phone,
     socialCandidates:socials,socialReviews,identityReviews,
     ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
+    ...(input.currentLocation?{locationReview:reconcileLocation(input.target,input.currentLocation,geoCandidates,{catalog:input.catalog,bySource})}:{}),
     ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})},run);
 }

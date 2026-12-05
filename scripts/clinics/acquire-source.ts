@@ -5,6 +5,7 @@ import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue, fieldComparisonKey } from './field-values.ts';
 import {extractAdditionalContacts,type AdditionalContact,type AdditionalContactCapture} from './additional-contact-review.ts';
 import {identityCandidateFields,identityAnchorKey,type IdentityCandidateCapture} from './identity-candidate-review.ts';
+import {extractGeoPoint,isGoogleSourceHost,type GeoPoint,type LocationCapture} from './location-candidate-review.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
 /** No live transport is bundled. The transport must enforce DNS/IP policy,
@@ -45,7 +46,7 @@ function retryAt(header: string | undefined, now: Date): string | null {
   return Number.isFinite(at) && Math.abs(at) <= 8.64e15
     ? new Date(Math.max(at, time)).toISOString() : null;
 }
-type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[];additionalContacts?:AdditionalContact[]};
+type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[];additionalContacts?:AdditionalContact[];geo?:GeoPoint};
 function entities(documents: readonly unknown[],captureAdditional=false):Entity[]{
   // Never resolve @context, @id or remote references; no concatenation across nodes.
   const queue:unknown[]=[...documents];
@@ -63,11 +64,13 @@ function entities(documents: readonly unknown[],captureAdditional=false):Entity[
     const a=object(x.address)?x.address:null;
     const phone=canonicalFieldValue('telefono1',x.telephone);
     const observed:SourceIdentity={name:text(x.name),zone:text(a?.addressLocality),address:text(a?.streetAddress),
-      phones:phone?[phone]:[],branchUrl:text(x.url)};
+      phones:phone?[phone]:[],branchUrl:text(x.url),region:text(a?.addressRegion)};
+    const geo=extractGeoPoint(x.geo);
     const sameAs = typeof x.sameAs === 'string' ? [x.sameAs] : Array.isArray(x.sameAs) ? x.sameAs.slice(0, 32) : [];
     const socials = socialCandidates(sameAs);
     // The declared telephone has no emergency role; it is only an ordinary contact candidate.
     out.push({observed,contacts:phone?[{field:'telefono1',value:phone}]:[],socials,
+      ...(geo?{geo}:{}),
       ...(captureAdditional?{additionalContacts:extractAdditionalContacts(x.contactPoint)}:{})});
   }
   return out;
@@ -98,7 +101,7 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
   allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
-  run:AcquisitionRun={transportStalled:false}):Promise<AcquisitionResult>{
+  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
   if (run.transportStalled) return empty(request.id,'transport_stalled');
@@ -217,13 +220,15 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   if(additionalCapture)for(const c of e.additionalContacts??[]){
     if(additionalCapture.fields.includes(c.field))additionalCapture.accept({...c,sourceId:request.id});
   }
+  // Explicit GeoCoordinates of the uniquely matched entity only; never from a Google property.
+  if(geoCapture&&e.geo&&!isGoogleSourceHost(new URL(request.url).hostname))geoCapture.accept({...e.geo,sourceId:request.id});
   return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials,...concernOnly};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
   allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
-  run:AcquisitionRun={transportStalled:false}):Promise<AcquisitionResult[]>{
+  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
   const results:AcquisitionResult[]=[];
   for(const request of requests){
@@ -242,7 +247,7 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture,run);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture,run,geoCapture);
     if(r.code==='rate_limited'||r.code==='temporary_failure') {
       const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
       results.push({...r,retryAt:pause.retryAt});

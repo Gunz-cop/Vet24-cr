@@ -2,6 +2,7 @@ import { parseDocument, isMap, isScalar, visit } from 'yaml';
 import { z } from 'zod';
 import { clinicSchema } from '../../src/lib/clinic-schema.ts';
 import { normalizeClinicLink } from '../../src/lib/clinic-links.ts';
+import { insideCostaRicaReviewBox } from './field-values.ts';
 
 const strictClinicSchema = clinicSchema.strict();
 export type ClinicRecord = z.output<typeof clinicSchema>;
@@ -73,7 +74,7 @@ export function inspectClinicDocument(path: string, bytes: Uint8Array): Inspecti
   const { latitude: lat, longitude: lng } = c;
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
     add('invalid_coordinates', 'coordinates');
-  } else if (lat < 8 || lat > 11.3 || lng < -86 || lng > -82.5) {
+  } else if (!insideCostaRicaReviewBox(lat, lng)) {
     // Territorial review, never a proof of absence or presence.
     add('territory_review', 'coordinates');
   }

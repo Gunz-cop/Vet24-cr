@@ -3,6 +3,23 @@ import { normalizeClinicLink, type ClinicLinkField } from '../../src/lib/clinic-
 const linkFields = ['web','facebook','instagram'];
 const phoneFields = ['telefono1','telefono2','whatsapp'];
 export const identityFields = ['nombre','direccion','zona','provincia'];
+
+/** Costa Rica's seven provinces, exactly as published (src/lib/zones.ts). */
+export const PROVINCES = ['San José','Heredia','Alajuela','Cartago','Guanacaste','Puntarenas','Limón'] as const;
+const provinceFold=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const provinceByKey=new Map<string,string>(PROVINCES.map(p=>[provinceFold(p),p]));
+/** Exact province name only (accent- and case-insensitive). Compound, abbreviated,
+ * qualified ("San José, Costa Rica") or inferred values are not provinces. */
+export function provinceName(value:unknown):string|null{
+ return typeof value==='string'&&value.length<=40?provinceByKey.get(provinceFold(value))??null:null;
+}
+/** Territorial REVIEW box for Costa Rica, as used by the catalog audit. It
+ * flags points for review; it is neither proof of presence nor of absence. */
+export const COSTA_RICA_REVIEW_BOX={minLat:8,maxLat:11.3,minLng:-86,maxLng:-82.5} as const;
+export function insideCostaRicaReviewBox(lat:number,lng:number):boolean{
+ const b=COSTA_RICA_REVIEW_BOX;
+ return lat>=b.minLat&&lat<=b.maxLat&&lng>=b.minLng&&lng<=b.maxLng;
+}
 export function isReviewableField(field: string): boolean {
   return [...linkFields,...phoneFields,...identityFields].includes(field);
 }
@@ -28,6 +45,7 @@ export function canonicalFieldValue(field: string, value: unknown): string | nul
     if (/^800\d{7}$/.test(digits)) return digits.slice(0,3)+'-'+digits.slice(3,6)+'-'+digits.slice(6);
     return null;
   }
+  if (field==='provincia') return provinceName(raw);
   if (identityFields.includes(field)) {
     const max=field==='direccion'?500:160;
     if(raw.length>max) return null;

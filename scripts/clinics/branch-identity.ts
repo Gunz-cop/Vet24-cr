@@ -8,6 +8,8 @@ export type BranchAnchor = {
 export type SourceIdentity = {
   // Observed independently of a source's asserted branchSlug; no slug accepted here.
   name?:string; zone?:string; address?:string; phones?:readonly string[]; branchUrl?:string;
+  // Explicit addressRegion text. Never an identity anchor: only a candidate value.
+  region?:string;
 };
 type Signal='name'|'zone'|'address'|'phone'|'branch_url';
 export type IdentityResult = {
