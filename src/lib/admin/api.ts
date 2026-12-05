@@ -5,6 +5,16 @@ import { clinicSchema, scheduleSchema } from "../clinic-schema.ts";
 import { serializeSchedule } from "../schedule.ts";
 import { validIdempotencyKey } from "./auth.ts";
 import { isOverrideUnexpired, parseOverrideExpiration } from "../override-utils.ts";
+import {
+  overrideStatements,
+  proposalStatements,
+  removeMissingOverrideStatements,
+  reportStatements,
+  reserve,
+  retryProposalStatements,
+  settle,
+  type Reservation,
+} from "./reservation.ts";
 
 export const ADMIN_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -54,7 +64,8 @@ export type AdminErrorCode =
   | "VALIDATION_ERROR"
   | "CONFLICT"
   | "IDEMPOTENCY_CONFLICT"
-  | "REQUEST_IN_PROGRESS";
+  | "REQUEST_IN_PROGRESS"
+  | "REQUEST_SUPERSEDED";
 
 export function json(
   body: unknown,
@@ -618,62 +629,46 @@ export async function clinicDetail(slug: string) {
   });
 }
 
-// A 102 reservation older than this is treated as abandoned by a dead request.
-const STALE_RESERVATION_SECONDS = 120;
-async function reserveIdempotency(
+// Ownership of the idempotency reservation lives in ./reservation.ts. Here it is only mapped
+// to HTTP: whoever is not the current owner never writes and never overwrites the stored answer.
+function replayResponse(status: number, body: string) {
+  return json(JSON.parse(body), status, { "Idempotency-Replayed": "true" });
+}
+type Reserved = { response: Response } | { reservation: Reservation };
+async function reserveRequest(
   db: Database,
   subject: string,
   key: string,
   method: string,
   path: string,
   payloadHash: string,
-) {
-  const pending = JSON.stringify({ success: false, error: "REQUEST_IN_PROGRESS" });
-  const result = await db
-    .prepare(
-      "INSERT OR IGNORE INTO admin_idempotency (subject, idempotency_key, method, path, payload_hash, status, response_json, created_at) VALUES (?, ?, ?, ?, ?, 102, ?, datetime('now'))",
-    )
-    .bind(subject, key, method, path, payloadHash, pending)
-    .run();
-  if (Number(result.meta?.changes || 0) === 1) return null;
-  const row = await db
-    .prepare(
-      "SELECT payload_hash as payloadHash, status, response_json as responseJson FROM admin_idempotency WHERE subject = ? AND idempotency_key = ?",
-    )
-    .bind(subject, key)
-    .first<{ payloadHash: string; status: number; responseJson: string }>();
-  if (!row) return fail(503, "LIVE_UNAVAILABLE", "No se pudo reservar la solicitud.");
-  if (row.payloadHash !== payloadHash)
-    return fail(409, "IDEMPOTENCY_CONFLICT", "La clave ya fue usada con otro payload.");
-  if (Number(row.status) === 102) {
-    // A reservation that never completed (the isolate died before its final write) must not
-    // block the same key forever. Only one retry can take it over, and only after the
-    // reservation is clearly stale; the writes it protects are themselves CAS/status-guarded.
-    const taken = await db
-      .prepare(
-        "UPDATE admin_idempotency SET created_at = datetime('now') WHERE subject = ? AND idempotency_key = ? AND payload_hash = ? AND status = 102 AND created_at <= datetime('now', ?)",
-      )
-      .bind(subject, key, payloadHash, `-${STALE_RESERVATION_SECONDS} seconds`)
-      .run();
-    if (Number(taken.meta?.changes || 0) === 1) return null;
-    return fail(409, "REQUEST_IN_PROGRESS", "La solicitud anterior sigue en progreso.", { "Retry-After": "1" });
+): Promise<Reserved> {
+  const result = await reserve(db, subject, key, method, path, payloadHash);
+  switch (result.kind) {
+    case "owned":
+      return { reservation: result.reservation };
+    case "replay":
+      return { response: replayResponse(result.status, result.body) };
+    case "payload_conflict":
+      return { response: fail(409, "IDEMPOTENCY_CONFLICT", "La clave ya fue usada con otro payload.") };
+    case "in_progress":
+      return { response: fail(409, "REQUEST_IN_PROGRESS", "La solicitud anterior sigue en progreso.", { "Retry-After": "1" }) };
+    default:
+      return { response: fail(503, "LIVE_UNAVAILABLE", "No se pudo reservar la solicitud.") };
   }
-  return json(JSON.parse(row.responseJson), Number(row.status), { "Idempotency-Replayed": "true" });
 }
-async function completeReserved(
-  db: Database,
-  subject: string,
-  key: string,
-  status: number,
-  response: Response,
-) {
-  await db
-    .prepare(
-      "UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102",
-    )
-    .bind(status, await response.clone().text(), subject, key)
-    .run();
+/**
+ * Stores `response` as the outcome of a request that did not finish its own batch, only if the
+ * caller still owns the reservation. A request that lost it answers with what the new owner
+ * stored (the operation happened once), or tells the client it was superseded.
+ */
+async function finishWith(db: Database, reservation: Reservation, response: Response): Promise<Response> {
+  const settled = await settle(db, reservation, response.status, await response.clone().text());
+  if (settled.kind === "stored") return response;
+  if (settled.kind === "replay") return replayResponse(settled.status, settled.body);
+  return fail(409, "REQUEST_SUPERSEDED", "Otra solicitud con la misma clave tomó esta operación; reintenta con la misma clave.", { "Retry-After": "1" });
 }
+const changed = (r: { meta?: { changes?: number } } | undefined) => Number(r?.meta?.changes || 0) === 1;
 function currentJson(row: Record<string, unknown> | null) {
   return row
     ? {
@@ -746,8 +741,9 @@ export async function saveOverride(
   }
   const payloadHash = await requestHash(request, body);
   const path = new URL(request.url).pathname;
-  const replay = await reserveIdempotency(db, subject, key!, request.method, path, payloadHash);
-  if (replay) return replay;
+  const reserved = await reserveRequest(db, subject, key!, request.method, path, payloadHash);
+  if ("response" in reserved) return reserved.response;
+  const reservation = reserved.reservation;
   try {
     const row = await db
       .prepare("SELECT * FROM admin_overrides WHERE clinic_slug = ?")
@@ -758,8 +754,7 @@ export async function saveOverride(
       const conflict = fail(409, "CONFLICT", "La ficha cambió; recarga y reaplica.", {
         "x-current-revision": String(revision),
       });
-      await completeReserved(db, subject, key!, conflict.status, conflict);
-      return conflict;
+      return finishWith(db, reservation, conflict);
     }
     if (remove && !row) {
       const response = json({
@@ -769,11 +764,9 @@ export async function saveOverride(
         expiresAt: null,
         checkedAt: new Date().toISOString(),
       });
-      await db.batch([
-        db.prepare("INSERT OR IGNORE INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) VALUES (?, ?, 0, ?, NULL, NULL)").bind(crypto.randomUUID(), slug, subject),
-        db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102").bind(response.status, await response.clone().text(), subject, key),
-      ]);
-      return response;
+      const done = await db.batch(removeMissingOverrideStatements(db, reservation, slug, subject, response.status, await response.clone().text()));
+      if (changed(done[done.length - 1])) return response;
+      return finishWith(db, reservation, response);
     }
     const next = revision + 1;
     // `active` = there is any live notice; `closed` = the clinic is declared temporarily closed.
@@ -801,26 +794,28 @@ export async function saveOverride(
       expiresAt: expiresAt ?? null,
       checkedAt: new Date().toISOString(),
     });
-    const statements = row ? [
-      db.prepare("UPDATE admin_overrides SET is_temporarily_closed = ?, override_status_text = ?, schedule_json = ?, expires_at = ?, revision = ?, updated_by = ?, active = ?, updated_at = datetime('now') WHERE clinic_slug = ? AND revision = ?").bind(closed, message, schedule, expiresAt, next, subject, active, slug, expectedRevision),
-      db.prepare("INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(crypto.randomUUID(), slug, next, subject, JSON.stringify(currentJson(row)), JSON.stringify(after), slug, next),
-      db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(response.status, await response.clone().text(), subject, key, slug, next),
-    ] : [
-      db.prepare("INSERT INTO admin_overrides (clinic_slug, is_temporarily_closed, override_status_text, schedule_json, expires_at, revision, updated_by, active) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0").bind(slug, closed, message, schedule, expiresAt, next, subject, active, expectedRevision),
-      db.prepare("INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(crypto.randomUUID(), slug, next, subject, JSON.stringify(null), JSON.stringify(after), slug, next),
-      db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(response.status, await response.clone().text(), subject, key, slug, next),
-    ];
-    const results = await db.batch(statements);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1 || Number(results[2]?.meta?.changes || 0) !== 1) {
-      const response = fail(409, "CONFLICT", "La ficha cambió; recarga y reaplica.");
-      await completeReserved(db, subject, key!, response.status, response);
-      return response;
-    }
+    const results = await db.batch(
+      overrideStatements(db, reservation, {
+        slug,
+        exists: Boolean(row),
+        expectedRevision: expectedRevision as number,
+        next,
+        closed,
+        active,
+        message: message as string | null,
+        schedule,
+        expiresAt,
+        actor: subject,
+        beforeJson: JSON.stringify(row ? currentJson(row) : null),
+        afterJson: JSON.stringify(after),
+        status: response.status,
+        responseText: await response.clone().text(),
+      }),
+    );
+    if (!results.every(changed)) return finishWith(db, reservation, fail(409, "CONFLICT", "La ficha cambió; recarga y reaplica."));
     return response;
   } catch {
-    const response = fail(503, "LIVE_UNAVAILABLE", "D1 no está listo para mutaciones.");
-    await completeReserved(db, subject, key!, response.status, response);
-    return response;
+    return finishWith(db, reservation, fail(503, "LIVE_UNAVAILABLE", "D1 no está listo para mutaciones."));
   }
 }
 
@@ -952,25 +947,31 @@ export async function proposal(request: Request, subject: string) {
     return fail(409, "CONFLICT", "El blob fuente cambió en GitHub; recarga la ficha.");
   const payloadHash = await requestHash(request, body);
   const path = new URL(request.url).pathname;
-  const replay = await reserveIdempotency(db, subject, key!, request.method, path, payloadHash);
-  if (replay) return replay;
+  const reserved = await reserveRequest(db, subject, key!, request.method, path, payloadHash);
+  if ("response" in reserved) return reserved.response;
+  const reservation = reserved.reservation;
   const operationId = crypto.randomUUID();
   try {
     const response = json({ operationId, prUrl: null, status: "pending" }, 202);
-    const results = await db.batch([
-      db.prepare("INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, retryable, attempts, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, datetime('now'))").bind(operationId, subject, key, payloadHash, body.slug, body.baseCommit, blobSha, JSON.stringify(body)),
-      db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102").bind(response.status, await response.clone().text(), subject, key),
-    ]);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1) {
-      const failed = fail(503, "LIVE_UNAVAILABLE", "No se pudo registrar la propuesta de forma atómica.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
+    const results = await db.batch(
+      proposalStatements(db, reservation, {
+        operationId,
+        subject,
+        key: key!,
+        payloadHash,
+        slug: body.slug,
+        baseCommit: body.baseCommit,
+        blobSha,
+        payloadJson: JSON.stringify(body),
+        status: response.status,
+        responseText: await response.clone().text(),
+      }),
+    );
+    if (!results.every(changed))
+      return finishWith(db, reservation, fail(503, "LIVE_UNAVAILABLE", "No se pudo registrar la propuesta de forma atómica."));
     return response;
   } catch {
-    const failed = fail(503, "LIVE_UNAVAILABLE", "El outbox de propuestas no está migrado; no se creó una operación.");
-    await completeReserved(db, subject, key!, failed.status, failed);
-    return failed;
+    return finishWith(db, reservation, fail(503, "LIVE_UNAVAILABLE", "El outbox de propuestas no está migrado; no se creó una operación."));
   }
 }
 export async function operation(operationId: string, subject: string) {
@@ -1008,6 +1009,7 @@ export async function retryOperation(
     return fail(422, "VALIDATION_ERROR", "Motivo requerido");
   const hash = await requestHash(request, body);
   const path = new URL(request.url).pathname;
+  let reservation: Reservation | null = null;
   try {
     const row = await db
       .prepare(
@@ -1018,36 +1020,19 @@ export async function retryOperation(
     if (!row) return fail(404, "NOT_FOUND", "Operación no encontrada");
     if (row.status !== "failed" || !row.retryable)
       return fail(409, "CONFLICT", "La operación no es recuperable.");
-    const replay = await reserveIdempotency(db, subject, key!, request.method, path, hash);
-    if (replay) return replay;
+    const reserved = await reserveRequest(db, subject, key!, request.method, path, hash);
+    if ("response" in reserved) return reserved.response;
+    reservation = reserved.reservation;
     const response = json({ operationId, status: "pending", prUrl: null });
-    const results = await db.batch([
-      db
-        .prepare(
-          "UPDATE clinic_proposals SET status = 'pending', error_code = NULL, retryable = 0, updated_at = datetime('now') WHERE operation_id = ? AND subject = ? AND status = 'failed'",
-        )
-        .bind(operationId, subject),
-      db
-        .prepare(
-          "UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102",
-        )
-        .bind(
-          response.status,
-          await response.clone().text(),
-          subject,
-          key,
-        ),
-    ]);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1) {
-      const failed = fail(409, "CONFLICT", "La operación cambió; reintenta después de recargar.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
+    const results = await db.batch(
+      retryProposalStatements(db, reservation, operationId, subject, response.status, await response.clone().text()),
+    );
+    if (!results.every(changed))
+      return finishWith(db, reservation, fail(409, "CONFLICT", "La operación cambió; reintenta después de recargar."));
     return response;
   } catch {
     const failed = fail(503, "LIVE_UNAVAILABLE", "No se pudo reintentar la operación.");
-    await completeReserved(db, subject, key!, failed.status, failed);
-    return failed;
+    return reservation ? finishWith(db, reservation, failed) : failed;
   }
 }
 export async function reports(url: URL) {
@@ -1119,30 +1104,27 @@ export async function patchReport(
     return fail(422, "VALIDATION_ERROR", "Estado o revisión inválidos");
   const hash = await requestHash(request, body);
   const path = new URL(request.url).pathname;
+  let reservation: Reservation | null = null;
   try {
     // Reserve before reading mutable state. A retry with the same key must
     // replay the original response even after the report revision advanced.
-    const replay = await reserveIdempotency(db, subject, key!, request.method, path, hash);
-    if (replay) return replay;
+    const reserved = await reserveRequest(db, subject, key!, request.method, path, hash);
+    if ("response" in reserved) return reserved.response;
+    reservation = reserved.reservation;
     const exists = await db
       .prepare("SELECT id FROM reports WHERE id = ?")
       .bind(id)
       .first();
     if (!exists) {
-      const failed = fail(404, "NOT_FOUND", "Reporte no encontrado");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
+      return finishWith(db, reservation, fail(404, "NOT_FOUND", "Reporte no encontrado"));
     }
     const current = await db
       .prepare("SELECT revision FROM admin_report_state WHERE report_id = ?")
       .bind(id)
       .first<{ revision: number }>();
     const revision = Number(current?.revision || 0);
-    if (revision !== body.expectedRevision) {
-      const failed = fail(409, "CONFLICT", "El reporte cambió; recarga y reaplica.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
+    if (revision !== body.expectedRevision)
+      return finishWith(db, reservation, fail(409, "CONFLICT", "El reporte cambió; recarga y reaplica."));
     const next = revision + 1;
     const response = json({
       success: true,
@@ -1150,46 +1132,23 @@ export async function patchReport(
       revision: next,
       status: body.status,
     });
-    const results = await db.batch([
-      db
-        .prepare(
-          "INSERT INTO admin_report_state (report_id, status, revision, reviewed_by, reviewed_at, resolution_note) VALUES (?, ?, ?, ?, datetime('now'), ?) ON CONFLICT(report_id) DO UPDATE SET status = excluded.status, revision = excluded.revision, reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, resolution_note = excluded.resolution_note WHERE admin_report_state.revision = ?",
-        )
-        .bind(
-          id,
-          body.status,
-          next,
-          subject,
-          body.resolutionNote,
-          body.expectedRevision,
-        ),
-      db
-        .prepare(
-          "UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND EXISTS (SELECT 1 FROM admin_report_state WHERE report_id = ? AND revision = ? AND reviewed_by = ?)",
-        )
-        .bind(
-          response.status,
-          await response.clone().text(),
-          subject,
-          key,
-          id,
-          next,
-          subject,
-        ),
-    ]);
-    if (Number(results[0]?.meta?.changes || 0) !== 1 || Number(results[1]?.meta?.changes || 0) !== 1) {
-      const failed = fail(409, "CONFLICT", "El reporte cambió; recarga y reaplica.");
-      await completeReserved(db, subject, key!, failed.status, failed);
-      return failed;
-    }
+    const results = await db.batch(
+      reportStatements(db, reservation, {
+        id,
+        status: body.status,
+        next,
+        actor: subject,
+        note: body.resolutionNote,
+        expectedRevision: body.expectedRevision,
+        responseStatus: response.status,
+        responseText: await response.clone().text(),
+      }),
+    );
+    if (!results.every(changed))
+      return finishWith(db, reservation, fail(409, "CONFLICT", "El reporte cambió; recarga y reaplica."));
     return response;
   } catch {
-    const failed = fail(
-      503,
-      "LIVE_UNAVAILABLE",
-      "La tabla de reportes no está migrada.",
-    );
-    await completeReserved(db, subject, key!, failed.status, failed);
-    return failed;
+    const failed = fail(503, "LIVE_UNAVAILABLE", "La tabla de reportes no está migrada.");
+    return reservation ? finishWith(db, reservation, failed) : failed;
   }
 }

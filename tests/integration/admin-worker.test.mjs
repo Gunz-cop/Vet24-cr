@@ -321,5 +321,38 @@ test('avisos del panel: informativo y de horario no publican cierre; cierre, cad
     assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 6, expires_at: null });
     const finished = await put(recoveryBody, recoveryKey);
     assert.equal(finished.headers.get('Idempotency-Replayed'), 'true');
+
+    // AUD-ADM-03 (ownership): concurrent requests with the SAME key execute the operation once.
+    // Whoever does not own the reservation answers in-progress or replays; none writes twice.
+    const settleAll = async responses => Promise.all(responses.map(async r => ({ status: r.status, replayed: r.headers.get('Idempotency-Replayed') === 'true', text: await r.text() })));
+    const fresh = (n) => ({ expectedRevision: 6, temporarilyClosed: false, message: `Aviso concurrente ${n}`, schedule: null, expiresAt: null });
+    const parallelKey = crypto.randomUUID();
+    const parallelBody = fresh('misma-clave');
+    const parallel = await settleAll(await Promise.all(Array.from({ length: 5 }, () => put(parallelBody, parallelKey))));
+    assert.equal(parallel.filter(r => r.status === 200 && !r.replayed).length, 1, JSON.stringify(parallel));
+    for (const r of parallel) assert.ok(r.status === 200 || (r.status === 409 && JSON.parse(r.text).error === 'REQUEST_IN_PROGRESS'), r.text);
+    assert.equal((await row()).revision, 7, 'one execution, one revision');
+    assert.equal((await audit()).filter(a => a.revision === 7).length, 1, 'one audit row');
+
+    // The same, over a reservation abandoned long ago: several retries race for the takeover and
+    // exactly one wins. The takeover replaces the private owner token, which no response exposes.
+    const racingKey = crypto.randomUUID();
+    const racingBody = { ...fresh('toma'), expectedRevision: 7 };
+    assert.equal((await put(racingBody, racingKey)).status, 200);
+    const abandon = async () => {
+      await db.prepare('UPDATE admin_overrides SET revision = 7, override_status_text = ? WHERE clinic_slug = ?').bind(parallelBody.message, slug).run();
+      await db.prepare('DELETE FROM override_audit WHERE clinic_slug = ? AND revision = 8').bind(slug).run();
+      await db.prepare(`UPDATE admin_idempotency SET status = 102, response_json = ?, created_at = datetime('now', '-10 minutes') WHERE idempotency_key = ?`).bind(pending, racingKey).run();
+    };
+    await abandon();
+    const racing = await settleAll(await Promise.all(Array.from({ length: 5 }, () => put(racingBody, racingKey))));
+    assert.equal(racing.filter(r => r.status === 200 && !r.replayed).length, 1, JSON.stringify(racing));
+    for (const r of racing) assert.ok(r.status === 200 || (r.status === 409 && JSON.parse(r.text).error === 'REQUEST_IN_PROGRESS'), r.text);
+    for (const r of [...parallel, ...racing]) assert.doesNotMatch(r.text, /owner/);
+    assert.equal((await row()).revision, 8);
+    assert.equal((await audit()).filter(a => a.revision === 8).length, 1);
+    const closedOut = await db.prepare('SELECT status, response_json FROM admin_idempotency WHERE idempotency_key = ?').bind(racingKey).first();
+    assert.equal(closedOut.status, 200);
+    assert.doesNotMatch(closedOut.response_json, /owner/);
   } finally { await mf.dispose(); }
 });

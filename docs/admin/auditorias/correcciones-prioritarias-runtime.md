@@ -19,7 +19,8 @@ Rama `fix/public-runtime-audit-priority`, creada desde `main`. Informe de origen
 | `d248de6` | AUD-ADM-02: identidad solo por JWT (commit de seguridad separado) |
 | `d95481c` | AUD-ADM-03: reservas de idempotencia abandonadas (commit de seguridad separado) |
 | `8b30133` | `report-incorrect` y Turnstile (commit de seguridad separado) |
-| siguiente | Prueba E2E 59 determinista, documento y registro de seguridad |
+| `f31ca48` | Prueba E2E 59 determinista, documento y registro de seguridad |
+| siguiente | AUD-ADM-03, segunda parte: propiedad efectiva de la reserva de idempotencia (escrituras y finalización) y regresiones de concurrencia |
 
 ## 3. Hallazgos y estado
 
@@ -31,7 +32,7 @@ Rama `fix/public-runtime-audit-priority`, creada desde `main`. Informe de origen
 | AUD-SITE-03 (P1) | **Reproducido; dato sin tocar** | `provincia: "Heredia / Alajuela"`; parche propuesto sin aplicar; prueba que detecta provincias no canónicas |
 | AUD-SITE-04 (P1) | **Inventario entregado** | Sin sustituir ni declarar falso ningún número |
 | AUD-ADM-02 (P2) | **Corregido** | Cabecera `Cf-Access-Authenticated-User-Email` aceptada como identidad |
-| AUD-ADM-03 (P2) | **Corregido** | Reserva 102 sin caducidad bloqueaba la clave para siempre |
+| AUD-ADM-03 (P2) | **Corregido** (dos partes) | Reserva 102 sin caducidad bloqueaba la clave para siempre; y la recuperación por tiempo permitía que el original, aún vivo, compitiera con el reintento (§4) |
 | report-incorrect (P2/P3) | **Corregido en parte** | Ver §8; el destinatario por defecto y los reportes vacíos quedan para el propietario |
 | Turnstile (P2) | **Corregido** | `redirect: "manual"`; la prueba previa no detectaba la mutación |
 
@@ -102,7 +103,12 @@ Inventario: [`propuestas-datos/inventario-telefonos.json`](propuestas-datos/inve
 ## 4. Seguridad adicional (commits separados)
 
 - **AUD-ADM-02** (`d248de6`): con un JWT válido sin claim `email`, `Cf-Access-Authenticated-User-Email` se aceptaba como identidad y podía igualar la lista de permitidos (reproducido por el subagente con Miniflare; verificado por mí leyendo `auth.ts`). Ahora la identidad sale solo del JWT firmado. Los sujetos por `sub` (service tokens) siguen funcionando; no se rebajó ningún control. **La regresión falla con el código anterior** (403 esperado, 200 recibido) y pasa después.
-- **AUD-ADM-03** (`d95481c`): una reserva `102` no caducaba; si el isolate moría antes de la escritura final, la misma clave devolvía `REQUEST_IN_PROGRESS` para siempre y la interfaz reintenta con la misma clave. Ahora una reserva `102` de más de 120 s con el **mismo** payload se retoma con un `UPDATE` atómico (solo un reintento gana); una reciente sigue devolviendo `REQUEST_IN_PROGRESS`. Las escrituras que protege siguen siendo CAS y con estado `102`. Prueba de integración con ambos casos; **falla con la recuperación desactivada** (409 en lugar de 200). Límite declarado: la reserva en `saveOverride` sigue fuera del `try`, de modo que un fallo de D1 al reservar sigue produciendo un 500 genérico.
+- **AUD-ADM-03** — dos partes.
+  - *Parte 1 (`d95481c`)*: una reserva `102` no caducaba; si el isolate moría antes de la escritura final, la misma clave devolvía `REQUEST_IN_PROGRESS` para siempre. Se añadió la recuperación de una reserva de más de 120 s con el mismo payload.
+  - *Parte 2 — la carrera de la parte 1*: el tiempo no es propiedad. La solicitud original puede seguir viva pasados los 120 s (un isolate lento, una espera larga de D1) y competir con el reintento que tomó la reserva. La toma solo actualizaba `created_at`, así que **no había un dueño**: el original seguía escribiendo y cerrando la reserva. **Reproducido** (script fuera del repo, SQLite real): en la ruta de reintento de propuesta el efecto se aplicó dos veces para una misma clave (el lote tardío del original cambió `[1, 0]` filas y la respuesta guardada podía ser la del original, no la del nuevo dueño). El alta de override y de propuesta solo se salvaban de forma incidental por índices únicos (`override_audit(clinic_slug, revision)`, `clinic_proposals(subject, idempotency_key)`), con un lote que lanzaba y una respuesta engañosa (503/409).
+  - *Corrección* (`src/lib/admin/reservation.ts`, módulo puro sin importaciones del Worker, de modo que el SQL exacto se prueba contra SQLite real; sin cambios de esquema ni migración): cada reserva lleva un **token privado** en `response_json` mientras el estado es `102` (nunca se devuelve a un cliente). La toma lo **reemplaza de forma atómica** (`UPDATE … WHERE response_json = <token observado> AND created_at <= now-120 s`), de modo que solo un reintento gana y el titular anterior deja de serlo en ese instante. **Todas las escrituras de la operación y la finalización** llevan en la misma sentencia (y por tanto en el mismo lote atómico) la condición «el token sigue siendo el mío»: alta/actualización de `admin_overrides`, fila de auditoría, marca de baja de un override inexistente, alta y reintento de `clinic_proposals`, upsert de `admin_report_state` y el `UPDATE` final de `admin_idempotency`. Quien perdió la propiedad no cambia nada, llegue por donde llegue. `settle()` devuelve la respuesta ya guardada por el nuevo dueño (`Idempotency-Replayed`) o, si este aún trabaja, `409 REQUEST_SUPERSEDED` con `Retry-After`. `api.ts` ya no contiene SQL de reserva ni de estas escrituras.
+  - Un reintento que llega con la reserva viva (<120 s) sigue recibiendo `REQUEST_IN_PROGRESS`; con otro payload, `IDEMPOTENCY_CONFLICT`; si el titular termina entre la lectura y la toma, el reintento recibe su respuesta, nunca una segunda ejecución. Las reservas abandonadas con el formato anterior (sin token) también se recuperan.
+  - Límite declarado: la reserva en `saveOverride` sigue fuera del `try`, de modo que un fallo de D1 al reservar sigue produciendo un 500 genérico. Las respuestas con estado 102 en D1 siguen siendo la única señal de «en curso»: no hay latido ni renovación, y una solicitud legítimamente más lenta que 120 s verá su resultado como `REQUEST_SUPERSEDED` o la respuesta del reintento, pero sus escrituras no se aplicarán dos veces.
 - **`report-incorrect` y Turnstile** (`8b30133`):
   - El `catch` final devolvía `err.message` y `err.code` al cliente: ahora `{"error":"INTERNAL_ERROR"}` y el detalle va solo al registro.
   - Sin binding de correo se registraba el cuerpo completo (contacto y token de Turnstile): ahora solo un aviso fijo.
@@ -122,8 +128,8 @@ Inventario: [`propuestas-datos/inventario-telefonos.json`](propuestas-datos/inve
 | `node scripts/verification/agent-markdown.mjs` | OK (127 espejos) |
 | `npm run types:worker` + `git diff --exit-code -- worker-configuration.d.ts` | exit 0 / sin diferencias |
 | `npm run check` | 0 errores, 0 avisos |
-| `npm test` | **158/158** (`main` en `d48cef6`: 145/145, medido en un árbol de trabajo aparte; +13 nuevas) |
-| `npm run test:admin:worker` | **4/4** (3 originales + 1 nueva de avisos, que cubre el cierre falso y la idempotencia) |
+| `npm test` | **175/175** (`main` en `d48cef6`: 145/145, medido en un árbol de trabajo aparte; +30 nuevas, 17 de ellas de concurrencia de reservas) |
+| `npm run test:admin:worker` | **4/4** (3 originales + 1 nueva de avisos, que cubre el cierre falso, la idempotencia, la recuperación 102 y las solicitudes concurrentes con la misma clave) |
 | `npm run deploy:dry-run` | exit 0 |
 | `node scripts/admin/check-runtime-boundary.mjs` | PASS (207 archivos) |
 | Playwright completo (config de repositorio vía configuración fuera del repo, ver abajo) | **115 aprobadas, 11 omitidas (`test.fixme` ya existentes), 0 fallos** |
@@ -141,6 +147,8 @@ Inventario: [`propuestas-datos/inventario-telefonos.json`](propuestas-datos/inve
 | `provinces.test.ts` (3) | Detecta la ficha PETS+ (excepción documentada) |
 | `admin-auth.test.ts` — cabecera no concede identidad | **Falla** (200 en lugar de 403) |
 | `report-guard.test.ts` / `turnstile.test.ts` | `redirect` y límites nuevos |
+| `admin-reservation.test.ts` (17; SQL real sobre `node:sqlite`, entrelazados deterministas) | Con la lógica anterior (toma solo por tiempo, escrituras y finalización sin token) **12 de 17 fallan**: original tardío tras la toma (alta, actualización, auditoría, estado final), reintento de propuesta con doble efecto, alta de propuesta, PATCH de reporte, baja, toma entrelazada de dos reintentos, titular que termina entre lectura y toma, y token fuera de las respuestas. Las 5 restantes (umbrales de 120 s, finish condicionado, recuperación del formato anterior, prueba estática de `api.ts`) describen comportamiento que la lógica anterior ya cumplía o que la prueba estática detecta por el código |
+| `admin-worker.test.mjs` — cinco solicitudes en paralelo con la misma clave, y cinco reintentos compitiendo por una reserva abandonada | **No fallan con el código anterior**: la inserción única y la toma atómica por tiempo ya garantizaban una sola ejecución cuando el original está muerto. Son regresión de extremo a extremo (una revisión, una fila de auditoría, sin token en las respuestas). El caso que distingue (original vivo tras la toma) no se puede pausar a través de HTTP y se prueba a nivel de SQL |
 
 ## 7. Cambios de datos pendientes (no hechos)
 
