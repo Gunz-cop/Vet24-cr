@@ -84,7 +84,11 @@ Node 24 (`/opt/node24/bin`). Comandos y resultados exactos de esta sesión (ejec
 
 ## 11. Resultados exactos de pruebas
 - **Ejecutado por mí:** todo lo anterior.
-- **E2E:** la primera ejecución (`npm run test:e2e -- --trace off`) terminó con `Error: Process from config.webServer exited early` (exit 1): en este contenedor `astro preview` se lanza como demonio y regresa de inmediato. No es un fallo de pruebas. Se relanzó con el servidor de vista previa ya en marcha (`reuseExistingServer`, sin `CI`); ese resultado se anota abajo. **No equivale a la ejecución de CI** (que usa `CI=1`, un trabajador, dos reintentos y `playwright install`), así que el resultado de CI sigue pendiente.
+- **E2E (tres ejecuciones, en este orden):**
+  1. `npm run test:e2e -- --trace off` → `Error: Process from config.webServer exited early` (exit 1): en este contenedor `astro preview` se lanza como demonio y regresa de inmediato. No es un fallo de pruebas.
+  2. Con el servidor ya en marcha → 94 fallos, todos por la misma causa de entorno: falta el binario `chromium_headless_shell-1223` de Playwright (no se ejecutó `playwright install`, que el entorno no permite reinstalar).
+  3. Con un archivo de configuración **fuera del repositorio** (en el *scratchpad*, `pw.config.ts`) que apunta al Chromium preinstalado (`/opt/pw-browsers/chromium`) y reutiliza el servidor de vista previa: **110 pasadas, 11 omitidas, 0 fallos, exit 0** (1,2 min), sobre el árbol en `bf48d26`. Las 11 omisiones son `test.fixme` ya presentes en los specs (tier1 #21–25, tier2 #46–50, tier4 #58), no del entorno.
+  **No equivale a la ejecución de CI** (que usa `CI=1`, un trabajador, dos reintentos, `playwright install` y la configuración del repositorio), así que el resultado de CI para el SHA final sigue pendiente. No se modificó `playwright.config.ts` ni ningún spec.
 - **CI:** no ejecutada para este SHA (nada empujado antes de este relevo). La referencia de CI #206 es la del SHA inicial.
 - **Inspección estática:** el JSON-LD de `src/pages/clinica/[slug].astro` no se ejecutó en Node; las pruebas de frontera cubren los renderizadores de `src/lib` (catálogo JSON, espejo Markdown, meta descripción).
 - **No ejecutado:** pruebas contra red, D1 remota, GitHub, producción.
