@@ -68,10 +68,17 @@ export async function runSyntheticBatch(){
  return {result,checks,pass:Object.values(checks).every(Boolean)};
 }
 /** Public synthetic report contains only fixed field names, codes and counts.
- * No arbitrary slugs, source identifiers, URLs, clock values or candidate text. */
+ * No arbitrary slugs, source identifiers, URLs, clock values or candidate text.
+ * H28.3: run status and cross-branch link warnings are part of the output
+ * contract (fixed field names only), so a consumer can never mistake an
+ * interrupted run, or a link shared across branches, for a clean result. */
+export function summarizeBatchResult(result:BatchResult){
+ return {clinicCount:result.clinicCount,requestedSources:result.requestedSources,
+  transportCalls:result.transportCalls,runStatus:result.runStatus??null,coverage:result.coverage,
+  clinics:result.clinics.map((c,index)=>({caseIndex:index+1,calls:c.calls,codes:c.result.sources.map(s=>s.code),
+   identities:c.result.sources.map(s=>s.identity),phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason,
+   runStatus:c.result.runStatus??null,linkWarnings:Object.keys(c.linkWarnings).sort()}))};
+}
 export function summarizeSyntheticBatch(batch:Awaited<ReturnType<typeof runSyntheticBatch>>){
- return {pass:batch.pass,checks:batch.checks,clinicCount:batch.result.clinicCount,requestedSources:batch.result.requestedSources,
-  transportCalls:batch.result.transportCalls,coverage:batch.result.coverage,
-  clinics:batch.result.clinics.map((c,index)=>({caseIndex:index+1,calls:c.calls,codes:c.result.sources.map(s=>s.code),
-   identities:c.result.sources.map(s=>s.identity),phoneAction:c.result.phone.action,phoneReason:c.result.phone.reason}))};
+ return {pass:batch.pass,checks:batch.checks,...summarizeBatchResult(batch.result)};
 }

@@ -1,4 +1,4 @@
-import {canonicalFieldValue} from './field-values.ts';
+import {canonicalFieldValue,fieldRetirementKey} from './field-values.ts';
 import {resolveBranchIdentity,type IdentityContext} from './branch-identity.ts';
 import {planFieldReview,type FieldReview,type FieldReviewInput} from './field-review.ts';
 
@@ -47,6 +47,7 @@ export function reconcileAdditionalContact(field:AdditionalContactField,target:s
    return {current:baseline.current,action:'review',reason:'identity_unresolved',candidates:[],scope:'candidate_only'};
   observations.push({value,scope:'branch' as const,state:'reported' as const,sourceId:c.sourceId});
  }
- const d=planFieldReview({...baseline,current:canon(baseline.current),retiredValues:baseline.retiredValues?.map(canon),observations});
+ const d=planFieldReview({...baseline,current:canon(baseline.current),retiredValues:baseline.retiredValues?.map(canon),observations},
+  value=>value,value=>fieldRetirementKey(field,value)??value);
  return {current:baseline.current,action:d.action==='propose'?'review':d.action,reason:d.action==='propose'?'contact_review_required':d.reason,candidates:d.candidates,scope:'candidate_only'};
 }

@@ -58,7 +58,9 @@ export function reviewEvidenceField(evidence: Evidence | null, field: string, no
     if(evidence.checks.some(c=>c.outcome==='discrepancy')) return review('conflict');
     if(evidence.pending.some(p=>p.field===field || p.field.startsWith(field+'.') || field.startsWith(p.field+'.'))) return review('pending_review');
     for(const f of evidence.facts) if(f.field===field && (f.status==='rejected'||f.status==='expired')) {
-      const v=canonicalFieldValue(field,f.value);
+      // A looser historical notation still retires the value; the retirement
+      // key decides equivalence, so keep a bounded raw string when strict parsing fails.
+      const v=canonicalFieldValue(field,f.value)??(typeof f.value==='string'&&f.value.length<=2048?f.value:null);
       if(v!==null) retired.push(v);
     }
   }

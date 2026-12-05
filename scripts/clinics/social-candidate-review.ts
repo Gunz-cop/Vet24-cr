@@ -1,5 +1,5 @@
 import {resolveBranchIdentity,type IdentityContext} from './branch-identity.ts';
-import {canonicalFieldValue,fieldComparisonKey} from './field-values.ts';
+import {canonicalFieldValue,fieldComparisonKey,fieldRetirementKey} from './field-values.ts';
 import {planFieldReview,type FieldReview,type FieldReviewInput} from './field-review.ts';
 
 export const socialFields=['facebook','instagram'] as const;
@@ -34,7 +34,9 @@ export function reconcileSocialCandidates(field:SocialField,target:string,input:
  }
  const key=(value:FieldReviewInput['current'])=>fieldComparisonKey(field,value)??value;
  const decision=planFieldReview({...input,current:canon(input.current),
-  retiredValues:input.retiredValues?.map(canon),observations},key);
+  retiredValues:input.retiredValues?.map(canon),observations},key,
+  // Retirement is wider than agreement: tracking parameters never restore a retired profile.
+  value=>fieldRetirementKey(field,value)??value);
  return {current:input.current,candidates:decision.candidates,scope:'candidate_only',
   action:decision.action==='propose'?'review':decision.action,
   reason:decision.action==='propose'?'profile_review_required':decision.reason};

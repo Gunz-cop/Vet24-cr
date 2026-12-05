@@ -1,5 +1,5 @@
 import {resolveBranchIdentity,type IdentityContext,type SourceIdentity} from './branch-identity.ts';
-import {canonicalFieldValue,fieldComparisonKey} from './field-values.ts';
+import {canonicalFieldValue,fieldComparisonKey,fieldRetirementKey} from './field-values.ts';
 import {planFieldReview,type FieldReview,type FieldReviewInput} from './field-review.ts';
 
 export const identityCandidateFields=['nombre','zona','direccion'] as const;
@@ -31,7 +31,7 @@ export function reconcileIdentityCandidate(field:IdentityCandidateField,target:s
  }
  const key=(value:FieldReviewInput['current'])=>fieldComparisonKey(field,value)??value;
  const decision=planFieldReview({...input,current:canon(input.current),retiredValues:input.retiredValues?.map(canon),
-  protectedDecision:true,observations},key);
+  protectedDecision:true,observations},key,value=>fieldRetirementKey(field,value)??value);
  return {current:input.current,action:decision.action==='propose'?'review':decision.action,
   reason:decision.action==='propose'?'protected_decision':decision.reason,candidates:decision.candidates,scope:'candidate_only'};
 }

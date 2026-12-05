@@ -102,7 +102,9 @@ export function evaluateSyntheticP1(individual:Individual,batch:Batch){
  if(!decisionTotals)issues.push('decision_totals_changed');
  const batchOracle=batch.pass===true&&allChecks(batch.checks,batchChecks)&&batch.clinicCount===6&&batch.clinics.length===6&&
   batch.requestedSources===5&&batch.transportCalls===4&&
-  batch.clinics.every((c,i)=>c.caseIndex===i+1&&count(c.calls))&&batch.clinics.reduce((sum,c)=>sum+c.calls,0)===batch.transportCalls;
+  batch.clinics.every((c,i)=>c.caseIndex===i+1&&count(c.calls))&&batch.clinics.reduce((sum,c)=>sum+c.calls,0)===batch.transportCalls&&
+  // H28.3: the clean frozen batch carries neither an interrupted-run status nor cross-branch link warnings.
+  batch.runStatus===null&&batch.clinics.every(c=>c.runStatus===null&&c.linkWarnings.length===0);
  if(!batchOracle)issues.push('batch_oracle_failed');
  const batchSemantics=isDeepStrictEqual(batch.clinics.map(c=>[c.calls,c.codes,c.identities,c.phoneAction,c.phoneReason]),[
   [1,['rate_limited'],[null],'keep','no_usable_evidence'],[0,['rate_limited'],[null],'keep','no_usable_evidence'],

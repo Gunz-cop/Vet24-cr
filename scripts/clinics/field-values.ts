@@ -56,13 +56,46 @@ export function fieldComparisonKey(field:string,value:unknown):string|null{
  return 'https://'+field+'.com'+u.pathname.replace(/\/$/,'').toLowerCase();
 }
 
+/** Lenient phone parsing for RETIREMENT matching only. A retired value may
+ * have been recorded in a looser notation than the strict canonical form
+ * (parentheses, dots, country code without plus). Parsing here can only widen
+ * what is blocked, never what is proposed or published. Letters (extensions)
+ * are rejected so that no unrelated digits are ever merged. */
+function lenientPhoneKey(value:unknown):string|null{
+ if(typeof value!=='string'||value.length>64||!/^[\d\s().+-]+$/.test(value))return null;
+ let digits=value.replace(/\D/g,'');
+ // A country code is only recognized on a full 11-digit national+506 number.
+ if(digits.length===13&&digits.startsWith('00506'))digits=digits.slice(5);
+ else if(digits.length===11&&digits.startsWith('506'))digits=digits.slice(3);
+ if(/^[245678]\d{7}$/.test(digits))return digits.slice(0,4)+'-'+digits.slice(4);
+ if(/^800\d{7}$/.test(digits))return digits.slice(0,3)+'-'+digits.slice(3,6)+'-'+digits.slice(6);
+ return null;
+}
+
 /** Conservative retirement equivalence for research. www/path slash may
  * actually serve different content: block rediscovery, never infer approval or
- * agreement. Keep path case, other subdomains, queries and fragments distinct. */
+ * agreement. Keep path case, other subdomains and web queries distinct.
+ * Only ever used to BLOCK: it widens what a retirement covers (root-dot hosts,
+ * fragments that never reach a server, social tracking parameters and looser
+ * phone notation) and never rewrites a value or authorizes a destination. */
 export function fieldRetirementKey(field:string,value:unknown):string|null{
+ if(phoneFields.includes(field))return fieldComparisonKey(field,value)??lenientPhoneKey(value);
  const canonical=fieldComparisonKey(field,value);
- if(canonical===null||field!=='web')return canonical;
- const u=new URL(canonical);
- if(u.search||u.hash)return canonical;
- return 'https://'+u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'');
+ if(canonical===null)return canonical;
+ if(field==='web'){
+  const u=new URL(canonical);
+  u.hash='';
+  const host=u.hostname.replace(/\.$/,'').replace(/^www\./,'');
+  return 'https://'+host+u.pathname.replace(/\/$/,'')+u.search;
+ }
+ if(field==='facebook'||field==='instagram'){
+  const u=new URL(canonical);
+  const id=field==='facebook'&&u.pathname==='/profile.php'?/^\d{1,24}$/.exec(u.searchParams.get('id')??'')?.[0]:undefined;
+  if(id)return 'https://facebook.com/profile.php?id='+id;
+  // Profile-shaped paths address the same profile whatever tracking query or
+  // fragment follows; anything else keeps the conservative comparison key.
+  if(/^\/[a-z0-9._-]+\/?$/i.test(u.pathname)&&u.pathname!=='/profile.php')
+   return 'https://'+field+'.com'+u.pathname.replace(/\/$/,'').toLowerCase();
+ }
+ return canonical;
 }
