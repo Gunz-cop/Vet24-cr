@@ -405,3 +405,7 @@ Remediaciones A27-05/06/07/09 sobre 28befbd y evidencia en [informe funcional](a
 ## H28.2f — Correcciones previas a la integración
 
 El preflight privado bloquea todo el plan si excede el presupuesto compartido o repite un recurso; una interrupción irreversible invalida las propuestas nuevas de toda la corrida. [Informe y evidencia](admin/auditorias/h28-2f-preintegracion.md). Pendiente revisión independiente. No habilita el piloto, el escritor ni la publicación; H-11 permanece abierta.
+
+## H28.3–H31 — Aceleración (rama `feat/h29-h31-aceleracion-codex`, desde `21945d8`)
+
+Cierre funcional de la remediación H27 (retiros laxos, contrato público de salida), cobertura consolidada versionada, candidatos de provincia/ubicación/horario ordinario, ensayo sintético de 112 sedes con ritmo y libro mayor, mecanismo de congelación de evaluación (no aplicado al catálogo real), y expediente privado simulado con pruebas de frontera y flujo editorial. Todo sintético y aislado. Informes: [H28.3](admin/auditorias/h28-3-cierre-funcional.md), [H29](admin/auditorias/h29-cobertura-funcional.md), [H30](admin/auditorias/h30-ensayo-integral-p1.md), [H31](admin/auditorias/h31-preparacion-frontera-privada.md) y el [relevo con evidencia y veredicto](admin/auditorias/relevo-aceleracion-codex.md). Pendiente: revisión independiente y CI del SHA final. H-11 abierta; #46, #45, #57 sin tocar; sin piloto real, escritor, producción ni D1 remota.
