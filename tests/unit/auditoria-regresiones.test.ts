@@ -5,7 +5,7 @@ import {reconcileSchedule,type ScheduleObservation} from '../../scripts/clinics/
 import {reconcileLocation} from '../../scripts/clinics/location-candidate-review.ts';
 import {createSimulatedDossierStore,restoreSimulatedDossierStore,DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates} from '../../scripts/clinics/editorial-bridge.ts';
-import {engineResult,now as dossierNow} from './h31-fixture.ts';
+import {engineResult,legacyDossierSnapshot,now as dossierNow} from './h31-fixture.ts';
 
 // Regressions for findings of the post-H31 audit (own code, synthetic data only).
 const code=(fn:()=>unknown)=>{try{fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
@@ -16,19 +16,22 @@ test('AUD-01 a restored snapshot cannot carry counters behind its own ids (no id
  const id=store.open(editor,'sede-uno',dossierNow);
  for(const v of ['https://a.example.org/','https://b.example.org/','https://c.example.org/'])
   store.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},dossierNow);
- const snapshot=JSON.parse(store.serialize());
+ const snapshot=legacyDossierSnapshot(store.serialize(editor,dossierNow));
  for(const counters of [{dossier:0,entry:0},{dossier:1,entry:2},{dossier:-1,entry:3},{dossier:1,entry:-4}])
   assert.equal(code(()=>restoreSimulatedDossierStore(JSON.stringify({...snapshot,counters}))),'invalid_snapshot',JSON.stringify(counters));
  // A faithful snapshot still restores, and new ids continue after the existing ones.
- const again=restoreSimulatedDossierStore(store.serialize());
+ const again=restoreSimulatedDossierStore(store.serialize(editor,dossierNow));
  const second=again.open(editor,'sede-dos',dossierNow);
  assert.notEqual(second,id);
  assert.equal(again.read(editor,id,dossierNow).entries.length,3);
- // Direct construction with a stale counter also fails closed instead of overwriting.
- const stale=createSimulatedDossierStore(JSON.parse(store.serialize()).dossiers,{dossier:0,entry:0});
- assert.equal(code(()=>stale.open(editor,'sede-tres',dossierNow)),'invalid_snapshot');
- assert.equal(code(()=>stale.append(engine,id,{kind:'candidate',field:'web',value:'https://d.example.org/',sourceRef:'s1'},dossierNow)),'invalid_snapshot');
- assert.equal(stale.read(editor,id,dossierNow).entries.length,3);
+ // Exhaustion must fail without allocating an out-of-range identifier.
+ const exhausted=legacyDossierSnapshot(store.serialize(editor,dossierNow));
+ exhausted.counters.entry=0xffffffff;
+ exhausted.counters.dossier=0xffffffff;
+ const stale=restoreSimulatedDossierStore(JSON.stringify(exhausted));
+ assert.throws(()=>stale.open(editor,'otra',dossierNow),{code:'invalid_snapshot'});
+ assert.throws(()=>stale.append(engine,id,{kind:'observation',text:'prueba'},dossierNow),{code:'invalid_snapshot'});
+ assert.deepEqual(legacyDossierSnapshot(stale.serialize(editor,dossierNow)),exhausted);
 });
 
 test('AUD-02 an interrupted engine run appends no candidates to the dossier',async()=>{

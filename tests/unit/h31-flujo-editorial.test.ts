@@ -7,15 +7,15 @@ import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts
 import {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
 import {planSimulatedGitRef} from '../../scripts/clinics/plan-simulated-git-ref.ts';
 import {planSimulatedDraftPr} from '../../scripts/clinics/plan-simulated-draft-pr.ts';
-import {clinicBytes,clinicText,engineResult,now,operationId,withGit} from './h31-fixture.ts';
+import {anchor,clinicBytes,clinicText,engineResult,now,operationId,withGit} from './h31-fixture.ts';
 
 // H31.3 — simulated editorial flow: engine candidates → private dossier → editor → link-only projection.
 const engine:DossierActor={role:'engine',id:'engine-bot'},editor:DossierActor={role:'editor',id:'editor-one'},viewer:DossierActor={role:'viewer',id:'viewer-one'};
 const code=(fn:()=>unknown)=>{try{fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
-async function setup(){
+async function setup(snapshot=withGit(base=>base.snapshot)){
  const store=createSimulatedDossierStore();
- const id=store.open(editor,'sede',now);
- const summary=ingestEngineCandidates(store,engine,id,await engineResult(),now);
+ const id=store.open(editor,'sede',now,90,snapshot);
+ const summary=ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now);
  return {store,id,summary,queue:()=>editorQueue(store,editor,id,now)};
 }
 const approve=(store:DossierStore,id:string,candidateId:string,outcome:'approve'|'reject'='approve')=>
@@ -119,7 +119,13 @@ test('H31.3 nothing, only private approvals, a revocation, stale sources and no-
   // Approving what the record already says is a no-op, never an empty change.
   const same=clinicText.replace('"https://old.example.org/"','"https://sede.example.org/"');
   const sameBytes=new TextEncoder().encode(same);
-  assert.deepEqual(proposeLinkChange(store,editor,id,{...base.snapshot,blobSha:base.hash(sameBytes)},sameBytes,now),{status:'blocked',reason:'no_change',privateOnlyApproved:2});
+  const snapshot={...base.snapshot,blobSha:base.hash(sameBytes)};
+  assert.deepEqual(proposeLinkChange(store,editor,id,snapshot,sameBytes,now),{status:'blocked',reason:'snapshot_mismatch',privateOnlyApproved:2});
+  const noOp=createSimulatedDossierStore();
+  const noOpId=noOp.open(editor,'sede',now,90,snapshot);
+  noOp.ingest(engine,noOpId,'sede',snapshot,[{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now);
+  approve(noOp,noOpId,byField(editorQueue(noOp,editor,noOpId,now),'web').candidateId);
+  assert.deepEqual(proposeLinkChange(noOp,editor,noOpId,snapshot,sameBytes,now),{status:'blocked',reason:'no_change',privateOnlyApproved:0});
   // Roles: only an editor builds a proposal.
   for(const actor of [engine,viewer])assert.equal(code(()=>proposeLinkChange(store,actor,id,base.snapshot,clinicBytes,now)),'not_permitted');
  });

@@ -1,3 +1,5 @@
+import {extractStructuredSchedule} from './structured-schedule.ts';
+import type {ScheduleObservation} from './schedule-candidate-review.ts';
 import { HostCooldowns } from './host-cooldowns.ts';
 import { MAX_REQUESTS_PER_CLINIC } from './request-plan.ts';
 import { AcquisitionFailure, type AcquisitionFailureCode } from './acquisition-errors.ts';
@@ -46,8 +48,8 @@ function retryAt(header: string | undefined, now: Date): string | null {
   return Number.isFinite(at) && Math.abs(at) <= 8.64e15
     ? new Date(Math.max(at, time)).toISOString() : null;
 }
-type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[];additionalContacts?:AdditionalContact[];geo?:GeoPoint};
-function entities(documents: readonly unknown[],captureAdditional=false):Entity[]{
+type Entity={observed:SourceIdentity;contacts:ContactCandidate[];socials:SocialCandidate[];additionalContacts?:AdditionalContact[];geo?:GeoPoint;scheduleEntity?:Record<string,unknown>};
+function entities(documents: readonly unknown[],captureAdditional=false,captureSchedule=false):Entity[]{
   // Never resolve @context, @id or remote references; no concatenation across nodes.
   const queue:unknown[]=[...documents];
   const out:Entity[]=[];
@@ -71,6 +73,7 @@ function entities(documents: readonly unknown[],captureAdditional=false):Entity[
     // The declared telephone has no emergency role; it is only an ordinary contact candidate.
     out.push({observed,contacts:phone?[{field:'telefono1',value:phone}]:[],socials,
       ...(geo?{geo}:{}),
+      ...(captureSchedule?{scheduleEntity:x}:{}),
       ...(captureAdditional?{additionalContacts:extractAdditionalContacts(x.contactPoint)}:{})});
   }
   return out;
@@ -101,7 +104,7 @@ function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, 
 
 export async function acquireSource(request:SourceRequest,target:string,catalog:readonly BranchAnchor[],
   allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,completionClock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
-  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture):Promise<AcquisitionResult>{
+  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture,scheduleCapture?:(observation:ScheduleObservation)=>void):Promise<AcquisitionResult>{
   if (!validRequest(request, allowedUrls, now)) return empty(safeId(request.id), 'invalid_request');
   if (signal?.aborted) return empty(request.id, 'cancelled');
   if (run.transportStalled) return empty(request.id,'transport_stalled');
@@ -153,7 +156,7 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
     const decoded = new TextDecoder('utf-8', { fatal: true }).decode(r.body);
     if (mime === 'text/html') {
       const { documents, contactBlock } = extractHtml(decoded);
-      found = entities(documents,Boolean(additionalCapture));
+      found = entities(documents,Boolean(additionalCapture),Boolean(scheduleCapture));
       const anchor = catalog.find(branch => branch.slug === target && branch.branchUrls.includes(request.url));
       if (!documents.length && contactBlock && anchor && contactBlock.addresses.length === 1 && contactBlock.addresses[0] === anchor.address) {
         const phones = [...new Set(contactBlock.links.filter(link => /^tel:/i.test(link))
@@ -165,7 +168,7 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
         }];
       }
     } else {
-      found = entities([parseStructuredJson(decoded)],Boolean(additionalCapture));
+      found = entities([parseStructuredJson(decoded)],Boolean(additionalCapture),Boolean(scheduleCapture));
     }
 
   }
@@ -222,13 +225,20 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
   }
   // Explicit GeoCoordinates of the uniquely matched entity only; never from a Google property.
   if(geoCapture&&e.geo&&!isGoogleSourceHost(new URL(request.url).hostname))geoCapture.accept({...e.geo,sourceId:request.id});
+  if(scheduleCapture&&e.scheduleEntity){
+    const independent=resolveBranchIdentity(target,catalog,{...e.observed,phones:undefined,
+      branchUrl:e.observed.branchUrl===request.url?request.url:undefined});
+    if(independent.status==='matched'){
+      for(const observation of extractStructuredSchedule(e.scheduleEntity,request.id,now.toISOString()))scheduleCapture(observation);
+    }
+  }
   return {id:request.id,code:'available',retryAt:null,identity,observed,contacts:e.contacts,socials:e.socials,...concernOnly};
 }
 /** Serial bounded requests. No immediate retry, redirects or crawling. A rate
  * limit or server retry hint defers later requests to the same host this run. */
 export async function acquireBatch(requests:readonly SourceRequest[],target:string,catalog:readonly BranchAnchor[],
   allowedUrls:ReadonlySet<string>,transport:SourceTransport,now:Date,signal?:AbortSignal,cooldowns:HostCooldowns=new HostCooldowns(),clock:()=>Date=()=>now,capture?:IdentityCandidateCapture,additionalCapture?:AdditionalContactCapture,
-  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture):Promise<AcquisitionResult[]>{
+  run:AcquisitionRun={transportStalled:false},geoCapture?:LocationCapture,scheduleCapture?:(observation:ScheduleObservation)=>void):Promise<AcquisitionResult[]>{
   if(requests.length>limits.maxRequests||new Set(requests.map(r=>r.id)).size!==requests.length)throw new Error('request_budget_or_duplicate');
   const results:AcquisitionResult[]=[];
   for(const request of requests){
@@ -247,7 +257,7 @@ export async function acquireBatch(requests:readonly SourceRequest[],target:stri
       results.push(empty(request.id, pause.code, pause.retryAt));
       continue;
     }
-    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture,run,geoCapture);
+    const r=await acquireSource(request,target,catalog,allowedUrls,transport,startedAt,signal,clock,capture,additionalCapture,run,geoCapture,scheduleCapture);
     if(r.code==='rate_limited'||r.code==='temporary_failure') {
       const pause=cooldowns.defer(request.url,r.code,r.retryAt,clock());
       results.push({...r,retryAt:pause.retryAt});

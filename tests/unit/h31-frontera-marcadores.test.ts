@@ -14,7 +14,7 @@ import {buildAgentCatalog,toAgentClinic} from '../../src/lib/agent-content.ts';
 import {renderClinicMarkdown} from '../../src/lib/agent-markdown.ts';
 import {buildClinicMetaDescription} from '../../src/lib/metaDescription.ts';
 import {runProposalRunner} from '../../src/lib/admin/proposal-runner.ts';
-import {clinicBytes,containsMarker,engineResult,MARKERS,markerValues,now,operationId,withGit} from './h31-fixture.ts';
+import {anchor,clinicBytes,containsMarker,engineResult,MARKERS,markerValues,now,operationId,withGit} from './h31-fixture.ts';
 
 // H31.2 — boundary tests with synthetic private markers across every simulated public surface.
 // A marker anywhere in Git bodies, blobs, trees, commits, PR text, logs, HTML/JSON-LD/Markdown renderers or errors fails.
@@ -32,16 +32,18 @@ const walk=(dir:string,out:string[]=[]):string[]=>{
 /** A dossier that holds a private marker in every private slot it supports. */
 async function loadedDossier(){
  const store=createSimulatedDossierStore();
- const id=store.open(editor,'sede',now);
- ingestEngineCandidates(store,engine,id,await engineResult(),now);
+ const snapshot=withGit(base=>base.snapshot);
+ const id=store.open(editor,'sede',now,90,snapshot);
+ ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now);
  store.append(engine,id,{kind:'raw_evidence',sourceRef:'s1',content:'<html><script type="application/ld+json">{"description":"'+MARKERS.raw+'"}</script></html>'},now);
  store.append(engine,id,{kind:'observation',text:MARKERS.note},now);
- store.append(engine,id,{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1'},now);
+ const sources=[{id:'s1',provenanceId:'p1'}];
+ store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1',sources}],false,now);
  store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,email:MARKERS.email,phone:MARKERS.phone}},now);
  store.append(editor,id,{kind:'observation',text:MARKERS.note+' editor'},now);
  // Candidates carrying a marker inside a link are refused at the door.
  for(const value of ['https://sede.example.org/?x='+MARKERS.query,'https://u:'+MARKERS.credential+'@sede.example.org/'])
-  assert.throws(()=>store.append(engine,id,{kind:'candidate',field:'web',value,sourceRef:'s1'},now),(e:unknown)=>e instanceof DossierError&&e.code==='value_not_allowed'&&!containsMarker(e.message));
+  assert.deepEqual(store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now),{appended:0,skippedNotAllowed:1});
  const queue=editorQueue(store,editor,id,now);
  // The editor approves every public link and also the private-only values.
  for(const item of queue)store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-boundary'},now);

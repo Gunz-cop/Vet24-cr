@@ -95,3 +95,31 @@ test('H30.3 the manifest holds no private or real data: synthetic slugs, fixed c
  assert.match(m.selection.seedFingerprint,/^[a-f0-9]{64}$/);
  assert.equal(text.includes(seed),false,'the seed itself is never stored');
 });
+
+test('H32 HMAC autentica el manifiesto y liga compromisos de holdout a clave y contexto',()=>{
+ const key=Buffer.alloc(32,0x17),wrong=Buffer.alloc(32,0x29); // claves ficticias
+ const candidates=syntheticCandidates();
+ const m=freezeEvaluationSet(candidates,seed,7,key);
+ const unkeyed=freezeEvaluationSet(candidates,seed);
+ assert.equal(m.commitment,'hmac-sha256');
+ assert.deepEqual(m,freezeEvaluationSet([...candidates].reverse(),seed,7,key));
+ assert.equal(m.entries.filter(e=>e.holdout).some(e=>e.fingerprint===unkeyed.entries.find(x=>x.slug===e.slug)?.fingerprint),false);
+ assert.equal(verifyFreeze(m,candidates,key).ok,true);
+ assert.ok(verifyFreeze(m,candidates,wrong).issues.includes('manifest_altered'));
+ assert.ok(verifyFreeze(m,candidates).issues.includes('commitment_mode'));
+ assert.ok(verifyFreeze(unkeyed,candidates,key).issues.includes('commitment_mode'));
+ assert.throws(()=>freezeEvaluationSet(candidates,seed,7,new Uint8Array(1)),/invalid_key/);
+ const altered=structuredClone(m);
+ altered.selection.holdoutCount++;
+ altered.entries.find(e=>!e.holdout)!.stratum='control';
+ assert.ok(verifyFreeze(altered,candidates,key).issues.includes('selection'));
+ assert.ok(verifyFreeze(altered,candidates,key).issues.includes('manifest_altered'));
+ assert.ok(verifyFreeze(m,[...candidates,candidates[0]],key).issues.includes('invalid_current'));
+ const unbalanced=structuredClone(m);
+ const flag=unbalanced.entries.find(e=>e.holdout&&e.stratum==='historical_flag')!;
+ const control=unbalanced.entries.find(e=>!e.holdout&&e.stratum==='control')!;
+ flag.holdout=false;
+ control.holdout=true;
+ delete control.reference;
+ assert.ok(verifyFreeze(unbalanced,candidates,key).issues.includes('holdout_stratum_size'));
+});

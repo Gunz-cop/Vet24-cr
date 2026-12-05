@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import type {SourceSnapshot} from './project-reviewed-link-patch.ts';
 import {parsedClinicReviewHref} from '../../src/lib/clinic-link-review.ts';
 import {isKnownShortenerHref} from '../../src/lib/known-shortener.ts';
 import type {ClinicLinkField} from '../../src/lib/clinic-links.ts';
@@ -18,25 +20,27 @@ import type {ClinicLinkField} from '../../src/lib/clinic-links.ts';
  * cannot read; `editor` appends decisions, notes and informant contacts and can
  * read; `viewer` can read. An audit trail keeps fixed codes only. */
 export const DOSSIER_SCHEMA=1;
+const STORE_SCHEMA=2;
 export const publishableFields=['web','facebook','instagram'] as const satisfies readonly ClinicLinkField[];
 export const candidateFields=['telefono1','telefono2','whatsapp','web','facebook','instagram','nombre','zona','direccion','provincia','ubicacion'] as const;
 export type CandidateField=typeof candidateFields[number];
 export type DossierRole='engine'|'editor'|'viewer';
 export type DossierActor={role:DossierRole;id:string};
+export type CandidateSource={id:string;provenanceId:string};
 export type DossierEntry=
- |{kind:'candidate';id:string;field:CandidateField;value:string;sourceRef:string}
+ |{kind:'candidate';id:string;field:CandidateField;value:string;sourceRef:string;sources?:CandidateSource[]}
  |{kind:'observation';id:string;text:string}
  |{kind:'raw_evidence';id:string;sourceRef:string;content:string}
  |{kind:'informant';id:string;contact:{name?:string;phone?:string;email?:string}}
- |{kind:'decision';id:string;candidateId:string;outcome:'approve'|'reject';reviewRef:string};
-export type NewEntry=DistributiveOmit<DossierEntry,'id'>;
+ |{kind:'decision';id:string;candidateId:string;outcome:'approve'|'reject';reviewRef:string;binding?:string};
+export type NewEntry=DistributiveOmit<DossierEntry,'id'|'binding'>;
 type DistributiveOmit<T,K extends keyof never>=T extends unknown?Omit<T,K>:never;
-export type Dossier={schemaVersion:typeof DOSSIER_SCHEMA;dossierId:string;slug:string;openedAt:string;retentionUntil:string;entries:DossierEntry[]};
+export type Dossier={schemaVersion:typeof DOSSIER_SCHEMA;dossierId:string;slug:string;openedAt:string;retentionUntil:string;snapshot?:SourceSnapshot;entries:DossierEntry[]};
 export type AuditRecord={seq:number;op:string;outcome:string;role:string};
 export const dossierLimits={maxDossiers:64,maxEntries:256,maxValueChars:2048,maxTextChars:2000,maxRawChars:65536,defaultRetentionDays:90,maxRetentionDays:365} as const;
 
 export type DossierErrorCode='invalid_actor'|'not_permitted'|'invalid_slug'|'invalid_clock'|'dossier_limit'|'unknown_dossier'|'dossier_expired'|'invalid_entry'|
- 'entry_limit'|'value_not_allowed'|'unknown_candidate'|'conflicting_approval'|'invalid_retention'|'invalid_snapshot'|'duplicate_slug';
+ 'entry_limit'|'value_not_allowed'|'unknown_candidate'|'conflicting_approval'|'invalid_retention'|'invalid_snapshot'|'duplicate_slug'|'branch_mismatch'|'snapshot_mismatch';
 /** Only a fixed code; never a value, slug, identifier or marker. */
 export class DossierError extends Error{readonly code:DossierErrorCode;constructor(code:DossierErrorCode){super(code);this.code=code;}}
 
@@ -45,8 +49,11 @@ const SLUG=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ACTOR=/^[a-z0-9][a-z0-9-]{3,39}$/;
 const SOURCE_REF=/^[a-z0-9][a-z0-9_-]{0,31}$/;
 const REVIEW_REF=/^review-[a-z0-9-]{1,48}$/;
-const ENTRY_ID=/^e-[0-9a-f]{4,8}$/;
-const DOSSIER_ID=/^dos-[0-9a-f]{4,8}$/;
+const ENTRY_ID=/^e-(?:[0-9a-f]{4}|[1-9a-f][0-9a-f]{4,7})$/;
+const MAX_ID=0xffffffff;
+const SHA1=/^[a-f0-9]{40}$/;
+const SOURCE_ID=/^[a-zA-Z0-9_-]{1,32}$/;
+const DOSSIER_ID=/^dos-(?:[0-9a-f]{4}|[1-9a-f][0-9a-f]{4,7})$/;
 const CONTROL=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const text=(v:unknown,max:number,min=0):v is string=>typeof v==='string'&&v.length>=min&&v.length<=max&&!CONTROL.test(v);
 const plain=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&[Object.prototype,null].includes(Object.getPrototypeOf(v));
@@ -54,6 +61,24 @@ const exactKeys=(v:Record<string,unknown>,keys:readonly string[])=>{const k=Obje
 const iso=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString()===v;
 const isLinkField=(f:string):f is ClinicLinkField=>(publishableFields as readonly string[]).includes(f);
 
+function validSnapshot(raw:unknown,slug:string):raw is SourceSnapshot{
+ return plain(raw)&&exactKeys(raw,['slug','baseCommit','blobSha'])&&raw.slug===slug&&
+  typeof raw.baseCommit==='string'&&SHA1.test(raw.baseCommit)&&typeof raw.blobSha==='string'&&SHA1.test(raw.blobSha);
+}
+export function sameSourceSnapshot(a:SourceSnapshot,b:unknown):boolean{
+ return validSnapshot(b,a.slug)&&b.baseCommit===a.baseCommit&&b.blobSha===a.blobSha;
+}
+function cleanSources(raw:unknown):CandidateSource[]|null{
+ if(!Array.isArray(raw)||raw.length>8)return null;
+ const ids=new Set<string>(),sources:CandidateSource[]=[];
+ for(const source of raw){
+  if(!plain(source)||!exactKeys(source,['id','provenanceId'])||typeof source.id!=='string'||!SOURCE_ID.test(source.id)||
+   typeof source.provenanceId!=='string'||!SOURCE_ID.test(source.provenanceId)||ids.has(source.id))return null;
+  ids.add(source.id);
+  sources.push({id:source.id,provenanceId:source.provenanceId});
+ }
+ return sources.sort((a,b)=>a.id<b.id?-1:1);
+}
 /** Strict validation of one entry (new or restored). Returns a clean copy. */
 function validateEntry(raw:unknown,withId:boolean):DossierEntry|null{
  if(!plain(raw)||typeof raw.kind!=='string')return null;
@@ -62,9 +87,11 @@ function validateEntry(raw:unknown,withId:boolean):DossierEntry|null{
  const id=(withId?raw.id:'e-0000') as string;
  switch(raw.kind){
   case 'candidate':{
-   if(!exactKeys(raw,[...base,'field','value','sourceRef'])||typeof raw.field!=='string'||!(candidateFields as readonly string[]).includes(raw.field)||
+   const hasSources=Object.hasOwn(raw,'sources');
+   const sources=hasSources?cleanSources(raw.sources):null;
+   if((hasSources&&!sources)||!exactKeys(raw,[...base,'field','value','sourceRef',...(hasSources?['sources']:[])])||typeof raw.field!=='string'||!(candidateFields as readonly string[]).includes(raw.field)||
     !text(raw.value,dossierLimits.maxValueChars,1)||!text(raw.sourceRef,32,1)||!SOURCE_REF.test(raw.sourceRef))return null;
-   return {kind:'candidate',id,field:raw.field as CandidateField,value:raw.value,sourceRef:raw.sourceRef};
+   return {kind:'candidate',id,field:raw.field as CandidateField,value:raw.value,sourceRef:raw.sourceRef,...(sources?{sources}:{})};
   }
   case 'observation':
    if(!exactKeys(raw,[...base,'text'])||!text(raw.text,dossierLimits.maxTextChars,1))return null;
@@ -79,16 +106,22 @@ function validateEntry(raw:unknown,withId:boolean):DossierEntry|null{
    if(!keys.length||keys.length>3||keys.some(k=>!['name','phone','email'].includes(k)||!text(c[k],200,1)))return null;
    return {kind:'informant',id,contact:{...(c as {name?:string;phone?:string;email?:string})}};
   }
-  case 'decision':
-   if(!exactKeys(raw,[...base,'candidateId','outcome','reviewRef'])||typeof raw.candidateId!=='string'||!ENTRY_ID.test(raw.candidateId)||
+  case 'decision':{
+   const bound=withId&&Object.hasOwn(raw,'binding');
+   if((bound&&(typeof raw.binding!=='string'||!/^[a-f0-9]{64}$/.test(raw.binding)))||
+    !exactKeys(raw,[...base,'candidateId','outcome','reviewRef',...(bound?['binding']:[])])||typeof raw.candidateId!=='string'||!ENTRY_ID.test(raw.candidateId)||
     (raw.outcome!=='approve'&&raw.outcome!=='reject')||typeof raw.reviewRef!=='string'||!REVIEW_REF.test(raw.reviewRef))return null;
-   return {kind:'decision',id,candidateId:raw.candidateId,outcome:raw.outcome,reviewRef:raw.reviewRef};
+   return {kind:'decision',id,candidateId:raw.candidateId,outcome:raw.outcome,reviewRef:raw.reviewRef,...(bound?{binding:raw.binding as string}:{})};
+  }
   default:return null;
  }
 }
 /** A link candidate must already be a public, parameter-free, non-shortened reviewed href. */
 function linkValueAllowed(field:string,value:string):boolean{
- return !isLinkField(field)||(parsedClinicReviewHref(field,value)!==null&&!isKnownShortenerHref(value));
+ if(!isLinkField(field))return true;
+ if(!parsedClinicReviewHref(field,value)||isKnownShortenerHref(value))return false;
+ // Synthetic canaries in host or path can be syntactically valid links.
+ return !/private[-_]?marker/i.test(value.replace(/%([a-f0-9]{2})/gi,(_,hex:string)=>String.fromCharCode(parseInt(hex,16))));
 }
 const may:Record<DossierRole,readonly DossierEntry['kind'][]>={
  engine:['candidate','observation','raw_evidence'],
@@ -98,14 +131,15 @@ const may:Record<DossierRole,readonly DossierEntry['kind'][]>={
 const clone=<T>(v:T):T=>structuredClone(v);
 
 export type DossierStore={
- open(actor:DossierActor,slug:string,now:Date,retentionDays?:number):string;
+ open(actor:DossierActor,slug:string,now:Date,retentionDays?:number,snapshot?:SourceSnapshot):string;
  append(actor:DossierActor,dossierId:string,entry:NewEntry,now:Date):string;
+ ingest(actor:DossierActor,dossierId:string,slug:string,snapshot:SourceSnapshot|undefined,entries:readonly NewEntry[],interrupted:boolean,now:Date):{appended:number;skippedNotAllowed:number};
  read(actor:DossierActor,dossierId:string,now:Date):Dossier;
  /** Approved web/facebook/instagram values, one per field at most. Not a publication authorization. */
  approvedLinkPatch(actor:DossierActor,dossierId:string,now:Date):Partial<Record<ClinicLinkField,string>>;
- purgeExpired(now:Date):number;
+ purgeExpired(actor:DossierActor,now:Date):number;
  audit():readonly AuditRecord[];
- serialize():string;
+ serialize(actor:DossierActor,now:Date):string;
 };
 
 function effectiveDecisions(entries:readonly DossierEntry[]):Map<string,'approve'|'reject'>{
@@ -124,14 +158,33 @@ function approvedFieldOf(entries:readonly DossierEntry[]):Map<string,string>{
  return approved;
 }
 
-export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCounters:{dossier:number;entry:number}={dossier:initial.length,entry:initial.reduce((n,d)=>n+d.entries.length,0)}):DossierStore{
+const storeIntegrity=(body:unknown)=>createHash('sha256').update('vet24:simulated-dossier-store:v2\0').update(JSON.stringify(body)).digest('hex');
+
+function decisionBinding(dossierId:string,snapshot:SourceSnapshot,target:Extract<DossierEntry,{kind:'candidate'}>,decision:Extract<DossierEntry,{kind:'decision'}>){
+ return createHash('sha256').update('vet24:simulated-dossier-decision:v1\0')
+  .update(JSON.stringify([dossierId,snapshot.slug,snapshot.baseCommit,snapshot.blobSha,target.id,target.field,
+   target.value,target.sourceRef,target.sources,decision.id,decision.outcome,decision.reviewRef])).digest('hex');
+}
+
+export function createSimulatedDossierStore():DossierStore{
+ return buildStore([],{dossier:0,entry:0},null);
+}
+function buildStore(initial:readonly Dossier[],idCounters:{dossier:number;entry:number},lastTime:number|null):DossierStore{
  const dossiers=new Map<string,Dossier>(initial.map(d=>[d.dossierId,clone(d)]));
  const trail:AuditRecord[]=[];
  let seq=0;
  const hex=(n:number)=>n.toString(16).padStart(4,'0');
  const log=(op:string,outcome:string,role:string)=>{trail.push({seq:++seq,op,outcome,role});};
  const actorOk=(actor:DossierActor)=>plain(actor)&&['engine','editor','viewer'].includes(actor.role)&&typeof actor.id==='string'&&ACTOR.test(actor.id);
- const stamp=(now:Date)=>{if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw new DossierError('invalid_clock');return now.getTime();};
+ const stamp=(now:Date)=>{
+  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||(lastTime!==null&&now.getTime()<lastTime))throw new DossierError('invalid_clock');
+  return lastTime=now.getTime();
+ };
+ const nextId=(kind:keyof typeof idCounters,offset=1)=>{
+  const n=idCounters[kind]+offset;
+  if(n>MAX_ID)throw new DossierError('invalid_snapshot');
+  return (kind==='entry'?'e-':'dos-')+hex(n);
+ };
  const guarded=<T>(op:string,actor:DossierActor,fn:()=>T):T=>{
   const role=actorOk(actor)?actor.role:'invalid';
   try{
@@ -145,11 +198,12 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
  const live=(dossierId:string,now:number):Dossier=>{
   const d=typeof dossierId==='string'?dossiers.get(dossierId):undefined;
   if(!d)throw new DossierError('unknown_dossier');
+  if(now<Date.parse(d.openedAt))throw new DossierError('invalid_clock');
   if(Date.parse(d.retentionUntil)<=now)throw new DossierError('dossier_expired');
   return d;
  };
  return {
-  open(actor,slug,now,retentionDays=dossierLimits.defaultRetentionDays){
+  open(actor,slug,now,retentionDays=dossierLimits.defaultRetentionDays,snapshot){
    return guarded('open',actor,()=>{
     if(actor.role!=='editor')throw new DossierError('not_permitted');
     const t=stamp(now);
@@ -158,10 +212,11 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
     if(dossiers.size>=dossierLimits.maxDossiers)throw new DossierError('dossier_limit');
     // One dossier per sede at a time; an expired one must be purged before reopening.
     if([...dossiers.values()].some(d=>d.slug===slug))throw new DossierError('duplicate_slug');
-    const dossierId='dos-'+hex(++idCounters.dossier);
-    // A counter behind existing ids must never overwrite a dossier.
-    if(dossiers.has(dossierId))throw new DossierError('invalid_snapshot');
-    dossiers.set(dossierId,{schemaVersion:DOSSIER_SCHEMA,dossierId,slug,openedAt:new Date(t).toISOString(),retentionUntil:new Date(t+retentionDays*DAY).toISOString(),entries:[]});
+    if(snapshot!==undefined&&!validSnapshot(snapshot,slug))throw new DossierError('invalid_snapshot');
+    const dossierId=nextId('dossier');
+    dossiers.set(dossierId,{schemaVersion:DOSSIER_SCHEMA,dossierId,slug,openedAt:new Date(t).toISOString(),
+     retentionUntil:new Date(t+retentionDays*DAY).toISOString(),...(snapshot?{snapshot:clone(snapshot)}:{}),entries:[]});
+    idCounters.dossier++;
     return dossierId;
    });
   },
@@ -171,10 +226,10 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
     const clean=validateEntry(entry,false);
     if(!clean)throw new DossierError('invalid_entry');
     if(!may[actor.role].includes(clean.kind))throw new DossierError('not_permitted');
+    if(clean.kind==='candidate'&&(d.snapshot||clean.sources))throw new DossierError('not_permitted');
     if(d.entries.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');
     if(clean.kind==='candidate'&&!linkValueAllowed(clean.field,clean.value))throw new DossierError('value_not_allowed');
-    const id='e-'+hex(++idCounters.entry);
-    if([...dossiers.values()].some(x=>x.entries.some(e=>e.id===id)))throw new DossierError('invalid_snapshot');
+    const id=nextId('entry');
     if(clean.kind==='decision'){
      const target=d.entries.find(e=>e.kind==='candidate'&&e.id===clean.candidateId);
      if(!target||target.kind!=='candidate')throw new DossierError('unknown_candidate');
@@ -183,9 +238,36 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
       const approved=approvedFieldOf(d.entries);
       for(const [otherId,field] of approved)if(otherId!==target.id&&field===target.field)throw new DossierError('conflicting_approval');
      }
+     if(d.snapshot)clean.binding=decisionBinding(d.dossierId,d.snapshot,target,{...clean,id});
     }
-    d.entries.push({...clean,id} as DossierEntry);
+    d.entries.push({...clean,id});
+    idCounters.entry++;
     return id;
+   });
+  },
+  ingest(actor,dossierId,slug,snapshot,entries,interrupted,now){
+   return guarded('ingest',actor,()=>{
+    if(actor.role!=='engine')throw new DossierError('not_permitted');
+    const d=live(dossierId,stamp(now));
+    if(d.slug!==slug)throw new DossierError('branch_mismatch');
+    if(d.snapshot?!sameSourceSnapshot(d.snapshot,snapshot):snapshot!==undefined)throw new DossierError('snapshot_mismatch');
+    if(interrupted)return {appended:0,skippedNotAllowed:0};
+    const pending:DossierEntry[]=[];
+    let skippedNotAllowed=0;
+    for(const entry of entries){
+     const clean=validateEntry(entry,false);
+     if(clean?.kind!=='candidate'||!clean.sources)throw new DossierError('invalid_entry');
+     if(!linkValueAllowed(clean.field,clean.value)){skippedNotAllowed++;continue;}
+     if(!clean.sources.length)throw new DossierError('invalid_entry');
+     const exists=[...d.entries,...pending].some(e=>e.kind==='candidate'&&e.field===clean.field&&e.value===clean.value&&
+      e.sourceRef===clean.sourceRef&&JSON.stringify(e.sources)===JSON.stringify(clean.sources));
+     if(exists)continue;
+     if(d.entries.length+pending.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');
+     pending.push({...clean,id:nextId('entry',pending.length+1)});
+    }
+    d.entries.push(...pending);
+    idCounters.entry+=pending.length;
+    return {appended:pending.length,skippedNotAllowed};
    });
   },
   read(actor,dossierId,now){
@@ -208,15 +290,25 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
     return Object.assign(Object.create(Object.prototype) as Partial<Record<ClinicLinkField,string>>,patch);
    });
   },
-  purgeExpired(now){
-   const t=stamp(now);
-   let n=0;
-   for(const [id,d] of [...dossiers])if(Date.parse(d.retentionUntil)<=t){dossiers.delete(id);n++;}
-   log('purge',String(n),'system');
-   return n;
+  purgeExpired(actor,now){
+   return guarded('purge',actor,()=>{
+    if(actor.role!=='editor')throw new DossierError('not_permitted');
+    const t=stamp(now);
+    let n=0;
+    for(const [id,d] of dossiers)if(Date.parse(d.retentionUntil)<=t){dossiers.delete(id);n++;}
+    return n;
+   });
   },
   audit:()=>trail.map(r=>({...r})),
-  serialize:()=>JSON.stringify({schemaVersion:DOSSIER_SCHEMA,counters:{...idCounters},dossiers:[...dossiers.values()]})
+  serialize(actor,now){
+   return guarded('serialize',actor,()=>{
+    if(actor.role!=='editor')throw new DossierError('not_permitted');
+    const t=stamp(now);
+    const body={schemaVersion:STORE_SCHEMA,counters:{...idCounters},lastTime:t,
+     dossiers:[...dossiers.values()].filter(d=>Date.parse(d.retentionUntil)>t)};
+    return JSON.stringify({...body,integrity:storeIntegrity(body)});
+   });
+  }
  };
 }
 
@@ -226,35 +318,49 @@ export function createSimulatedDossierStore(initial:readonly Dossier[]=[],idCoun
 export function restoreSimulatedDossierStore(serialized:string):DossierStore{
  let raw:unknown;
  try{raw=JSON.parse(serialized);}catch{throw new DossierError('invalid_snapshot');}
- if(!plain(raw)||!exactKeys(raw,['schemaVersion','counters','dossiers'])||raw.schemaVersion!==DOSSIER_SCHEMA||!Array.isArray(raw.dossiers)||
+ if(!plain(raw))throw new DossierError('invalid_snapshot');
+ const legacy=raw.schemaVersion===DOSSIER_SCHEMA;
+ const keys=['schemaVersion','counters','dossiers',...(legacy?[]:['lastTime','integrity'])];
+ if(!exactKeys(raw,keys)||(!legacy&&raw.schemaVersion!==STORE_SCHEMA)||!Array.isArray(raw.dossiers)||
   !plain(raw.counters)||!exactKeys(raw.counters,['dossier','entry'])||!Number.isSafeInteger(raw.counters.dossier)||!Number.isSafeInteger(raw.counters.entry)||
-  raw.dossiers.length>dossierLimits.maxDossiers||(raw.counters.dossier as number)<0||(raw.counters.entry as number)<0)throw new DossierError('invalid_snapshot');
+  raw.dossiers.length>dossierLimits.maxDossiers||(raw.counters.dossier as number)<0||(raw.counters.entry as number)<0||
+  (raw.counters.dossier as number)>MAX_ID||(raw.counters.entry as number)>MAX_ID)throw new DossierError('invalid_snapshot');
+ if(!legacy){
+  const {integrity,...body}=raw;
+  if(!Number.isSafeInteger(raw.lastTime)||Math.abs(raw.lastTime as number)>8.64e15||integrity!==storeIntegrity(body))
+   throw new DossierError('invalid_snapshot');
+ }
  const out:Dossier[]=[],ids=new Set<string>(),slugs=new Set<string>(),entryIds=new Set<string>();
  for(const item of raw.dossiers){
-  if(!plain(item)||!exactKeys(item,['schemaVersion','dossierId','slug','openedAt','retentionUntil','entries'])||item.schemaVersion!==DOSSIER_SCHEMA||
-   typeof item.dossierId!=='string'||!DOSSIER_ID.test(item.dossierId)||ids.has(item.dossierId)||
+  if(!plain(item)||!exactKeys(item,['schemaVersion','dossierId','slug','openedAt','retentionUntil','entries',...(Object.hasOwn(item,'snapshot')?['snapshot']:[])])||item.schemaVersion!==DOSSIER_SCHEMA||
+   typeof item.dossierId!=='string'||!DOSSIER_ID.test(item.dossierId)||item.dossierId==='dos-0000'||ids.has(item.dossierId)||
    typeof item.slug!=='string'||!SLUG.test(item.slug)||item.slug.length>160||slugs.has(item.slug)||
    !iso(item.openedAt)||!iso(item.retentionUntil)||Date.parse(item.retentionUntil)<=Date.parse(item.openedAt)||
    Date.parse(item.retentionUntil)-Date.parse(item.openedAt)>dossierLimits.maxRetentionDays*DAY||
+   (Object.hasOwn(item,'snapshot')&&(legacy||!validSnapshot(item.snapshot,item.slug)))||
    !Array.isArray(item.entries)||item.entries.length>dossierLimits.maxEntries)throw new DossierError('invalid_snapshot');
   ids.add(item.dossierId);slugs.add(item.slug);
   const entries:DossierEntry[]=[];
   for(const e of item.entries){
    const clean=validateEntry(e,true);
-   if(!clean||entryIds.has(clean.id)||(clean.kind==='candidate'&&!linkValueAllowed(clean.field,clean.value)))throw new DossierError('invalid_snapshot');
-   if(clean.kind==='decision'&&!entries.some(x=>x.kind==='candidate'&&x.id===clean.candidateId))throw new DossierError('invalid_snapshot');
+   if(!clean||entryIds.has(clean.id)||parseInt(clean.id.slice(2),16)<=parseInt(entries.at(-1)?.id.slice(2)??'0',16)||
+    (clean.kind==='candidate'&&(!linkValueAllowed(clean.field,clean.value)||(item.snapshot&&!clean.sources?.length)||(clean.sources&&(legacy||!clean.sources.length)))))throw new DossierError('invalid_snapshot');
+   if(clean.kind==='decision'){
+    const target=entries.find(x=>x.kind==='candidate'&&x.id===clean.candidateId);
+    if(!target||target.kind!=='candidate'||clean.binding!==
+     (validSnapshot(item.snapshot,item.slug)?decisionBinding(item.dossierId,item.snapshot,target,clean):undefined)||(clean.outcome==='approve'&&
+     [...approvedFieldOf(entries)].some(([id,field])=>id!==target.id&&field===target.field)))throw new DossierError('invalid_snapshot');
+   }
    entryIds.add(clean.id);entries.push(clean);
   }
-  // Replaying decisions must never reach two effective approvals for one field.
-  const seenField=new Map<string,string>();
-  for(const [candidateId,field] of approvedFieldOf(entries)){
-   if(seenField.has(field))throw new DossierError('invalid_snapshot');
-   seenField.set(field,candidateId);
-  }
-  out.push({schemaVersion:DOSSIER_SCHEMA,dossierId:item.dossierId,slug:item.slug,openedAt:item.openedAt,retentionUntil:item.retentionUntil,entries});
+  out.push({schemaVersion:DOSSIER_SCHEMA,dossierId:item.dossierId,slug:item.slug,openedAt:item.openedAt,retentionUntil:item.retentionUntil,
+   ...(validSnapshot(item.snapshot,item.slug)?{snapshot:item.snapshot}:{}),entries});
  }
  // Counters must be at or past every id already issued, or the next id would collide.
  const maxOf=(ids:Iterable<string>)=>Math.max(0,...[...ids].map(id=>parseInt(id.slice(id.indexOf('-')+1),16)));
  if((raw.counters.dossier as number)<maxOf(ids)||(raw.counters.entry as number)<maxOf(entryIds))throw new DossierError('invalid_snapshot');
- return createSimulatedDossierStore(out,{dossier:raw.counters.dossier as number,entry:raw.counters.entry as number});
+ const openedAt=Math.max(-Infinity,...out.map(d=>Date.parse(d.openedAt)));
+ const lastTime=(raw.lastTime as number|undefined)??(Number.isFinite(openedAt)?openedAt:null);
+ if(lastTime!==null&&lastTime<openedAt)throw new DossierError('invalid_snapshot');
+ return buildStore(out,{dossier:raw.counters.dossier as number,entry:raw.counters.entry as number},lastTime);
 }

@@ -28,14 +28,18 @@ export const clinicText=['---','id: 1','nombre: Clínica de prueba','provincia: 
  'web: "https://old.example.org/" # conservar comentario','facebook: ""','instagram: ""','---','','Cuerpo público','---',''].join('\r\n');
 export const clinicBytes=new TextEncoder().encode(clinicText);
 
-export async function engineResult(){
- const url=anchor.branchUrls[0];
- const entity={'@type':'VeterinaryCare',name:anchor.name,address:{addressLocality:anchor.zone,streetAddress:anchor.address,addressRegion:'San José'},
-  telephone:'2222-9999',url,sameAs:['https://facebook.com/sede-oficial','https://instagram.com/sede.oficial'],
+export const otherBytes=new TextEncoder().encode(clinicText
+ .replace('id: 1','id: 2').replace('Clínica de prueba',other.name).replace('zona: Centro','zona: Zona')
+ .replace('Calle de prueba',other.address).replace('slug: sede','slug: otra'));
+
+export async function engineResult(branch=anchor,editorialSnapshot?:GitInput['snapshot']){
+ const url=branch.branchUrls[0];
+ const entity={'@type':'VeterinaryCare',name:branch.name,address:{addressLocality:branch.zone,streetAddress:branch.address,addressRegion:'San José'},
+  telephone:'2222-9999',url,sameAs:['https://facebook.com/'+branch.slug+'-oficial','https://instagram.com/'+branch.slug+'.oficial'],
   contactPoint:[{'@type':'ContactPoint',contactType:'WhatsApp',telephone:'8888-1111'}],geo:{'@type':'GeoCoordinates',latitude:9.9341,longitude:-84.0877}};
- return simulateClinic({target:anchor.slug,catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
-  currentPhone:{current:'2222-1111'},currentAdditionalContacts:{whatsapp:{current:''}},currentWeb:{current:'https://old.example.org/',candidateSourceIds:['s1']},
-  currentSocials:{facebook:{current:''},instagram:{current:''}},currentLocation:{current:null},currentIdentity:{provincia:{current:''},zona:{current:'Centro'}},now},
+ return simulateClinic({target:branch.slug,catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
+  currentPhone:{current:branch.phones[0]},currentAdditionalContacts:{whatsapp:{current:''}},currentWeb:{current:'https://old.example.org/',candidateSourceIds:['s1']},
+  currentSocials:{facebook:{current:''},instagram:{current:''}},currentLocation:{current:null},currentIdentity:{provincia:{current:''},zona:{current:'Centro'}},editorialSnapshot,now},
   async u=>({status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(entity))}));
 }
 
@@ -49,7 +53,7 @@ export function withGit<T>(fn:(base:{snapshot:GitInput['snapshot'];baseCommitByt
   git(['init','--quiet','--object-format=sha1']);
   const leaf=(bytes:string|Uint8Array)=>git(['hash-object','-w','--stdin'],bytes);
   const path='src/content/clinicas/sede.md';
-  const entries:GitInput['baseEntries']=[{path,mode:'100644',sha:leaf(clinicBytes)},{path:'src/content/clinicas/otra.md',mode:'100644',sha:leaf('otra publica')},
+  const entries:GitInput['baseEntries']=[{path,mode:'100644',sha:leaf(clinicBytes)},{path:'src/content/clinicas/otra.md',mode:'100644',sha:leaf(otherBytes)},
    {path:'src/content/clinicas.json',mode:'100644',sha:leaf('prefix sort')},{path:'research/clinics/sede.json',mode:'100644',sha:leaf('existing public sidecar')}];
   git(['read-tree','--empty']);
   git(['update-index','--index-info'],entries.map(e=>e.mode+' '+e.sha+'\t'+e.path+'\n').join(''));
@@ -59,4 +63,11 @@ export function withGit<T>(fn:(base:{snapshot:GitInput['snapshot'];baseCommitByt
   const hash=(bytes:Uint8Array)=>createHash('sha1').update('blob '+bytes.byteLength+'\0').update(bytes).digest('hex');
   return fn({snapshot:{slug:'sede',baseCommit,blobSha:entries[0].sha},baseCommitBytes,baseEntries:entries,hash,git});
  }finally{rmSync(dir,{recursive:true,force:true});}
+}
+
+
+// The old envelope is used to exercise semantic validation without a v2 checksum.
+export function legacyDossierSnapshot(serialized:string){
+ const {dossiers,counters}=JSON.parse(serialized);
+ return {schemaVersion:1,dossiers,counters};
 }

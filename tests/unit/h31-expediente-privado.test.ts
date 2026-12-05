@@ -1,3 +1,4 @@
+import {legacyDossierSnapshot} from './h31-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSimulatedDossierStore,dossierLimits,DossierError,restoreSimulatedDossierStore,type DossierActor,type DossierStore} from '../../scripts/clinics/private-dossier.ts';
@@ -107,9 +108,9 @@ test('H31.1 retention is explicit: expired dossiers refuse every operation and a
   assert.equal(code(op),'dossier_expired');
  // The slug stays reserved until the expired dossier is purged; purge removes everything.
  assert.equal(code(()=>store.open(editor,'sede-corta',day(31))),'duplicate_slug');
- assert.equal(store.purgeExpired(day(31)),1);
+ assert.equal(store.purgeExpired(editor,day(31)),1);
  assert.equal(code(()=>store.read(editor,id,day(31))),'unknown_dossier');
- assert.equal(JSON.parse(store.serialize()).dossiers.length,0);
+ assert.equal(JSON.parse(store.serialize(editor,day(31))).dossiers.length,0);
  for(const days of [0,-1,366,1.5,Number.NaN])assert.equal(code(()=>store.open(editor,'otra',day(31),days)),'invalid_retention',String(days));
  assert.equal(code(()=>store.open(editor,'Bad Slug',day(31))),'invalid_slug');
 });
@@ -130,14 +131,14 @@ test('H31.1 simulated persistence round-trips through the same validation; any t
  const a=store.append(engine,id,web('https://a.example.org/'),t0);
  store.append(editor,id,{kind:'informant',contact:{name:'PRIVATE_MARKER_NAME',email:'x@example.invalid'}},t0);
  store.append(editor,id,{kind:'decision',candidateId:a,outcome:'approve',reviewRef:'review-four'},t0);
- const text=store.serialize();
+ const text=store.serialize(editor,t0);
  const restored=restoreSimulatedDossierStore(text);
  assert.deepEqual(restored.read(editor,id,t0),store.read(editor,id,t0));
- assert.equal(restored.serialize(),text,'a restore is lossless and deterministic');
+ assert.equal(restored.serialize(editor,t0),text,'a restore is lossless and deterministic');
  // Counters survive, so a new entry never reuses an old identifier.
  const next=restored.append(engine,id,web('https://c.example.org/'),t0);
  assert.equal(store.read(editor,id,t0).entries.some(e=>e.id===next),false);
- const parsed=()=>JSON.parse(text);
+ const parsed=()=>legacyDossierSnapshot(text);
  const mutate=(fn:(x:any)=>void)=>{const x=parsed();fn(x);return JSON.stringify(x);};
  for(const tampered of ['{','null','[]','{"schemaVersion":2}',
   mutate(x=>{x.dossiers[0].entries[0].kind='mystery';}),
@@ -156,7 +157,7 @@ test('H31.1 simulated persistence round-trips through the same validation; any t
  const d2=open(two);
  const x1=two.append(engine,d2,web('https://a.example.org/'),t0),x2=two.append(engine,d2,web('https://b.example.org/'),t0);
  two.append(editor,d2,{kind:'decision',candidateId:x1,outcome:'approve',reviewRef:'review-five'},t0);
- const forged=JSON.parse(two.serialize());
+ const forged=legacyDossierSnapshot(two.serialize(editor,t0));
  forged.dossiers[0].entries.push({kind:'decision',id:'e-0fe0',candidateId:x2,outcome:'approve',reviewRef:'review-five'});
  assert.equal(code(()=>restoreSimulatedDossierStore(JSON.stringify(forged))),'invalid_snapshot');
 });

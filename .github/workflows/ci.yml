@@ -2,7 +2,7 @@ name: Stack verification
 
 on:
   push:
-    branches: [main, stack/astro-7]
+    branches: [main, stack/astro-7, fix/h32-consolidacion-motor]
   pull_request:
 
 permissions:
@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run build:no-shorten
       - run: node scripts/verification/agent-markdown.mjs
+      - run: npm run check:runtime-boundary
+      - run: npm run check:runtime-bundle
       - run: npm run types:worker
       - run: git diff --exit-code -- worker-configuration.d.ts
       - run: npm run check
@@ -65,6 +67,12 @@ jobs:
         with:
           name: clinic-simulation
           path: clinic-simulation.json
+          retention-days: 7
+      - run: node scripts/clinics/research-rehearse.ts --synthetic > clinic-rehearsal.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-rehearsal
+          path: clinic-rehearsal.json
           retention-days: 7
       - run: node scripts/clinics/prepare-p1.ts HEAD > clinic-p1-preparation.json
       - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-p1-preparation.json","utf8"));console.log(JSON.stringify({scope:r.scope,catalogCount:r.catalogCount,parsedCatalogCount:r.parsedCatalogCount,sampleCount:r.sampleCount,sample:r.sample.map(s=>({slug:s.slug,parsed:s.parsed,issueCodes:s.issueCodes,sharedPhoneWith:s.sharedPhoneWith,sharedWebHostWith:s.sharedWebHostWith}))},null,2))'

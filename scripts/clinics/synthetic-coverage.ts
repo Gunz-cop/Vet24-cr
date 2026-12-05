@@ -1,7 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {simulateClinicBatch,type BatchClinic} from './simulate-clinic-batch.ts';
 import {consolidateCoverage,type ConsolidatedCoverage} from './consolidated-coverage.ts';
-import {reconcileSchedule,type ScheduleReview} from './schedule-candidate-review.ts';
 import {emptySchedule,scheduleSchema} from '../../src/lib/clinic-schema.ts';
 import type {BranchAnchor} from './branch-identity.ts';
 import type {SourceTransport,TransportResponse} from './acquire-source.ts';
@@ -12,6 +11,8 @@ const now=new Date('2026-11-29T12:00:00Z');
 const anchor=(id:string):BranchAnchor=>({slug:'cov-'+id,name:'Cobertura '+id,zone:'Zona '+id,address:'Calle '+id,phones:['2222-10'+id.charCodeAt(0)],branchUrls:['https://'+id+'.example.org/sede']});
 export const coverageCatalog=['a','b','c','d'].map(anchor);
 const [a,b,c,d]=coverageCatalog;
+const currentSchedule={current:scheduleSchema.parse(emptySchedule())};
+const hours=(dayOfWeek:string,opens:string,closes:string)=>({'@type':'OpeningHoursSpecification',dayOfWeek,opens,closes});
 const url=(x:BranchAnchor)=>x.branchUrls[0];
 const point=(contactType:string,telephone:string)=>({'@type':'ContactPoint',contactType,telephone});
 const entity=(x:BranchAnchor,extra:Record<string,unknown>={})=>({'@type':'VeterinaryCare',name:x.name,
@@ -30,23 +31,16 @@ function full(x:BranchAnchor,provincia:string,withRequest=true):BatchClinic{
   currentIdentity:{nombre:{current:x.name},zona:{current:x.zone},direccion:{current:x.address},provincia:{current:provincia}}};
 }
 export const coverageInputs:readonly BatchClinic[]=[
- full(a,''),                       // matched source: every field produces a candidate or agreement
- full(b,'San José'),               // source resolves to another branch: nothing usable
+ {...full(a,''),currentSchedule},                       // matched source: every field produces a candidate or agreement
+ {...full(b,'San José'),currentSchedule},               // source resolves to another branch: nothing usable
  full(c,''),                       // rate limited: no evidence at all
  {target:d.slug,now,requests:[],allowedUrls:new Set(),currentPhone:{current:d.phones[0]}} // only the phone is planned
 ];
 const fixtures=new Map<string,TransportResponse>([
- [url(a),response(url(a),entity(a))],
+ [url(a),response(url(a),entity(a,{openingHoursSpecification:[hours('Monday','08:00','17:00'),hours('Sunday','00:00','00:00')]}))],
  [url(b),response(url(b),entity(c))],
  [url(c),response(url(c),{},{status:429,retryAfter:'120'})]
 ]);
-// Ordinary-hours observations are typed input (nothing is extracted from a page).
-const obsMonday={sourceId:'o1',observedAt:'2026-11-28T12:00:00Z',identity:'matched' as const,weekdays:[{day:1,kind:'open' as const,intervals:[{start:480,end:1020}]},{day:0,kind:'closed' as const}]};
-export const coverageSchedules=():Map<string,ScheduleReview>=>new Map([
- [a.slug,reconcileSchedule(a.slug,{current:scheduleSchema.parse(emptySchedule())},[obsMonday],now)],
- [b.slug,reconcileSchedule(b.slug,{current:scheduleSchema.parse(emptySchedule())},[{...obsMonday,identity:'unresolved'}],now)]
-]);
-
 type Row=Pick<ConsolidatedCoverage['fields'][keyof ConsolidatedCoverage['fields']],'planned'|'notPlanned'|'missingDecision'|'proposals'>&{
  candidates:number;agreements:number;conflicts:number;protectedDecisions:number;abstentions:number};
 const row=(planned:number,notPlanned:number,o:Partial<Row>={}):Row=>({planned,notPlanned,missingDecision:0,proposals:0,candidates:0,agreements:0,conflicts:0,protectedDecisions:0,abstentions:0,...o});
@@ -75,7 +69,7 @@ export async function runSyntheticCoverage(){
   const f=fixtures.get(u);if(!f){unexpected++;throw Error('unexpected_coverage_request');}return f;
  };
  const batch=await simulateClinicBatch(coverageCatalog,coverageInputs,transport);
- const report=consolidateCoverage(coverageInputs,batch.clinics.map(x=>x.result),coverageSchedules());
+ const report=consolidateCoverage(coverageInputs,batch.clinics.map(x=>x.result));
  return {batch,report,trace,unexpected};
 }
 const flat=(r:ConsolidatedCoverage['fields'][keyof ConsolidatedCoverage['fields']])=>({planned:r.planned,notPlanned:r.notPlanned,missingDecision:r.missingDecision,proposals:r.proposals,
@@ -85,6 +79,9 @@ export function summarizeSyntheticCoverage(run:Awaited<ReturnType<typeof runSynt
  const checks={
   transport:run.unexpected===0&&run.trace.length===3,
   fields:Object.keys(coverageExpected).every(f=>isDeepStrictEqual(flat(report.fields[f as keyof typeof report.fields]),coverageExpected[f])),
+  contract:report.schemaVersion===1&&Object.keys(report.fields).length===Object.keys(coverageExpected).length&&
+   Object.values(report.fields).every(r=>r.candidateRate.numerator===r.outcomes.candidates&&
+    r.abstentionRate.numerator===r.outcomes.abstentions&&r.candidateRate.denominator===r.planned&&r.abstentionRate.denominator===r.planned),
   noRun:report.runStatus===null,
   honest:report.verifiedFacts==='not_evaluated'&&report.realPrecision==='not_evaluated'
  };

@@ -1,3 +1,5 @@
+import {reconcileSchedule,type DayDecision,type ScheduleBaseline,type ScheduleObservation,type ScheduleReview} from './schedule-candidate-review.ts';
+import type {SourceSnapshot} from './project-reviewed-link-patch.ts';
 import type { HostCooldowns } from './host-cooldowns.ts';
 import { acquireBatch, type AcquisitionRun, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
 import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
@@ -23,8 +25,10 @@ export type SimulationInput={
   currentWeb?:WebsiteBaseline;
   // H29.2: explicit coordinate baseline. Absent means not planned, not an empty location.
   currentLocation?:LocationBaseline;
+  currentSchedule?:ScheduleBaseline;
   // Explicit baseline only; no implicit empty or automatic identity changes.
   currentIdentity?:Readonly<Partial<Record<IdentityCandidateField,IdentityBaseline>>>;
+  editorialSnapshot?:SourceSnapshot;
   now:Date;
   // Shared across every sequential batch in one controlled run.
   cooldowns?:HostCooldowns;
@@ -32,12 +36,16 @@ export type SimulationInput={
 export type SimulationRunStatus='transport_stalled';
 export type SimulationResult={
   runStatus?:SimulationRunStatus;
-  slug:string; sources:{id:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
+  editorialSnapshot?:SourceSnapshot;
+  /** Private source records for exact observed values. Reports omit them. */
+  candidateClaims?:readonly {field:string;value:string;sourceId:string}[];
+  slug:string; sources:{id:string;provenanceId?:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
   phone:FieldReview; socialCandidates:SocialCandidate[];
   socialReviews:Partial<Record<SocialField,SocialReview>>;
   websiteReview?:WebsiteReview;
   additionalContactReviews?:Partial<Record<AdditionalContactField,AdditionalContactReview>>;
   locationReview?:LocationReview;
+  scheduleReview?:ScheduleReview;
   identityReviews:Partial<Record<IdentityCandidateField,IdentityCandidateReview>>;
 };
 /** A stall is run-wide and irreversible. Retain diagnostics and established
@@ -46,7 +54,10 @@ export function applyRunAbstention(result:SimulationResult,run:AcquisitionRun):S
  if(!run.transportStalled)return result;
  const phone:FieldReview=result.phone.action==='propose'
   ?{action:'keep',current:result.phone.current,candidates:[],reason:'run_interrupted'}:result.phone;
- return {...result,phone,runStatus:'transport_stalled'};
+ const abstain=(d:DayDecision):DayDecision=>({action:'keep',reason:'run_interrupted',current:d.current,candidates:[]});
+ const review=result.scheduleReview;
+ return {...result,phone,runStatus:'transport_stalled',...(review?{scheduleReview:{...review,
+  weekdays:review.weekdays.map(abstain),exceptions:review.exceptions.map(e=>({...e,decision:abstain(e.decision)}))}}:{})};
 }
 
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
@@ -56,24 +67,34 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   const identityCandidates:IdentityCandidate[]=[];
   const extraCandidates:AdditionalContactCandidate[]=[];
   const geoCandidates:LocationCandidate[]=[];
+  const scheduleObservations:ScheduleObservation[]=[];
   const extraFields=additionalContactFields.filter(field=>input.currentAdditionalContacts?.[field]!==undefined);
   const captureFields=identityCandidateFields.filter(field=>input.currentIdentity?.[field]!==undefined);
   const results=await acquireBatch(input.requests,input.target,input.catalog,input.allowedUrls,transport,input.now,undefined,input.cooldowns,undefined,
     captureFields.length?{fields:captureFields,accept:candidate=>identityCandidates.push(candidate)}:undefined,
     extraFields.length?{fields:extraFields,accept:candidate=>extraCandidates.push(candidate)}:undefined,run,
-    input.currentLocation?{accept:candidate=>geoCandidates.push(candidate)}:undefined);
+    input.currentLocation?{accept:candidate=>geoCandidates.push(candidate)}:undefined,
+    input.currentSchedule?observation=>scheduleObservations.push(observation):undefined);
   const observedAt=input.now.toISOString();
   const reviewBy=new Date(input.now.getTime()+30*86400000-6*3600000).toISOString().slice(0,10);
   const sources:EvidenceV2['sources']=[],facts:EvidenceV2['facts']=[];
   const bySource=new Map<string,SourceIdentity>();
   const socials:SimulationResult['socialCandidates']=[];
+  const candidateClaims:NonNullable<SimulationResult['candidateClaims']>[number][]=[
+    ...identityCandidates,...extraCandidates,
+    ...geoCandidates.map(({lat,lng,sourceId})=>({field:'ubicacion',value:lat+','+lng,sourceId}))
+  ];
   for(const r of results){
     if(r.code!=='available'||!r.observed)continue;
     const req=input.requests.find(x=>x.id===r.id)!;
     sources.push({id:r.id,kind:'official_site',url:req.url,consultedAt:observedAt,capturedBy:'engine',
       scope:'branch',branchSlug:input.target,provenanceId:req.provenanceId,reuse:'public_fact',access:'available'});
     bySource.set(r.id,r.observed);
-    for(const c of r.contacts)facts.push({field:c.field,value:c.value,status:'reported',confidence:'low',sources:[r.id],observedAt,reviewBy});
+    for(const c of r.contacts){
+      facts.push({field:c.field,value:c.value,status:'reported',confidence:'low',sources:[r.id],observedAt,reviewBy});
+      candidateClaims.push({...c,sourceId:r.id});
+    }
+    if(input.currentWeb?.candidateSourceIds.includes(r.id))candidateClaims.push({field:'web',value:req.url,sourceId:r.id});
     for(const c of r.socials)socials.push({sourceId:r.id,field:c.field,value:c.value,status:'unverified'});
   }
   const parsed=parseEvidence({schemaVersion:2,slug:input.target,observedAt,identity:{},sources,facts,conflicts:[],checks:[],pending:[]},input.target);
@@ -101,11 +122,14 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
   const phone:FieldReview=plannedPhone.action==='propose'&&concern
     ?{...plannedPhone,action:'review',reason:concern,candidates:concern==='conflict'?plannedPhone.candidates:[]}
     :plannedPhone;
-  return applyRunAbstention({slug:input.target,sources:results.map(r=>({id:r.id,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
+  return applyRunAbstention({slug:input.target,
+    ...(input.editorialSnapshot?{editorialSnapshot:{...input.editorialSnapshot}}:{}),
+    sources:results.map(r=>({id:r.id,provenanceId:input.requests.find(q=>q.id===r.id)?.provenanceId,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
     ...(r.targetPhoneConcern?{targetPhoneConcern:r.targetPhoneConcern}:{})})),
-    phone,
+    phone,candidateClaims:[...candidateClaims,...socials],
     socialCandidates:socials,socialReviews,identityReviews,
     ...(extraFields.length?{additionalContactReviews:extraReviews}:{}),
+    ...(input.currentSchedule?{scheduleReview:reconcileSchedule(input.target,input.currentSchedule,scheduleObservations,input.now)}:{}),
     ...(input.currentLocation?{locationReview:reconcileLocation(input.target,input.currentLocation,geoCandidates,{catalog:input.catalog,bySource})}:{}),
     ...(input.currentWeb?{websiteReview:reconcileWebsite(input.currentWeb,input.target,input.catalog,input.requests,results,input.now)}:{})},run);
 }

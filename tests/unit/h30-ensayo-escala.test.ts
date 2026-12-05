@@ -4,7 +4,7 @@ import {limits} from '../../scripts/clinics/acquire-source.ts';
 import {MAX_REQUESTS_PER_HOST,MIN_HOST_INTERVAL_MS} from '../../scripts/clinics/host-cooldowns.ts';
 import {batchLimits} from '../../scripts/clinics/simulate-clinic-batch.ts';
 import {rehearsalPlanIssues,runIntegralRehearsal,summarizeRehearsal,type Behavior,type RehearsalPlan} from '../../scripts/clinics/integral-rehearsal.ts';
-import {buildScaleScenario,runSyntheticScale} from '../../scripts/clinics/synthetic-scale.ts';
+import {buildScaleScenario,runSyntheticScale,verifySyntheticScale} from '../../scripts/clinics/synthetic-scale.ts';
 
 // H30.1/H30.2 — integral rehearsal and scale to 112 clinics. All synthetic, injected, deterministic.
 const urlsOf=(plan:RehearsalPlan)=>plan.inputs.flatMap(i=>i.requests.map(r=>r.url));
@@ -165,4 +165,15 @@ test('H30.1 the public report holds counts and fixed codes only',async()=>{
  assert.equal(report.scope,'synthetic-rehearsal-only');
  assert.equal(report.pilot,'not_authorized');
  assert.match(report.fingerprint,/^[a-f0-9]{64}$/);
+});
+
+test('H32 el gate del CLI rechaza deriva de ritmo, faltantes y propuestas falsas',async()=>{
+ const scale=await runSyntheticScale();
+ assert.equal(verifySyntheticScale(scale).pass,true);
+ scale.report.ledger.paceWaits++;
+ assert.equal(verifySyntheticScale(scale).checks.pacing,false);
+ scale.report.consolidated.fields.telefono1.proposals++;
+ assert.equal(verifySyntheticScale(scale).checks.acceptance,false);
+ scale.report.consolidated.fields.web.missingDecision++;
+ assert.equal(verifySyntheticScale(scale).pass,false);
 });

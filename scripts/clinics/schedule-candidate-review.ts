@@ -35,18 +35,20 @@ export type ScheduleBaseline={
  retiredDays?:Readonly<Partial<Record<number,readonly ScheduleDay[]>>>;
  retiredDates?:Readonly<Record<string,readonly ScheduleDay[]>>;
 };
-export type DayReason='no_usable_evidence'|'agrees'|'conflict'|'protected_decision'|'schedule_review_required'|'retired_value'|'identity_unresolved'|'partial_day'|'expired_exception'|'exception_budget';
+export type DayReason='no_usable_evidence'|'agrees'|'conflict'|'protected_decision'|'schedule_review_required'|'retired_value'|'identity_unresolved'|'partial_day'|'expired_exception'|'exception_budget'|'run_interrupted';
 export type DayDecision={action:'keep'|'review';reason:DayReason;current:ScheduleDay|null;candidates:ScheduleDay[]};
 export type ScheduleReview={
  weekdays:DayDecision[];
  exceptions:{date:string;decision:DayDecision}[];
  ignored:{invalid:number;stale:number;future:number;temporaryWindow:number;pastException:number};
+ overnightPairs?:readonly (readonly [number,number])[];
  scope:'candidate_only';ordinaryHoursOnly:true;emergencyAccess:'not_derived';
 };
 export const SCHEDULE_MAX_AGE_DAYS=180;
 const DAY=86_400_000;
+const ABSOLUTE_TIME=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const crDate=(t:number)=>new Date(t-6*3600_000).toISOString().slice(0,10);
-const isDate=(v:unknown):v is string=>{
+export const isCivilDate=(v:unknown):v is string=>{
  if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
  const at=Date.parse(v+'T00:00:00Z');
  return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===v;
@@ -68,16 +70,18 @@ const wellFormed=(d:ObservedDay)=>d.kind==='open'
  :!d.intervals?.length;
 
 type Claim={day:ScheduleDay;sourceId:string};
-type Prepared={weekly:Map<number,Claim[]>;partial:Set<number>;dated:Map<string,Claim[]>;ignored:ScheduleReview['ignored'];allMatched:boolean};
+type Prepared={weekly:Map<number,Claim[]>;partial:Set<number>;pairs:Set<number>;dated:Map<string,Claim[]>;ignored:ScheduleReview['ignored'];allMatched:boolean};
 function prepare(observations:readonly ScheduleObservation[],now:Date):Prepared{
  const t=now.getTime(),today=crDate(t);
- const out:Prepared={weekly:new Map(),partial:new Set(),dated:new Map(),ignored:{invalid:0,stale:0,future:0,temporaryWindow:0,pastException:0},allMatched:true};
+ const out:Prepared={weekly:new Map(),partial:new Set(),pairs:new Set(),dated:new Map(),ignored:{invalid:0,stale:0,future:0,temporaryWindow:0,pastException:0},allMatched:true};
  const weeklyClaims=new Map<number,Claim[]>(),datedClaims=new Map<string,Claim[]>();
  for(const o of observations){
   const at=Date.parse(o.observedAt);
   if(o.identity!=='matched'){out.allMatched=false;continue;}
-  if(!Number.isFinite(at)||(o.timeZone!==undefined&&o.timeZone!=='America/Costa_Rica')||
-   (o.window?.from!==undefined&&!isDate(o.window.from))||(o.window?.until!==undefined&&!isDate(o.window.until))){out.ignored.invalid++;continue;}
+  if(!Number.isFinite(at)||!ABSOLUTE_TIME.test(o.observedAt)||!isCivilDate(o.observedAt.slice(0,10))||
+   (o.timeZone!==undefined&&o.timeZone!=='America/Costa_Rica')||
+   (o.window?.from!==undefined&&!isCivilDate(o.window.from))||(o.window?.until!==undefined&&!isCivilDate(o.window.until))||
+   (o.window?.from&&o.window.until&&o.window.from>o.window.until)){out.ignored.invalid++;continue;}
   if(at>t){out.ignored.future++;continue;}
   if(t-at>=SCHEDULE_MAX_AGE_DAYS*DAY){out.ignored.stale++;continue;}
   const from=o.window?.from,until=o.window?.until;
@@ -111,13 +115,18 @@ function prepare(observations:readonly ScheduleObservation[],now:Date):Prepared{
   if(bad){out.ignored.invalid++;continue;}
   const partial=new Set<number>();
   // Spill-over onto a day this source did not describe as open (absent or explicitly unknown) is only a partial claim.
-  for(const d of spills.keys())if(!claims.has(d))partial.add(d);
+  for(const d of spills.keys())if(!claims.has(d)){
+   partial.add(d);
+   // A truncated first day alone would lose a known open interval.
+   partial.add((d+6)%7);
+  }
   if(!temporary){
    for(const [d,day] of claims)weeklyClaims.set(d,[...(weeklyClaims.get(d)??[]),{day,sourceId:o.sourceId}]);
    for(const d of partial)out.partial.add(d);
+   for(const d of spills.keys())if(claims.has(d))out.pairs.add(d);
   }else if(claims.size)out.ignored.temporaryWindow++;
   for(const e of o.exceptions??[]){
-   if(!isDate(e.date)||!wellFormed(e)||e.kind==='unknown'||(e.kind==='open'&&e.intervals!.some(i=>i.end<i.start&&i.end>0))){out.ignored.invalid++;continue;}
+   if(!isCivilDate(e.date)||!wellFormed(e)||e.kind==='unknown'||(e.kind==='open'&&e.intervals!.some(i=>i.end<i.start&&i.end>0))){out.ignored.invalid++;continue;}
    if(e.date<today){out.ignored.pastException++;continue;}
    if((from&&e.date<from)||(until&&e.date>until))continue;
    const day=toDay(e);
@@ -128,7 +137,10 @@ function prepare(observations:readonly ScheduleObservation[],now:Date):Prepared{
  const distinct=(list:readonly Claim[])=>{
   const reps:Claim[]=[];
   for(const c of list)if(!reps.some(r=>isDeepStrictEqual(r.day,c.day)))reps.push(c);
-  return reps;
+  return reps.sort((a,b)=>{
+   const left=JSON.stringify(a.day),right=JSON.stringify(b.day);
+   return left<right?-1:left>right?1:0;
+  });
  };
  // Keep every distinct claim so a conflict stays visible; identical claims merge.
  for(const [d,list] of weeklyClaims)out.weekly.set(d,distinct(list));
@@ -167,7 +179,8 @@ export function reconcileSchedule(target:string,baseline:ScheduleBaseline,observ
  const newDates=exceptions.filter(e=>e.decision.current===null&&e.decision.candidates.length).length;
  if(current.exceptions.length+newDates>60)
   for(const e of exceptions)if(e.decision.current===null&&e.decision.candidates.length)e.decision={action:'review',reason:'exception_budget',current:null,candidates:[]};
- return {weekdays,exceptions,ignored:prep.ignored,scope:'candidate_only',ordinaryHoursOnly:true,emergencyAccess:'not_derived'};
+ return {weekdays,exceptions,ignored:prep.ignored,
+  ...(prep.pairs.size?{overnightPairs:[...prep.pairs].sort().map(d=>[(d+6)%7,d] as const)}:{}),scope:'candidate_only',ordinaryHoursOnly:true,emergencyAccess:'not_derived'};
 }
 
 /** Editorial preview only: apply explicitly chosen candidates to a copy of the
@@ -176,7 +189,12 @@ export function reconcileSchedule(target:string,baseline:ScheduleBaseline,observ
  * a publication, a confirmation, or an emergency statement. */
 export function previewAcceptedCandidates(baseline:ScheduleV1,review:ScheduleReview,accept:{weekdays?:readonly number[];dates?:readonly string[]}):ScheduleV1{
  const next=structuredClone(scheduleSchema.parse(baseline));
- for(const i of accept.weekdays??[]){
+ const selected=new Set(accept.weekdays);
+ for(const [first,second] of review.overnightPairs??[]){
+  if((selected.has(first)&&!selected.has(second)&&review.weekdays[second].reason!=='agrees')||
+     (selected.has(second)&&!selected.has(first)&&review.weekdays[first].reason!=='agrees'))throw Error('overnight_incomplete');
+ }
+ for(const i of selected){
   const d=review.weekdays[i];
   if(!d||d.action!=='review'||d.reason!=='schedule_review_required'||d.candidates.length!==1)throw Error('weekday_not_acceptable');
   next.days[i]=d.candidates[0];

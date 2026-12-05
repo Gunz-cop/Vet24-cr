@@ -303,3 +303,7 @@ Hallazgos que afectan a lo que este registro presenta como aplicado (detalle y v
 - **§5 de este registro:** `Access-Control-Allow-Methods` solo está en el bloque `/*` de `public/_headers` (activos), no en las respuestas del Worker; y `run_worker_first` también incluye `/` y `/api/clinic-overrides`.
 - **Sin verificar:** nada de lo anterior se probó en producción.
 
+
+### H32 · Consolidación de controles simulados del motor (2026-12-05)
+
+La rama candidata amplía las comprobaciones de CI y liga las decisiones del expediente simulado a su sede, snapshot y procedencia. La exportación exige el rol de editor de fixture. Su almacenamiento y sus roles pertenecen a la simulación. H-11 sigue abierta. Alcance y evidencia en el [informe H32](admin/auditorias/h32-consolidacion-aceleracion.md).

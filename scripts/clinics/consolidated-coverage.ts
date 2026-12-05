@@ -1,6 +1,5 @@
 import type {BatchClinic} from './simulate-clinic-batch.ts';
 import type {SimulationResult,SimulationRunStatus} from './simulate-clinic.ts';
-import type {ScheduleReview} from './schedule-candidate-review.ts';
 
 /** H29.1 — consolidated, versioned coverage of every reviewable field.
  *
@@ -108,27 +107,31 @@ function classify(row:FieldCoverageRow,s:Slot):void{
 }
 const rate=(numerator:number,denominator:number)=>({numerator,denominator,ratio:denominator?Math.round(numerator/denominator*10000)/10000:null});
 
-/** `schedules` maps a target slug to its reconciled ordinary-hours review; the
- * reconciler is separate from the acquisition simulation, so a clinic without an
- * entry simply has no planned schedule decisions. */
-export function consolidateCoverage(inputs:readonly BatchClinic[],results:readonly SimulationResult[],
- schedules:ReadonlyMap<string,ScheduleReview>=new Map()):ConsolidatedCoverage{
+/** Weekday slots are planned only with an explicit baseline. */
+export function consolidateCoverage(inputs:readonly BatchClinic[],results:readonly SimulationResult[]):ConsolidatedCoverage{
  if(inputs.length!==results.length||inputs.some((x,i)=>x.target!==results[i].slug))throw Error('batch_result_mismatch');
  const fields=Object.fromEntries(consolidatedFields.map(f=>[f,emptyRow(fieldUnit[f])])) as Record<ConsolidatedField,FieldCoverageRow>;
+ const runStatus=results.find(r=>r.runStatus)?.runStatus??null;
+ const outcome=(s:Slot):Slot=>runStatus?{action:'keep',reason:'run_interrupted',candidateCount:0}:s;
  let clinicsWithAnyCandidate=0;
  for(const [i,input] of inputs.entries()){
   let any=false;
   for(const field of consolidatedFields){
    const row=fields[field];
    if(field==='horario'||field==='horarioExcepciones'){
-    const review=schedules.get(input.target);
+    const review=results[i].scheduleReview;
+    if(review&&!input.currentSchedule)throw Error('unplanned_field_decision');
     const decisions=!review?[]:field==='horario'?review.weekdays:review.exceptions.map(e=>e.decision);
     // Weekday slots are always 7 per clinic: planned when a review exists, otherwise not planned.
     // Exception dates exist only where the reconciler produced a decision, so all of them are planned.
     row.universe+=field==='horario'?7:decisions.length;
-    if(field==='horario'&&!review)row.notPlanned+=7;
+    if(field==='horario'){
+     const missing=7-decisions.length;
+     if(input.currentSchedule){row.planned+=missing;row.missingDecision+=missing;}
+     else row.notPlanned+=7;
+    }
     for(const d of decisions){
-     const s={action:d.action,reason:d.reason,candidateCount:d.candidates.length};
+     const s=outcome({action:d.action,reason:d.reason,candidateCount:d.candidates.length});
      classify(row,s);if(s.candidateCount>0&&!['agrees','conflict','protected_decision'].includes(s.reason))any=true;
     }
     continue;
@@ -140,7 +143,8 @@ export function consolidateCoverage(inputs:readonly BatchClinic[],results:readon
     row.notPlanned++;continue;
    }
    if(!found){row.planned++;row.missingDecision++;continue;}
-   for(const s of found){
+   for(const decision of found){
+    const s=outcome(decision);
     classify(row,s);
     if(s.candidateCount>0&&!['agrees','conflict','protected_decision'].includes(s.reason))any=true;
    }
@@ -152,11 +156,12 @@ export function consolidateCoverage(inputs:readonly BatchClinic[],results:readon
   const row=fields[f];
   // Invariant: planned slots are fully partitioned; anything else is a bug.
   const parts=row.missingDecision+Object.values(row.outcomes).reduce((a,b)=>a+b,0);
-  if(row.planned!==parts||row.planned+row.notPlanned!==row.universe)throw Error('coverage_invariant');
+  if(row.planned!==parts||row.planned+row.notPlanned!==row.universe||(f!=='telefono1'&&row.proposals!==0)||
+   Object.values(row.abstentionReasons).reduce((a,b)=>a+b,0)!==row.outcomes.abstentions||
+   row.universe!==(row.unit==='clinic'?inputs.length:row.unit==='weekday'?inputs.length*7:row.planned))throw Error('coverage_invariant');
   row.candidateRate=rate(row.outcomes.candidates,row.planned);
   row.abstentionRate=rate(row.outcomes.abstentions,row.planned);
  }
- const runStatus=results.find(r=>r.runStatus)?.runStatus??null;
  return {schemaVersion:CONSOLIDATED_COVERAGE_SCHEMA,scope:'candidate_only',clinicCount:inputs.length,runStatus,fields,
   clinicFieldTotals:{planned:sum(r=>r.planned),candidates:sum(r=>r.outcomes.candidates),abstentions:sum(r=>r.outcomes.abstentions),
    agreements:sum(r=>r.outcomes.agreements),conflicts:sum(r=>r.outcomes.conflicts),protectedDecisions:sum(r=>r.outcomes.protectedDecisions),

@@ -11,7 +11,7 @@ import type { ClinicLinkField } from '../../src/lib/clinic-links.ts';
 const fields=['web','facebook','instagram'] as const;
 const blobSha=(bytes:Uint8Array)=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const sha256=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
-type Snapshot={slug:string;baseCommit:string;blobSha:string};
+export type SourceSnapshot={slug:string;baseCommit:string;blobSha:string};
 type BlockReason='invalid_snapshot'|'source_mismatch'|'invalid_source'|'invalid_patch'|'unsupported_field_layout'|'no_change'|'projection_mismatch'|'astro_projection_mismatch'|'projection_parse_failed';
 type Result={status:'blocked';reason:BlockReason}|{status:'projected';path:string;bytes:Uint8Array;sha256:string;changedFields:ClinicLinkField[]};
 const block=(reason:BlockReason):Result=>({status:'blocked',reason});
@@ -23,7 +23,7 @@ const block=(reason:BlockReason):Result=>({status:'blocked',reason});
  * It never accepts private evidence, body edits, actor or receipt metadata;
  * never writes or replaces a sidecar. Existing public bytes are preserved,
  * not re-certified for privacy. No support for new clinics or field insertion. */
-export function projectReviewedLinkPatch(snapshot:Snapshot,source:Uint8Array,approvedPatch:unknown):Result{
+export function projectReviewedLinkPatch(snapshot:SourceSnapshot,source:Uint8Array,approvedPatch:unknown):Result{
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(snapshot.slug)||snapshot.slug.length>160||
  !/^[a-f0-9]{40}$/.test(snapshot.baseCommit)||!/^[a-f0-9]{40}$/.test(snapshot.blobSha))return block('invalid_snapshot');
  if(source.byteLength>256*1024)return block('invalid_source');
