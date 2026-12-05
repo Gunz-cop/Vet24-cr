@@ -763,7 +763,10 @@ export async function saveOverride(
       return response;
     }
     const next = revision + 1;
-    const active = remove ? 0 : (body!.temporarilyClosed || String(body!.message).trim().length > 0 || body!.schedule !== null) ? 1 : 0;
+    // `active` = there is any live notice; `closed` = the clinic is declared temporarily closed.
+    // They are different facts: an informational or schedule-only notice must never publish a closure.
+    const active = remove ? 0 : (body!.temporarilyClosed === true || String(body!.message).trim().length > 0 || body!.schedule !== null) ? 1 : 0;
+    const closed = remove ? 0 : body!.temporarilyClosed === true ? 1 : 0;
     const message = remove ? null : body!.message;
     const schedule = remove
       ? null
@@ -772,7 +775,7 @@ export async function saveOverride(
         : JSON.stringify(body!.schedule);
     const expiresAt = remove ? null : body!.expiresAt;
     const after = {
-      temporarilyClosed: Boolean(active),
+      temporarilyClosed: Boolean(closed),
       message,
       schedule: body?.schedule ?? null,
       expiresAt: expiresAt ?? null,
@@ -786,11 +789,11 @@ export async function saveOverride(
       checkedAt: new Date().toISOString(),
     });
     const statements = row ? [
-      db.prepare("UPDATE admin_overrides SET is_temporarily_closed = ?, override_status_text = ?, schedule_json = ?, expires_at = ?, revision = ?, updated_by = ?, active = ?, updated_at = datetime('now') WHERE clinic_slug = ? AND revision = ?").bind(active, message, schedule, expiresAt, next, subject, active, slug, expectedRevision),
+      db.prepare("UPDATE admin_overrides SET is_temporarily_closed = ?, override_status_text = ?, schedule_json = ?, expires_at = ?, revision = ?, updated_by = ?, active = ?, updated_at = datetime('now') WHERE clinic_slug = ? AND revision = ?").bind(closed, message, schedule, expiresAt, next, subject, active, slug, expectedRevision),
       db.prepare("INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(crypto.randomUUID(), slug, next, subject, JSON.stringify(currentJson(row)), JSON.stringify(after), slug, next),
       db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(response.status, await response.clone().text(), subject, key, slug, next),
     ] : [
-      db.prepare("INSERT INTO admin_overrides (clinic_slug, is_temporarily_closed, override_status_text, schedule_json, expires_at, revision, updated_by, active) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0").bind(slug, active, message, schedule, expiresAt, next, subject, active, expectedRevision),
+      db.prepare("INSERT INTO admin_overrides (clinic_slug, is_temporarily_closed, override_status_text, schedule_json, expires_at, revision, updated_by, active) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0").bind(slug, closed, message, schedule, expiresAt, next, subject, active, expectedRevision),
       db.prepare("INSERT INTO override_audit (event_id, clinic_slug, revision, actor_sub, before_json, after_json) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(crypto.randomUUID(), slug, next, subject, JSON.stringify(null), JSON.stringify(after), slug, next),
       db.prepare("UPDATE admin_idempotency SET status = ?, response_json = ? WHERE subject = ? AND idempotency_key = ? AND status = 102 AND EXISTS (SELECT 1 FROM admin_overrides WHERE clinic_slug = ? AND revision = ?)").bind(response.status, await response.clone().text(), subject, key, slug, next),
     ];

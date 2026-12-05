@@ -204,3 +204,101 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(remoteConflict.status, 409);
   } finally { await mf.dispose(); }
 });
+
+// AUD-ADM-01: an active notice and a temporary closure are different facts.
+test('avisos del panel: informativo y de horario no publican cierre; cierre, caducidad, CAS, idempotencia y auditoría', async () => {
+  const build = JSON.parse(readFileSync('dist/server/wrangler.json', 'utf8'));
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid: 'override-key', alg: 'RS256', use: 'sig' };
+  const issuer = 'https://override-tests.cloudflareaccess.com';
+  const now = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ iss: issuer, aud: 'override-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'override-key' }).sign(privateKey);
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    name: 'override-tests', modules: [build.main, ...readdirSync('dist/server', { recursive: true }).filter(path => path.endsWith('.mjs') && path !== build.main)].map(path => ({ type: 'ESModule', path: resolve('dist/server', path) })),
+    compatibilityDate: build.compatibility_date, compatibilityFlags: build.compatibility_flags, cf: false,
+    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'override-aud', ADMIN_SUBJECTS: 'editor' },
+    assets: { directory: resolve('dist/client'), binding: 'ASSETS', run_worker_first: build.assets.run_worker_first, routerConfig: { has_user_worker: true } },
+    d1Databases: ['DB'], kvNamespaces: ['SESSION'],
+    outboundService: async request => {
+      if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
+      throw new Error(`Unexpected outbound request: ${request.url}`);
+    },
+  }));
+  try {
+    const db = await mf.getD1Database('DB');
+    const migration = readFileSync('migrations/0001_admin_panel.sql', 'utf8').replace(/^--.*$/gm, '');
+    for (const statement of migration.split(';').map(sql => sql.trim()).filter(Boolean)) await db.prepare(statement).run();
+    const fetch = (path, init = {}) => mf.dispatchFetch(`https://vet24cr.com${path}`, { redirect: 'manual', ...init, headers: { 'Cf-Access-Jwt-Assertion': token, Origin: 'https://vet24cr.com', ...(init.headers || {}) } });
+    const slug = (await (await fetch('/api/admin/clinics/?limit=1')).json()).items[0].slug;
+    const send = (method, body, key = crypto.randomUUID()) => fetch(`/api/admin/overrides/${slug}/`, { method, headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify(body) });
+    const put = (body, key) => send('PUT', body, key);
+    const row = () => db.prepare('SELECT is_temporarily_closed, active, revision, expires_at FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first();
+    const audit = async () => (await db.prepare('SELECT revision, before_json, after_json FROM override_audit WHERE clinic_slug = ? ORDER BY revision').bind(slug).all()).results.map(r => ({ revision: r.revision, before: JSON.parse(r.before_json), after: JSON.parse(r.after_json) }));
+    const publicState = async () => (await (await fetch(`/api/status-override?slug=${slug}`)).json()).override;
+    const inDays = days => new Date(Date.now() + days * 86400000).toISOString();
+    const closedSchedule = { version: 1, timeZone: 'America/Costa_Rica', days: Array.from({ length: 7 }, () => ({ kind: 'closed' })), exceptions: [] };
+
+    // Informational notice only: live, but not a closure, and it needs no expiry.
+    const info = await put({ expectedRevision: 0, temporarilyClosed: false, message: 'Atención con cita previa esta semana', schedule: null, expiresAt: null });
+    assert.equal(info.status, 200, await info.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 1, expires_at: null });
+    let state = await publicState();
+    assert.equal(state.is_temporarily_closed, false);
+    assert.equal(state.override_status_text, 'Atención con cita previa esta semana');
+    let trail = await audit();
+    assert.equal(trail[0].after.temporarilyClosed, false);
+
+    // Schedule-only notice: no message, no closure.
+    const onlySchedule = await put({ expectedRevision: 1, temporarilyClosed: false, message: '', schedule: closedSchedule, expiresAt: null });
+    assert.equal(onlySchedule.status, 200, await onlySchedule.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 2, expires_at: null });
+    state = await publicState();
+    assert.equal(state.is_temporarily_closed, false);
+    assert.equal(state.override_status_text, null);
+    assert.match(state.override_schedule_text, /Lunes cerrado/);
+
+    // Closure rules are unchanged: expiry is mandatory and capped at seven days.
+    for (const [label, expiresAt, expected] of [['sin caducidad', null, 422], ['pasada', inDays(-1), 422], ['más de siete días', inDays(8), 422]]) {
+      const rejected = await put({ expectedRevision: 2, temporarilyClosed: true, message: 'Cierre', schedule: null, expiresAt });
+      assert.equal(rejected.status, expected, label);
+    }
+    assert.equal((await row()).revision, 2, 'rejected closures leave the row unchanged');
+
+    // Legitimate closure, with idempotent replay and a stale-revision (CAS) refusal.
+    const closeKey = crypto.randomUUID();
+    const closeBody = { expectedRevision: 2, temporarilyClosed: true, message: 'Cierre por mantenimiento', schedule: null, expiresAt: inDays(2) };
+    const closed = await put(closeBody, closeKey);
+    assert.equal(closed.status, 200, await closed.text());
+    assert.equal((await row()).is_temporarily_closed, 1);
+    assert.equal((await publicState()).is_temporarily_closed, true);
+    const replay = await put(closeBody, closeKey);
+    assert.equal(replay.headers.get('Idempotency-Replayed'), 'true');
+    assert.equal((await row()).revision, 3, 'a replay does not write again');
+    const stale = await put({ ...closeBody, message: 'Otro editor' });
+    assert.equal(stale.status, 409);
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 1, active: 1, revision: 3, expires_at: (await row()).expires_at });
+    trail = await audit();
+    assert.equal(trail.length, 3);
+    assert.deepEqual([trail[2].before.temporarilyClosed, trail[2].after.temporarilyClosed], [false, true]);
+
+    // Updating an existing closure into an informational notice clears the closure.
+    const relaxed = await put({ expectedRevision: 3, temporarilyClosed: false, message: 'Reabrimos con horario reducido', schedule: null, expiresAt: null });
+    assert.equal(relaxed.status, 200, await relaxed.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 4, expires_at: null });
+    assert.equal((await publicState()).is_temporarily_closed, false);
+    trail = await audit();
+    assert.deepEqual([trail[3].before.temporarilyClosed, trail[3].after.temporarilyClosed], [true, false]);
+
+    // An expired closure is not published, even though the row stays active.
+    await db.prepare("UPDATE admin_overrides SET is_temporarily_closed = 1, expires_at = ? WHERE clinic_slug = ?").bind('2020-01-01 00:00:00', slug).run();
+    assert.equal(await publicState(), null);
+
+    // Removal clears both facts and is audited.
+    const removed = await send('DELETE', { expectedRevision: 4 });
+    assert.equal(removed.status, 200, await removed.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 0, revision: 5, expires_at: null });
+    assert.equal(await publicState(), null);
+    trail = await audit();
+    assert.equal(trail[4].after.temporarilyClosed, false);
+  } finally { await mf.dispose(); }
+});
