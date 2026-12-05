@@ -109,17 +109,38 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   const expectedCommit = 'a'.repeat(40);
   let expectedBlobSha = null;
   let githubBlobSha = null;
+  let cacheRequests=0;
+  let githubRequests=0;
+  let cacheMode='normal';
+  let sourceMode='normal';
+  const cacheBytes=readFileSync('src/linkzip-cache.json');
+  const cacheSha=createHash('sha1').update(`blob ${cacheBytes.byteLength}\0`).update(cacheBytes).digest('hex');
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
   const mf = new Miniflare(convertV4MiniflareOptions({
     name: 'admin-contracts', modules: [build.main, ...readdirSync('dist/server', { recursive: true }).filter(path => path.endsWith('.mjs') && path !== build.main)].map(path => ({ type: 'ESModule', path: resolve('dist/server', path) })),
     compatibilityDate: build.compatibility_date, compatibilityFlags: build.compatibility_flags, cf: false,
-    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ADMIN_BASE_COMMIT: expectedCommit, GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture-token', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'admin-aud', ADMIN_SUBJECTS: 'editor' },
+    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ADMIN_BASE_COMMIT: expectedCommit, ADMIN_LINK_DIAGNOSTICS_ENABLED: 'true', ADMIN_EDITORIAL_ROLES_JSON: JSON.stringify([{sub:'editor',actorRef:'actor-fixtureeditor',roles:['propose']}]), GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture-token', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'admin-aud', ADMIN_SUBJECTS: 'editor' },
     assets: { directory: resolve('dist/client'), binding: 'ASSETS', run_worker_first: build.assets.run_worker_first, routerConfig: { has_user_worker: true } },
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
-      if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
-      if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
+      githubRequests++;
+      if (request.url.includes('/commits/')) {
+        if(sourceMode==='oversize_commit')return new Response('x'.repeat(1048577));
+        if(sourceMode==='redirect_commit')return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({ sha: expectedCommit });
+      }
+      if (request.url.includes('/contents/src/content/clinicas/')) {
+        if(sourceMode==='oversize_clinic')return new Response('x'.repeat(1048577));
+        if(sourceMode==='redirect_clinic')return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({ sha: githubBlobSha });
+      }
+      if (request.url.includes('/contents/src/linkzip-cache.json?')) {
+        cacheRequests++;
+        if(cacheMode==='oversize')return new Response('x'.repeat(1048577));
+        if(cacheMode==='redirect') return new Response(null,{status:302,headers:{Location:'https://unexpected.example.org/'}});
+        return Response.json({sha:cacheMode==='mismatch'?'b'.repeat(40):cacheSha,type:'file',path:'src/linkzip-cache.json',encoding:'base64',size:cacheBytes.byteLength,content:cacheBytes.toString('base64')});
+      }
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
@@ -143,6 +164,37 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     expectedBlobSha = createHash('sha1').update(`blob ${rawClinic.byteLength}\0`).update(rawClinic).digest('hex');
     githubBlobSha = expectedBlobSha;
     assert.equal(detail.blobSha, expectedBlobSha);
+
+    // Read-only candidate: no migrations, proposals or authority from request.
+    const diagnosticBody={slug,baseCommit:expectedCommit,blobSha:expectedBlobSha,links:{web:'https://clinic.example.org/new'}};
+    const diagnose=(body,extra={})=>fetch('/api/admin/link-diagnostics/',{method:'POST',headers:{'Content-Type':'application/json','X-Vet24-Admin':'1',...extra},body:JSON.stringify(body)});
+    assert.equal((await diagnose({...diagnosticBody,authority:'editor_reviewed'})).status,422);
+    assert.equal((await diagnose({...diagnosticBody,blobSha:'b'.repeat(40)})).status,409);
+    const noMigration=await diagnose(diagnosticBody);
+    assert.equal(noMigration.status,503,'missing migration fails closed');
+    assert.equal((await noMigration.json()).message,'Revisiones no disponibles.','must reach D1, not an unrelated transport failure');
+    assert.equal(cacheRequests,1);
+    const linkMigration=readFileSync('migrations/0003_private_link_reviews.sql','utf8').replace(/^--.*$/gm,'');
+    for(const statement of linkMigration.split(';').map(sql=>sql.trim()).filter(Boolean))await db.prepare(statement).run();
+    const diagnostic=await diagnose(diagnosticBody);
+    assert.equal(diagnostic.status,200,diagnostic.status===200?undefined:await diagnostic.text());
+    assert.equal(diagnostic.headers.get('cache-control'),'private, no-store');
+    const diagnosticReport=await diagnostic.json();
+    assert.equal(diagnosticReport.status,'hold');
+    assert.equal(diagnosticReport.diagnostics.find(d=>d.field==='web').reason,'review_required');
+    assert.equal(diagnosticReport.scope,'links_only_no_publication_authority');
+    assert.ok(!('receipt' in diagnosticReport));assert.ok(!JSON.stringify(diagnosticReport).includes(diagnosticBody.links.web));
+    assert.equal(cacheRequests,2);
+    cacheMode='redirect';assert.equal((await diagnose(diagnosticBody)).status,503);
+    cacheMode='mismatch';assert.equal((await diagnose(diagnosticBody)).status,409);
+    cacheMode='oversize';assert.equal((await diagnose(diagnosticBody)).status,503);
+    cacheMode='normal';
+    const beforeRejectedSource=cacheRequests;
+    for(const mode of ['oversize_commit','redirect_commit','oversize_clinic','redirect_clinic']){sourceMode=mode;assert.equal((await diagnose(diagnosticBody)).status,503);}
+    sourceMode='normal';assert.equal(cacheRequests,beforeRejectedSource);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM admin_link_review_events').first()).n,0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM clinic_proposals').first()).n,0);
+
 
     const overrideKey = crypto.randomUUID();
     const overrideBody = { expectedRevision: 0, temporarilyClosed: false, message: '', schedule: null, expiresAt: null };
@@ -187,20 +239,45 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(staleReplay.status, 409);
     assert.equal(staleReplay.headers.get('Idempotency-Replayed'), 'true');
 
-    const proposalKey = crypto.randomUUID();
-    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(proposal.status, 202);
-    const partialProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { direccion: detail.clinic.direccion }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(partialProposal.status, 202, await partialProposal.text());
-    const closedSchedule = { version: 1, timeZone: 'America/Costa_Rica', days: Array.from({ length: 7 }, () => ({ kind: 'closed' })), exceptions: [] };
-    const scheduleProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { schedule_v1: closedSchedule }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'horario', value: 'cerrado', references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    const scheduleResult = await scheduleProposal.json();
-    assert.equal(scheduleProposal.status, 202, JSON.stringify(scheduleResult));
-    const storedProposal = JSON.parse((await db.prepare("SELECT payload_json FROM clinic_proposals WHERE operation_id = ?").bind(scheduleResult.operationId).first()).payload_json);
-    assert.match(storedProposal.clinic.horarioTexto, /Domingo cerrado/);
-    assert.equal(storedProposal.clinic.categoriaHorario, 'Horario normal');
-    githubBlobSha = 'b'.repeat(40);
-    const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
-    assert.equal(remoteConflict.status, 409);
+    // The historical queue has no consumer. No intake, replay, or retry
+    // may create/alter rows, idempotency records, or send outbound requests.
+    const operationId=crypto.randomUUID(),marker='PRIVATE_MARKER_RETIRED';
+    const proposalKey=crypto.randomUUID();
+    await db.prepare("INSERT INTO clinic_proposals (operation_id,subject,idempotency_key,payload_hash,slug,base_commit,payload_json,status,stage,error_code,retryable,attempts) VALUES (?,?,?,?,?,?,?,'failed','tree','SOURCE_CONFLICT',1,2)").bind(operationId,'editor',proposalKey,'hash',slug,expectedCommit,JSON.stringify({evidence:marker})).run();
+    const snapshot=async()=>Promise.all(['clinic_proposals','admin_idempotency','admin_rate_buckets'].map(table=>db.prepare('SELECT * FROM '+table).all().then(r=>r.results)));
+    const before=await snapshot(),priorGithub=githubRequests;
+    const post=(path,body)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Vet24-Admin':'1','Idempotency-Key':proposalKey},body});
+    for(const path of ['/api/admin/clinic-proposals/','/api/admin/operations/'+operationId+'/retry/']){
+      for(const body of ['not JSON',JSON.stringify({slug,newClinic:false,evidence:marker,reason:marker})]){
+        const response=await post(path,body);
+        const malformed=body==='not JSON';
+        assert.equal(response.status,malformed?422:410);
+        assert.equal(response.headers.get('cache-control'),'private, no-store');
+        const result=await response.json();
+        assert.equal(result.error,malformed?'INVALID_BODY':'LEGACY_PROPOSALS_RETIRED');
+        assert.ok(!JSON.stringify(result).includes(marker));
+      }
+    }
+    assert.deepEqual(await snapshot(),before);
+    assert.equal(githubRequests,priorGithub);
+    const historical=await fetch('/api/admin/operations/'+operationId+'/');
+    assert.equal(historical.status,200);
+    const history=await historical.json();
+    assert.equal(history.status,'failed');assert.equal(history.stage,'tree');
+    assert.equal(history.errorCode,'SOURCE_CONFLICT');assert.equal(history.historicalRetryable,1);
+    assert.equal(history.retryable,0);assert.equal(history.processing,'legacy_retired');
+    assert.ok(!JSON.stringify(history).includes(marker));
   } finally { await mf.dispose(); }
+});
+
+
+test('compiled Worker contains no retired legacy Git writer',()=>{
+ const modules=readdirSync('dist/server',{recursive:true}).filter(p=>p.endsWith('.mjs'));
+ assert.ok(modules.length>0);
+ for(const path of modules){
+  const source=readFileSync(resolve('dist/server',path),'utf8');
+  assert.doesNotMatch(source,/admin\/clinic-proposal\/|proposal_runner_failed|EVIDENCE_NOT_FOUND/);
+ }
+ const build=JSON.parse(readFileSync('dist/server/wrangler.json','utf8'));
+ assert.equal((build.triggers?.crons??[]).length,0);
 });

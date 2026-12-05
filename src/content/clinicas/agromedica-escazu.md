@@ -1,4 +1,5 @@
----id: 8
+---
+id: 8
 nombre: "Hospital Veterinario Agromédica"
 provincia: "San José"
 zona: "Escazú"
@@ -14,7 +15,7 @@ hotelVerificacion: "confirmado"
 hotelFuente: "https://servicios.escazu.go.cr/empresas/hospital-veterinario-agromedica"
 atiendeExoticos: true
 cirugiaEmergencia: true
-web: "hospitalveterinario.cr"
+web: "https://hospitalveterinario.cr"
 facebook: ""
 instagram: ""
 slug: "agromedica-escazu"

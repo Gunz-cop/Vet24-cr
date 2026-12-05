@@ -1,178 +1,157 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { parseDocument, isMap, isScalar } from 'yaml';
+import {isKnownShortenerHost} from '../src/lib/known-shortener.ts';
+import {parseLinkzipCache,validLinkzipCache as validCache,isLinkzipAlias as alias,LINKZIP_CACHE_MAX_BYTES as maxBytes,LINKZIP_CACHE_MAX_ENTRIES} from '../src/lib/linkzip-cache-contract.ts';
 
-// Load API Key
-let apiKey = process.env.LINKZIP_API_KEY;
-if (fs.existsSync('.env')) {
-  const envContent = fs.readFileSync('.env', 'utf8');
-  const match = envContent.match(/LINKZIP_API_KEY\s*=\s*(.*)/);
-  if (match) {
-    apiKey = match[1].trim().replace(/^['"]|['"]$/g, '');
-  }
+const cachePath='src/linkzip-cache.json';
+const fields=['web','facebook','instagram'];
+const git=(args,maxBuffer=2*1024*1024)=>execFileSync('git',args,{encoding:'utf8',maxBuffer,stdio:['ignore','pipe','ignore']});
+const report=(code)=>console.log(code);
+const fatal=(code)=>{report(code);process.exitCode=1;};
+function publicUrl(field,value){
+ if(typeof value!=='string'||!value||value.length>2048||/[\s\\]/.test(value))return null;
+ // Preserve the public page's legacy cache key, never rewrite the destination.
+ const raw=value.startsWith('http')?value:field==='instagram'?'https://instagram.com/'+value.replace('@',''):'https://'+value;
+ try{
+  const u=new URL(raw);
+  if(!/^https:\/\//.test(raw)||u.protocol!=='https:'||u.username||u.password||u.port||u.hash||raw.includes('#')||
+   !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||
+   /\.(?:local|localhost|internal|invalid|test|example|onion|arpa)$/.test(u.hostname)||
+   isKnownShortenerHost(u.hostname))return null;
+  if(raw.includes('?')&&!(field==='facebook'&&u.pathname==='/profile.php'&&/^\?id=\d{1,24}$/.test(u.search)))return null;
+  if(field!=='web'&&(![field+'.com','www.'+field+'.com','m.'+field+'.com'].includes(u.hostname)||
+   u.pathname==='/'||/^\/(?:share|sharer(?:\.php)?|share\.php|dialog)(?:\/|$)/i.test(u.pathname)))return null;
+  return raw;
+ }catch{return null;}
 }
-
-if (!apiKey) {
-  console.warn('⚠️ LINKZIP_API_KEY not found in environment variables or .env file. The script will run in validation/dry-run mode without generating new shortened links.');
+function readLinks(text){
+ if(Buffer.byteLength(text)>maxBytes)return [];
+ const opening=/^---[ \t]*\r?\n/.exec(text);if(!opening)return [];
+ const rest=text.slice(opening[0].length),closing=/^---[ \t]*(?:\r?\n|$)/m.exec(rest);if(!closing)return [];
+ const doc=parseDocument(rest.slice(0,closing.index),{strict:true,uniqueKeys:true,merge:false});
+ if(doc.errors.length||doc.warnings.length||!isMap(doc.contents))return [];
+ return fields.flatMap(field=>{
+  const node=doc.get(field,true);
+  const url=isScalar(node)&&!node.tag?publicUrl(field,node.value):null;
+  return url?[{url,field}]:[];
+ });
 }
-
-const cachePath = './src/linkzip-cache.json';
-let cache = {};
-if (fs.existsSync(cachePath)) {
-  try {
-    cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-  } catch (err) {
-    console.error('Error reading cache file:', err);
-  }
+function exactCheckout(commit){
+ return git(['rev-parse','--verify','refs/remotes/origin/main^{commit}']).trim()===commit&&
+  git(['rev-parse','--verify','HEAD^{commit}']).trim()===commit&&
+  git(['symbolic-ref','--quiet','HEAD']).trim()==='refs/heads/main'&&
+  git(['status','--porcelain','--untracked-files=normal']).trim()==='';
 }
-
-const clinicasDir = './src/content/clinicas';
-if (!fs.existsSync(clinicasDir)) {
-  console.error(`Directory not found: ${clinicasDir}`);
-  process.exit(1);
+// Cooperating CLI executions serialize the entire batch via an exclusive
+// per-worktree lock. Never break a stale lock automatically.
+function acquireLock(){
+ const lock=join(git(['rev-parse','--absolute-git-dir']).trim(),'vet24-linkzip.lock');
+ const fd=fs.openSync(lock,'wx',0o600);
+ try{fs.writeFileSync(fd,String(process.pid),'utf8');fs.fsyncSync(fd);}
+ catch(err){fs.closeSync(fd);fs.unlinkSync(lock);throw err;}
+ return ()=>{fs.closeSync(fd);fs.unlinkSync(lock);};
 }
-
-const files = fs.readdirSync(clinicasDir).filter(f => f.endsWith('.md') || f.endsWith('.mdx'));
-
-const parseField = (frontmatter, field) => {
-  const regex = new RegExp(`^${field}:\\s*(.*)$`, 'm');
-  const match = frontmatter.match(regex);
-  if (match) {
-    return match[1].trim().replace(/^['"]|['"]$/g, '');
-  }
-  return '';
-};
-
-// Format URLs correctly for Linkzip API
-const formatUrl = (value, type) => {
-  if (!value) return null;
-  
-  // If it's already a short link, don't re-shorten
-  if (value.includes('linkzip.uk')) return null;
-
-  if (type === 'web') {
-    return value.startsWith('http') ? value : `https://${value}`;
-  }
-  if (type === 'facebook') {
-    return value.startsWith('http') ? value : `https://${value}`;
-  }
-  if (type === 'instagram') {
-    if (value.startsWith('http')) return value;
-    const cleanUsername = value.replace('@', '');
-    return `https://instagram.com/${cleanUsername}`;
-  }
-  return null;
-};
-
-async function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+// Publish the complete validated batch once, via a same-directory temporary
+// file and atomic rename. The lock prevents competing CLI writers, not
+// arbitrary editors that ignore it. Recheck the original bytes just before rename.
+function replaceCache(cache,expected){
+ if(!validCache(cache))throw Error('CACHE_INVALID');
+ const data=JSON.stringify(cache,null,2);
+ if(Buffer.byteLength(data)>maxBytes)throw Error('CACHE_LIMIT');
+ const stat=fs.lstatSync(cachePath);
+ if(!stat.isFile()||!fs.readFileSync(cachePath).equals(expected))throw Error('CACHE_CHANGED');
+ const temp=join(dirname(cachePath),'.linkzip-cache-'+randomUUID()+'.tmp');
+ let fd=null,created=false;
+ try{
+  fd=fs.openSync(temp,'wx',stat.mode&0o777);created=true;
+  fs.writeFileSync(fd,data,'utf8');fs.fsyncSync(fd);fs.closeSync(fd);fd=null;
+  if(!fs.lstatSync(cachePath).isFile()||!fs.readFileSync(cachePath).equals(expected))throw Error('CACHE_CHANGED');
+  fs.renameSync(temp,cachePath);created=false;
+ }finally{
+  if(fd!==null)fs.closeSync(fd);
+  if(created)fs.unlinkSync(temp);
+ }
 }
-
-async function run() {
-  console.log(`Analyzing ${files.length} clinic files...`);
-  let urlsToShorten = [];
-
-  for (const file of files) {
-    const filePath = path.join(clinicasDir, file);
-    const fileContent = fs.readFileSync(filePath, 'utf8');
-    
-    // Extract frontmatter block (everything between first --- and next ---)
-    const parts = fileContent.split('---');
-    if (parts.length < 3) continue;
-    const fm = parts[1];
-
-    const nombre = parseField(fm, 'nombre') || file.replace('.md', '');
-    const web = parseField(fm, 'web');
-    const facebook = parseField(fm, 'facebook');
-    const instagram = parseField(fm, 'instagram');
-
-    const links = [
-      { raw: web, type: 'web', label: 'Website' },
-      { raw: facebook, type: 'facebook', label: 'Facebook' },
-      { raw: instagram, type: 'instagram', label: 'Instagram' }
-    ];
-
-    for (const link of links) {
-      const formatted = formatUrl(link.raw, link.type);
-      if (formatted) {
-        urlsToShorten.push({
-          originalUrl: formatted,
-          clinicName: nombre,
-          type: link.label
-        });
-      }
-    }
+async function run(){
+ // Ordinary build and no-argument maintenance never read credentials or send data.
+ const args=process.argv.slice(2);
+ if(args.length===0){report('LINKZIP_DISABLED_EXPLICIT_PUBLIC_COMMIT_REQUIRED');return;}
+ if(args.length!==3||args[0]!=='--public-commit'||!/^[a-f0-9]{40}$/.test(args[1])||args[2]!=='--confirm-public'){
+  fatal('LINKZIP_INVALID_ARGUMENTS');return;
+ }
+ const commit=args[1];
+ // Local main tracking ref is not proof of public deployment. Require the
+ // operator to attest that every destination in the exact commit is public.
+ // Refuse branch/working-tree research and do not contact Git to fetch refs.
+ let release;
+ try{release=acquireLock();}catch{fatal('LINKZIP_LOCK_UNAVAILABLE');return;}
+ try{
+ if(!exactCheckout(commit)){
+  fatal('LINKZIP_PUBLIC_CHECKOUT_REQUIRED');return;
+ }
+ const apiKey=process.env.LINKZIP_API_KEY;
+ if(!apiKey){fatal('LINKZIP_KEY_REQUIRED');return;}
+ const expected=execFileSync('git',['show',commit+':'+cachePath],{maxBuffer:maxBytes,stdio:['ignore','pipe','ignore']});
+ const cache=parseLinkzipCache(expected);
+ if(!cache||!fs.lstatSync(cachePath).isFile()||!fs.readFileSync(cachePath).equals(expected)){
+  fatal('LINKZIP_CACHE_INVALID');return;
+ }
+ const usedAliases=new Set(Object.values(cache));
+ const entries=git(['ls-tree','-r','-z',commit,'--','src/content/clinicas']).split('\0').filter(Boolean);
+ if(entries.length>8192){fatal('LINKZIP_CATALOG_LIMIT');return;}
+ const missing=new Map();
+ let skipped=0;
+ for(const entry of entries){
+  const m=/^100644 blob ([a-f0-9]{40})\t(src\/content\/clinicas\/[a-z0-9-]+\.mdx?)$/.exec(entry);
+  if(!m){skipped++;continue;}
+  const size=Number(git(['cat-file','-s',m[1]],1024).trim());
+  if(!Number.isSafeInteger(size)||size>maxBytes){skipped++;continue;}
+  for(const item of readLinks(git(['cat-file','blob',m[1]],maxBytes+1024))){
+   if(!Object.hasOwn(cache,item.url)&&!missing.has(item.url))missing.set(item.url,item);
   }
-
-  // Filter out URLs that are already cached AND deduplicate to avoid hitting rate limits on duplicate URLs
-  const seenUrls = new Set();
-  const missingUrls = [];
-  for (const item of urlsToShorten) {
-    if (!cache[item.originalUrl] && !seenUrls.has(item.originalUrl)) {
-      seenUrls.add(item.originalUrl);
-      missingUrls.push(item);
-    }
-  }
-  
-  console.log(`Found ${urlsToShorten.length} total URLs.`);
-  console.log(`Missing from cache (deduplicated): ${missingUrls.length} URLs.`);
-
-  if (missingUrls.length === 0) {
-    console.log('✅ All URLs are already cached. Nothing to shorten.');
-    return;
-  }
-
-  if (!apiKey) {
-    console.log('❌ Cannot shorten missing URLs because LINKZIP_API_KEY is not set.');
-    return;
-  }
-
-  console.log(`Shortening ${missingUrls.length} links using Linkzip API (with rate limit delay)...`);
-  
-  let successCount = 0;
-  for (let i = 0; i < missingUrls.length; i++) {
-    const item = missingUrls[i];
-    console.log(`[${i + 1}/${missingUrls.length}] Shortening ${item.type} for ${item.clinicName}...`);
-    
-    try {
-      const response = await fetch('https://linkzip.uk/api/v1/links', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          longUrl: item.originalUrl,
-          title: `${item.clinicName} - ${item.type}`,
-          category: `Vet24 ${item.type}`
-        })
-      });
-
-      const data = await response.json();
-      
-      if (response.ok && data.shortUrl) {
-        cache[item.originalUrl] = data.shortUrl;
-        successCount++;
-        console.log(`   └─ Success: ${data.shortUrl}`);
-        
-        // Write incrementally to avoid losing progress in case of error
-        fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2), 'utf8');
-      } else {
-        console.error(`   └─ Error: ${data.error || response.statusText}`);
-      }
-    } catch (err) {
-      console.error(`   └─ Request failed for ${item.originalUrl}:`, err.message);
-    }
-
-    // Add a delay (e.g. 1500ms) to stay within rate limits (60/min)
-    if (i < missingUrls.length - 1) {
-      await delay(1500);
-    }
-  }
-
-  console.log(`Finished processing. Shortened ${successCount}/${missingUrls.length} new links.`);
+ }
+ if(Object.keys(cache).length+missing.size>LINKZIP_CACHE_MAX_ENTRIES){fatal('LINKZIP_CATALOG_LIMIT');return;}
+ report('LINKZIP_CANDIDATES_'+missing.size+'_SKIPPED_FILES_'+skipped);
+ let success=0,failed=0;
+ for(const [index,item] of [...missing.values()].entries()){
+  try{
+   // Only the public URL and a generic type are sent. No clinic title, body,
+   // evidence, credentials in URL, or arbitrary provider error in logs.
+   const response=await fetch('https://linkzip.uk/api/v1/links',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
+    headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
+    body:JSON.stringify({longUrl:item.url,title:'Vet24 '+item.field,category:'Vet24 '+item.field})
+   });
+   if(!response.ok){void response.body?.cancel().catch(()=>{});throw Error('HTTP');}
+   const reader=response.body?.getReader();if(!reader)throw Error('BODY');
+   const bytes=new Uint8Array(8192);let used=0;
+   try{
+    while(true){const chunk=await reader.read();if(chunk.done)break;
+     if(chunk.value.byteLength>bytes.length-used)throw Error('SIZE');
+     bytes.set(chunk.value,used);used+=chunk.value.byteLength;}
+   }finally{void reader.cancel().catch(()=>{});reader.releaseLock();}
+   const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used)));
+   if(!alias(data?.shortUrl))throw Error('ALIAS');
+   if(usedAliases.has(data.shortUrl)){
+    failed++;report('LINKZIP_ALIAS_COLLISION');break;
+   }
+   usedAliases.add(data.shortUrl);
+   cache[item.url]=data.shortUrl;
+   success++;
+  }catch{failed++;report('LINKZIP_REQUEST_FAILED');break;}
+  if(index<missing.size-1)await new Promise(resolve=>setTimeout(resolve,1500));
+ }
+ // Fail the entire local batch if any provider result was uncertain or
+ // collided: even the first alias in a collision may resolve incorrectly.
+ if(failed){fatal('LINKZIP_BATCH_DISCARDED');return;}
+ if(success){
+  if(!exactCheckout(commit)){fatal('LINKZIP_CHECKOUT_CHANGED');return;}
+  try{replaceCache(cache,expected);}catch{fatal('LINKZIP_CACHE_WRITE_FAILED');return;}
+ }
+ report('LINKZIP_COMPLETE_'+success+'_FAILED_0');
+ }finally{release();}
 }
-
-run().catch(err => {
-  console.error('Fatal execution error:', err);
-  process.exit(1);
-});
+run().catch(()=>fatal('LINKZIP_FATAL'));

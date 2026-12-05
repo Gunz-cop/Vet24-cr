@@ -1,4 +1,5 @@
-﻿---id: 19
+---
+id: 19
 nombre: "IVDSA Santa Ana"
 provincia: "San José"
 zona: "Santa Ana"
@@ -16,7 +17,7 @@ atiendeExoticos: true
 cirugiaEmergencia: true
 atiendeGranja: true
 atiendePeces: false
-web: "ivdsa.com"
+web: "https://ivdsa.com"
 facebook: ""
 instagram: ""
 slug: "ivdsa-santa-ana"

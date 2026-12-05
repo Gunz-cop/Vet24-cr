@@ -66,6 +66,8 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 | Control | Estado |
 | --- | --- |
 | **Apagado por defecto:** `ADMIN_ENABLED="false"` y `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ADMIN_SUBJECTS` vacíos. Con eso, el panel responde 503 | Aplicado |
+| **Cloudflare Access ya protege el panel en el borde** (comprobado el 2026-11-29 por la API y con `curl`): aplicación «Vet24 administración por rutas», tipo autoalojada, sesión de 24 h, destinos `vet24cr.com/admin/*` y `vet24cr.com/api/admin/*`, con una política que permite un solo correo del dueño. `/admin/…` y `/api/admin/…` redirigen al inicio de sesión de Access para cualquier visitante. Los valores desplegados del Worker confirman que el panel sigue apagado: `ADMIN_ENABLED=false`, `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD` vacíos y ningún sujeto en `ADMIN_SUBJECTS` | Aplicado y verificado |
+| `/admin` **sin barra final** no entra en la regla de Access (`/admin/*`): llega al Worker, que responde 503 porque el panel está apagado. Cuando se encienda, la verificación del JWT en el Worker lo rechazaría igualmente (defensa en profundidad), pero conviene añadir `vet24cr.com/admin` como destino de la aplicación de Access | **Pendiente** (menor) |
 | Cuando se encienda: verifica el JWT de Cloudflare Access con `jose` (RS256, emisor, audiencia y `exp`/`nbf`/`sub` obligatorios) con JWKS remoto en caché | Implementado, sin probar en producción |
 | Lista de sujetos autorizados (`ADMIN_SUBJECTS`) | Implementado |
 | Solo responde en los orígenes de `ADMIN_ORIGIN`; si no, 403 | Aplicado |
@@ -77,7 +79,9 @@ Controles confirmados en `src/lib/admin/auth.ts` y `src/middleware.ts`.
 
 | Endpoint | Control |
 | --- | --- |
-| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). **Mientras el secreto no exista se usa una sal de reserva pública, que no protege contra fuerza bruta**; el dueño debe crearlo (ver §7) |
+| `/api/report-incorrect` (POST) | Valida tipos y longitudes (clínica 200, motivo 120, descripción 5000, contacto 320); límite de 3 reportes por IP cada 15 minutos (consulta a D1 con parámetros). **auditada y aprobada (2026-11-29)** (2026-11-28): solo acepta `Origin: https://vet24cr.com` (`http://localhost:*` solo en desarrollo); otro `Origin` o ausencia de `Origin` → 403 `FORBIDDEN_ORIGIN`, también para curl y similares (decisión deliberada: el formulario del sitio siempre envía `Origin`; la cabecera es falsificable fuera de un navegador, así que esto frena el abuso desde otras webs, no a un script). La IP se guarda como HMAC-SHA-256 con la sal `REPORT_IP_SALT` (`src/lib/report-guard.ts`). El secreto `REPORT_IP_SALT` **existe en producción desde el 2026-11-29** (se creó por la API de Cloudflare a petición del dueño); si faltara, se usaría una sal de reserva pública que no protege contra fuerza bruta. Su efecto sobre un reporte real aún no se ha observado (ver el Historial) |
+| `/api/report-incorrect` (POST) — **Turnstile** | **Implementado el 2026-11-30; auditada y aprobada; desplegada y verificada en producción el 2026-11-30** (rama `seguridad/vet24-turnstile`). Orden: `Origin` → cuerpo → Turnstile → límite por IP y guardado; no sustituye a los otros controles. Módulo puro `src/lib/turnstile.ts` (verifica contra `siteverify` con `secret`, `response` y `remoteip` = `CF-Connecting-IP`; `fetch` inyectable). Token ausente o vacío → `missing-token` sin llamar a la red; `success:false` o `hostname` distinto de `vet24cr.com` → `rejected`; red caída, respuesta no JSON o estado no 2xx → `unavailable`. El endpoint responde 400 `{"error":"CAPTCHA"}` (ausente o rechazado) y 503 `{"error":"CAPTCHA_UNAVAILABLE"}`. **Falla cerrado:** sin el secreto `TURNSTILE_SECRET_KEY` responde 503 y registra `console.error`; solo con `import.meta.env.DEV` usa la clave secreta de prueba de Cloudflare. **Clave pública del sitio** (no es secreta, está en el código, `src/lib/turnstile.ts`): `0x4AAAAAAGY6BYsR5oe2nf5P`; en desarrollo se usa la de prueba `1x00000000000000000000AA`. **Secreto `TURNSTILE_SECRET_KEY`:** lo creó el dueño en el Worker el 2026-11-29; nunca está en el repo y esta tarea no lo leyó. Formulario (`src/pages/clinica/[slug].astro`): widget con `api.js` (`async defer`, render explícito), el botón no envía sin token (muestra un aviso), el token va como `turnstileToken` y el widget se reinicia tras cualquier error. Un token de prueba en producción no pasaría: las claves de prueba devuelven `hostname: example.com`, que solo se admite en desarrollo |
+| `/api/report-incorrect` (POST) — **Turnstile: `hostname` obligatorio y tiempo máximo** | **2026-11-30 — auditada, desplegada y verificada (2026-11-30)** (rama `seguridad/vet24-turnstile-hostname`). Tras `success:true`, `verifyTurnstile` exige que `hostname` exista, sea una cadena y coincida con `vet24cr.com` (con `allowDevHostnames`, también `localhost` y `example.com`); ausente, `null`, vacío, no cadena o distinto → `rejected`. La llamada a `siteverify` lleva `signal: AbortSignal.timeout(5000)` (`TURNSTILE_VERIFY_TIMEOUT_MS`); si se agota o falla la red, el `catch` devuelve `unavailable` (comprobado en pruebas con `TimeoutError` y `AbortError`). Pruebas en `tests/unit/turnstile.test.ts` |
 | `/api/clinic-overrides/` | En la rama del motor, lectura de avisos públicos por sedes del catálogo, campos permitidos y `Cache-Control: no-store`. Pendiente de despliegue y verificación en producción. |
 | `/api/status-override` | Solo `GET` y `HEAD` |
 | `/api/analytics`, `/api/cron-check-links` | Retirados: responden 410 |
@@ -104,21 +108,25 @@ La ejecutó un auditor distinto de quien implementó. Se ejecutaron `npm run che
 
 **Incidente durante la verificación:** antes del despliegue, una petición de prueba con cuerpo `{}` y origen ajeno a producción devolvió 200 y **guardó un reporte vacío** («Sin clínica indicada», `contact` vacío) y probablemente envió un correo. Se hizo por descuido del auditor al preparar la comparación «antes». **Resuelto el 2026-11-29:** a petición del dueño se eliminó esa fila (id 14, creada el 2026-11-29 01:11:10). Se borró con una condición por `id`, `clinic_name`, `created_at` y `contact`, y afectó a 1 fila; quedan 13 reportes. No se tocó la fila id 11 (2026-09-06, motivo `verification`), que es anterior y ajena a la prueba.
 
-**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. Sigue pendiente crear el secreto `REPORT_IP_SALT`.
+**No verificado en producción:** que el formulario real de «reportar un dato incorrecto» siga funcionando con el filtro de origen (probar con un reporte real desde una ficha de clínica) y que la geolocalización funcione en el navegador con la nueva `Permissions-Policy`. El secreto `REPORT_IP_SALT` ya está creado (2026-11-29).
 
 ## 7. Pendientes
+
+0. ~~Turnstile: exigir `hostname` y poner tiempo máximo a `siteverify`~~ **Implementado el 2026-11-30, auditada, desplegada y verificada (2026-11-30)** (ver §5). Queda aplicar la misma corrección en linkzip.uk si procede.
 
 Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que corresponda con su fecha.
 
 1. Confirmar que DNSSEC pasó a `active` y anotar la fecha.
-2. **Crear el secreto `REPORT_IP_SALT`** (dueño; valor aleatorio largo, p. ej. `openssl rand -hex 32`; `wrangler secret put REPORT_IP_SALT` o panel de Cloudflare). Hasta entonces el endpoint usa la sal pública de reserva. Al crearlo cambian los hashes: el límite de 15 minutos se reinicia una vez, sin otro efecto.
+2. ~~Crear el secreto `REPORT_IP_SALT`~~ **Hecho el 2026-11-29.** Queda comprobar su efecto con el próximo reporte real: el `ip_hash` guardado debe medir 64 hex y no coincidir con el HMAC calculado con la sal de reserva pública. Al crearlo cambiaron los hashes: el límite de 15 minutos se reinició una vez, sin otro efecto.
 3. Definir una CSP. Hay que contar con los scripts en línea de Astro y con Ezoic, si se usa. Probar antes en `Content-Security-Policy-Report-Only`. Va en las dos vías (§3).
-4. Turnstile en `/api/report-incorrect`: necesita que el dueño cree el widget y las claves (sitio y secreta) en Cloudflare. No implementado.
-5. Cuando se encienda el panel: crear la aplicación en Cloudflare Access, rellenar las cuatro variables y probar el flujo completo. Hoy ese camino está implementado, pero nunca se ejercitó con Access real.
+4. ~~Turnstile en `/api/report-incorrect`~~ **Implementado el 2026-11-30** (ver §5): el dueño creó el widget y el secreto `TURNSTILE_SECRET_KEY` el 2026-11-29. Auditado y desplegado el 2026-11-30 y de despliegue; tras desplegar, probar un reporte real desde una ficha.
+5. **Encender el panel (decisión del dueño):** la aplicación de Access ya existe (ver §4). Falta poner en el Worker `ACCESS_TEAM_DOMAIN` (`long-base-d235.cloudflareaccess.com`), `ACCESS_AUD` (la AUD de esa aplicación), `ADMIN_SUBJECTS` (el identificador del administrador) y `ADMIN_ENABLED=true`, añadir `vet24cr.com/admin` a los destinos de Access, y probar el flujo completo. Ese camino de verificación del JWT está implementado y probado con pruebas unitarias, pero nunca se ejercitó con Access real.
 6. Decidir si se desactivan `workers_dev` y `preview_urls` en `wrangler.toml` (no se tocó; ver §2 y «Sin verificar»).
 7. Añadir Dependabot y un paso de revisión de dependencias al CI.
 8. Reglas personalizadas en la zona (límite de peticiones sobre `/api/*`). Hoy no hay ninguna.
 9. Auditar y desplegar lo marcado «auditada y aprobada (2026-11-29)» (§3 y §5) y comprobar con `curl -I` en producción, tanto en una página dinámica (`/clinica/...`) como en un asset estático.
+
+10. **Gate de integridad de fichas (deuda y revisión territorial).** Implementado y probado, pero **no activo**: no hay workflow, CODEOWNERS ni check requerido. Juzga cada PR con el validador de la merge-base (`pull_request_target`, sin ejecutar código de la PR) y admite un único bootstrap verificable. Activación por fases, incluida la protección de `main` sin bypass para administradores: [ADR-001](admin/deuda/ADR-001-gate-deuda.md). Al activarlo, pasarlo a una tabla con su fecha.
 
 ## XML y XXE (revisado 2026-11-28)
 
@@ -130,21 +138,39 @@ Ordenados por valor frente a esfuerzo. Al resolver uno, se mueve a la tabla que 
 
 **Cloudflare:** no hay un ajuste gratuito que configure parsers de XML. XXE se evita en el parser. En este repo no hace falta una regla de zona, porque ningún endpoint acepta XML.
 
+## Resultado de la verificación de Turnstile en producción (2026-11-30)
+
+Auditado de forma independiente y desplegado. Comprobado sin guardar datos (la tabla `reports` siguió con 13 filas, último id 13):
+
+| Qué | Resultado |
+| --- | --- |
+| `POST /api/report-incorrect/` con cuerpo válido y **sin** token | 400 `CAPTCHA` |
+| Con un token **falso** | 400 `CAPTCHA` (el secreto real está configurado; un 503 habría indicado secreto ausente o Cloudflare caído) |
+| Con `Origin` ajeno | 403 `FORBIDDEN_ORIGIN` (sigue evaluándose antes del captcha) |
+| La ficha `/clinica/agromedica-escazu` | Incluye la clave pública `0x4AAAAAAGY6BYsR5oe2nf5P` |
+| `/`, ficha, `/api/catalog.json`, cabeceras de seguridad | 200 y presentes |
+
+**Observaciones de la auditoría:** (1) la llamada a `siteverify` no tiene tiempo máximo (en linkzip.uk sí lo tiene); falla cerrado igualmente, pero conviene añadirlo. (2) En el build de producción el hostname devuelto por Cloudflare debe ser `vet24cr.com`: por eso las claves de prueba solo funcionan en desarrollo. (3) En los tests de extremo a extremo, una prueba de geolocalización (`tier2-boundaries` n.º 28) falló una vez al correr con todas las demás y pasó 6 de 6 sola: es inestable por tiempos y no depende de esta rama.
+
 ## Sin verificar
 
 No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
-- Aplicaciones y políticas de Cloudflare Access (el token no mostró ese permiso).
+- Aplicaciones y políticas de Cloudflare Access: **ya comprobadas para Vet24** (ver §4, 2026-11-29). Siguen sin comprobarse las de los otros sitios (no hay aplicaciones de Access para ellos).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
 - Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
 - Las cabeceras en producción: ya se comprobaron en producción el 2026-11-29 (ver §6b).
 - Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
-- Que `REPORT_IP_SALT` exista en Cloudflare (no se pudo ni se debía consultar).
+- El efecto real de `REPORT_IP_SALT` sobre un reporte guardado (el secreto existe, comprobado en la lista de secretos del Worker, pero no se escribió un reporte de prueba).
 - El endpoint `/api/report-incorrect` de extremo a extremo con D1 y correo reales: las pruebas del `Origin` y de la sal son de unidad (el módulo importa `cloudflare:workers`, que Node no carga).
+- El camino **exitoso** de Turnstile con el widget real en producción (un reporte completo con token válido): no se probó para no guardar datos ni enviar correo. El 2026-11-30 se comprobó que el secreto real funciona (cuerpo válido sin token o con token falso → 400 `CAPTCHA`, nunca 503) y que los reportes siguieron en 13. Falta que el dueño envíe un reporte real desde una ficha de clínica y lo borre si quiere.
+- Con `wrangler dev` sobre el build de producción el camino «token válido → guardado» no es alcanzable con claves de prueba (el hostname `example.com` se rechaza a propósito); se probó con `astro dev`, donde `import.meta.env.DEV` es true.
+- El formulario llama a `/api/report-incorrect` sin barra final: con `trailingSlash: always`, `astro dev` responde 404 y el Worker un 308 (que el navegador reenvía como POST con cuerpo). No se cambió (fuera de alcance) ni se verificó en producción.
+- Que `X-Frame-Options: SAMEORIGIN` y `Permissions-Policy` no afecten al widget en producción: en local el widget de prueba se incrusta bien, pero esas cabeceras solo las añade el Worker de producción en el borde; no se comprobó contra `vet24cr.com`.
 - Rutas de `src/lib/admin/` más allá de `auth.ts`: autorización por operación, validación de propuestas y escritura en D1.
-- La tarea programada (`crons = ["* * * * *"]` en `wrangler.toml`): su código no se revisó.
-- Protección de la rama `main` y accesos al repositorio en GitHub.
+- ~~La tarea programada (`crons`)~~: ya no existe; `wrangler.toml` no tiene `[triggers]` y `src/worker.ts` no define `scheduled` (retirado por H-11; comprobado en la auditoría posterior del 2026-12-05).
+- Protección de la rama `main` y accesos al repositorio en GitHub. Hay una configuración propuesta en el [ADR-001](admin/deuda/ADR-001-gate-deuda.md); no se aplicó ni se leyó la configuración remota.
 - Escaneo completo (ASVS por requisito, pruebas de intrusión o análisis de dependencias). Está por decidir si se hace.
 
 ## Historial
@@ -154,3 +180,130 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-11-28 | Primera versión. SSL a strict, TLS mínimo 1.2, HTTPS forzado y DNSSEC activado (pendiente de confirmar). |
 | 2026-11-28 | Añadida la revisión de XML y XXE. |
 | 2026-11-28 | Cabeceras de seguridad en `public/_headers` y en el Worker (HSTS sin `includeSubDomains`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` con `geolocation=(self)`); sin CSP. `/api/report-incorrect`: comprobación de `Origin` y hash de IP con sal (`REPORT_IP_SALT`, sal de reserva si falta). Todo **auditada y aprobada (2026-11-29)**. Turnstile y `workers_dev` sin tocar. |
+| 2026-11-29 | Comprobado por la API que Cloudflare Access protege `/admin/*` y `/api/admin/*`, que el panel sigue apagado y que el Worker no tenía secretos. Anotado el hueco menor de `/admin` sin barra. |
+| 2026-11-30 | **Turnstile en `/api/report-incorrect` y en el formulario de reporte** (rama `seguridad/vet24-turnstile`): módulo `src/lib/turnstile.ts`, verificación entre la validación del cuerpo y el límite por IP, widget con clave pública `0x4AAAAAAGY6BYsR5oe2nf5P`, secreto `TURNSTILE_SECRET_KEY` (creado por el dueño el 2026-11-29; no está en el repo). Falla cerrado. **Pendiente de auditoría y sin desplegar.** Probado en local solo con claves de prueba de Cloudflare (ver «Sin verificar»). |
+| 2026-11-29 | **Creado el secreto `REPORT_IP_SALT`** en el Worker `vet24-cr` (valor aleatorio de 64 caracteres generado en el momento, no guardado en ningún sitio; creado con la API de Cloudflare a petición del dueño). Verificado que existe (aparece en la lista de secretos), que el sitio sigue sirviendo y que el filtro de origen sigue dando 403. **Su efecto no se probó escribiendo un reporte de prueba** (para no enviar un correo ni dejar datos): se comprobará con el próximo reporte real, cuyo `ip_hash` debe seguir midiendo 64 hex y dejar de coincidir con el HMAC calculado con la sal de reserva pública. |
+| 2026-11-30 | `seguridad/vet24-turnstile` auditada de forma independiente (sin bloqueantes: 142 pruebas unitarias, e2e 109 pasan, falla cerrado sin secreto, con secreto que rechaza no se guarda nada) e integrada a `main`. Verificada en producción sin guardar datos. |
+| 2026-11-29 | Propuesto el gate de deuda de fichas con validador de confianza y bootstrap verificable (ADR-001). Sin activar; sin cambios en la configuración remota. |
+| 2026-11-30 | Anotado el pendiente de exigir `hostname` en la verificación de Turnstile y de añadir tiempo máximo a `siteverify` (prioridad baja). |
+| 2026-11-30 | **Turnstile: `hostname` obligatorio y tiempo máximo de 5 s en `siteverify`** (rama `seguridad/vet24-turnstile-hostname`, `src/lib/turnstile.ts`): sin `hostname` de tipo cadena que coincida → `rejected`; `AbortSignal.timeout(5000)`, y el agotamiento cae en `unavailable`. Pruebas nuevas en `tests/unit/turnstile.test.ts`; dos pruebas existentes pasaron a incluir `hostname: "vet24cr.com"` en la respuesta simulada. **Pendiente de auditoría y sin desplegar.** |
+| 2026-11-30 | `seguridad/vet24-turnstile-hostname` auditada de forma independiente (145 pruebas, 16 casos propios de hostname y corte del temporizador a los 5017 ms) e integrada a `main`; verificada en producción sin escribir datos (400 `CAPTCHA`, nunca 503; reportes siguen en 13). |
+
+### Candidato de control de adquisición P1 (inactivo)
+
+Revisión del 2026-11-29. El candidato Node exige grant por URL exacta, sede y procedencia, con vigencia y permiso de reutilización. DNS IPv4 cancelable, conexión por IP fijada, validación TLS del host, límites de respuesta y prohibición de redirecciones comprobados por pruebas sintéticas y HTTPS local. El control sigue inactivo y fuera del Worker. En «Sin verificar» para el piloto real quedan la política de salida, los grants editoriales y la revisión de privacidad antes de persistir resultados. [Auditoría de adquisición](auditorias/motor-fichas/transporte-revisado-p1.md)
+
+### Validación de enlaces de propuestas (candidato inactivo)
+
+Adaptador puro de diagnóstico por campo ligado a snapshot, sin red ni escrituras; no conectado al API/runner. En Sin verificar: autoridad del repositorio privado de revisiones, revalidación antes de encolar/escribir, alias del acortador, proyección pública de evidencia y pruebas de integración. No se considera control aplicado.
+
+### Registro privado de revisiones de enlaces (candidato inactivo)
+
+Migración 0003 y repositorio D1 interno: hashes de href/host, referencias opacas, snapshots, CAS de eventos, revocación y retiros sin reactivación. No contiene cuerpos de fuente ni URLs crudas; hashes no anonimizan. No aplicado en D1 remoto ni conectado a API/runner. Sin verificar: autenticación y autorización de escritores, aislamiento y retención D1 real, revalidación ante revocación, proyección de evidencia pública H-11 y resistencia a escrituras directas de DB.
+
+### Autorización editorial y revalidación de enlaces (candidato inactivo)
+
+Roles por subject autenticado y configuración privada del servidor; actor no tomado del formulario. Recibo privado ligado a snapshot/campos/revisiones, reconsulta D1 antes de cada futura operación; no MAC ni autorización global. Sin verificar: integración de guard/roles y configuración real, persistencia privada del recibo, carrera entre D1 y GitHub, proyección H-11, pruebas end-to-end. No conectado a rutas ni runner y no desplegado.
+
+### API de diagnóstico de enlaces (candidato deshabilitado)
+
+
+## Diagnóstico administrativo de solo lectura (candidato)
+
+POST `/api/admin/link-diagnostics/` para fichas existentes, detrás del guard Access y rol propose por subject. Por defecto deshabilitado; requiere ADMIN_LINK_DIAGNOSTICS_ENABLED=true y registro privado ADMIN_EDITORIAL_ROLES_JSON (no se configuraron). Valida esquema estricto, slug único, snapshot local, SHA de ficha en GitHub y blob SHA del caché comprometido; consulta solo D1 y API GitHub configurada, nunca URL aportada. Respuesta de códigos por campo, sin recibo privado, URLs, actor ni referencias. No encola ni escribe D1/Git, no concede autorización global. Prueba del Worker compilado: falta migración, snapshot incorrecto, autoafirmación inválida, diagnóstico hold y ninguna mutación. No se conecta aún al botón de guardar ni al runner; la propuesta legacy permanece sin este control, por lo que no activar escritura del flujo nuevo. Falta integración con UI, revalidación de outbox, control de carrera D1/Git y proyección H-11. Sin despliegue/configuración remota.
+
+### Diagnóstico visual administrativo (candidato)
+
+Consulta explícita de solo lectura, mapeo de códigos cerrados y render por textContent; respuestas viejas invalidadas al editar, timeout y cancelación. No modifica autorización de guardado, sin producción. Pendientes integración de escritura y control de coste de API; CI del Worker compilado añadida, no declarar aprobada hasta verificar.
+
+### Verificación del caché de diagnóstico (candidato)
+
+
+## Hito 23d — fallo de integración del diagnóstico y comprobación del caché
+
+CI 46334055522: 288/288 unitarias; Worker compilado 2/3, falla el contrato D1 al esperar 200 tras migración (503 genérico), E2E no ejecutadas. No se confirma causa raíz: el catch anterior ocultaba etapa. Se sustituye dependencia de import JSON ?raw y metadato SHA por verificación de bytes Contents API (base64, tamaño, blob SHA-1 Git, path/tipo/encoding), equivalencia exacta con el JSON del bundle y timeout AbortController; fixture devuelve metadatos completos. Dos pruebas de equivalencia y contrapruebas. Códigos internos cerrados de etapa sin valores ni errores externos. Límite de respuesta se comprueba tras lectura de API fija confiable, no es límite de streaming. CI pendiente; no declarar corregido hasta verificar. Sin cambios en main, Turnstile, fichas, D1 remoto ni escritor.
+
+### Frontera de publicación H-11 (candidato inactivo)
+
+Proyector Node solo de enlaces existentes: verifica blob y equivalencia, no copia cuerpo/evidencia privada ni escribe Git. No representa control de privacidad integral ni prueba autoridad; H-11 sigue abierta, escritor legacy no conectado, pendientes pruebas de marcador en solicitudes Git, outbox, revalidación y revisión independiente. [Contrato](admin/frontera-publicacion-privada.md).
+
+- CI 46334497461: 290/290 unitarias, Worker 2/3. Los códigos nuevos sitúan el fallo en cache_fetch, no se confirma todavía causa raíz. Se cambia redirect:error a manual (ninguna redirección se sigue, status no 2xx falla), separa etapa cache_body/cache_json y amplía fixture: contador de solicitudes, 302, hash alterado, comprobación de que ausencia de migración alcanza D1 y no falla por transporte. No rebajar expectativa 200 ni desactivar prueba. CI pendiente.
+
+- CI 46334758619 y 46334864840: 292/293 unitarias, falla caso positivo de proyección CRLF (blocked, sin código en aserción); Worker y E2E no ejecutados. Se conserva prueba positiva CRLF y se añade LF, imprime motivo cerrado si falla. Se compara mapa Astro por entradas propias (no prototipo del contenedor), y se exige además equivalencia de datos completos mediante clinicSchema.strict antes/después contra lector estricto, sin normalizar finales de línea ni relajar comparación de cuerpo/bytes. Se distinguen fallos de parseo, equivalencia Astro y lector estricto; causa raíz por confirmar en CI. No se activa escritor.
+
+### Outbox de publicación de enlaces (diseño, sin aplicar)
+
+Cola segregada y aprobación específica, CAS/lease, revalidación y reconciliación antes de efectos Git; sin código ni migración nueva, legacy no modificado. Sin verificar: implementación, transición legacy, retención, atomicidad no disponible entre D1/GitHub, gate de merge y auditoría. [Contrato](admin/frontera-publicacion-privada.md).
+
+- CI 46337015166 (#157): tipos aprobados, 292/294 unitarias, ambos positivos CRLF/LF fallan astro_projection_mismatch. Causa probable identificada en comparación del contenido con modo empty-with-spaces: relleno de posiciones de frontmatter cambia al cambiar longitud del escalar. Proyector utiliza modo remove para comparar cuerpo Astro sin relleno; mantiene comparación exacta de cuerpo lector estricto, mapas, schema y bytes esperados. Añade regresión específica que demuestra diferencia de padding y detección de cambio de cuerpo. Pendiente ejecución CI; no afirmar resuelto. Worker compilado sigue pendiente de ejecutar. No añadir funcionalidad hasta estabilizar.
+
+### Outbox segregado D1 (candidato inactivo)
+
+
+## Hito 24c — primera unidad del outbox privado (inactivo)
+
+Base estable aeb54fe, CI 46337955947 success: 295/295 unitarias, 3/3 Worker, verificador URL y dry-run aprobados; 109 E2E primera ejecución + una flaky de proximidad aprobada, 11 omitidas. Se confirma corrección de padding Astro LF/CRLF y contrato del Worker. Migración aditiva 0004, tablas separadas intención/estado, permiso publish_links sin asignación real, escritura interna de sobre estricto con UUID servidor, aprobación única, hash canónico, plazo máximo 24h y batch transaccional. CAS de lease 120s acotado a vencimiento, hold por caducidad y cuarentena reconcile_required sin reintento automático. Cuatro pruebas Miniflare, CI pendiente. El módulo no acredita por sí solo aprobación humana, origen del artefacto ni hashes contra bytes, no revalida D1/roles para efectos Git y no ejecuta red. No hay endpoints, cron, avance de etapas remotas ni migración aplicada. La autoridad debe venir del futuro servicio privado de aprobación exacta y revalidación antes de cada efecto. No cambia legacy ni resuelve H-11. Pendiente prueba de filas legacy, operación de efectos, retención y auditoría. No activar producción.
+
+### Endurecimiento Turnstile (solo rama, pendiente CI)
+
+
+## Hito 24d — sincronización de main y endurecimiento Turnstile
+
+CI 46338815768 success: 299/299 unitarias, 3/3 Worker, 110 E2E aprobadas, 11 omitidas, 0 flaky. Main 1eb0e5b solo añadió dos líneas al registro (hostname ausente y timeout pendientes); blobs de Turnstile y pruebas sin cambios respecto de b0e2bdb. Se incorpora main como segundo padre y se preserva su nota. En rama de integración se exige hostname exacto string incluso en dev (allowlist dev existente), se cancela fetch/lectura a los 5s con AbortController y se rechazan 3xx sin seguirlos. Tres pruebas nuevas (hostname ausente/mal tipado, redirect, timeout simulado) y ajuste del caso positivo. No se consulta secreto ni se envía reporte real; CI pendiente y no desplegado. No se modifica main ni linkzip.uk; pendiente del mantenedor coordinar cambio con otros repos. No activar el flujo de publicación.
+
+### Comprobación previa a blob (simulación, inactiva)
+
+
+## Hito 24e — comprobación previa al primer blob (simulación)
+
+Se añade scripts/clinics/prepare-simulated-link-blob.ts: lectura primary de intención/lease, comprobación de actor publish_links, aprobación referenciada, base y ruta, reproyección de bytes desde fuente comprometida, SHA256 y SHA1 Git, revalidación D1 del recibo y segunda lectura de intención/lease. Reloj conservador: si la comprobación final cruza segundo se abstiene y requiere recomputar; no reanuda leases vencidas. Cuatro pruebas D1 locales con artefacto real sintético: bytes exactos, revocación, permisos/base/ruta/alias/lease, hash fabricado. Sin callbacks de escritura, sin Git real, sin persistencia de efecto ni transición de estado; se devuelve solo artefacto para simulación. El contexto de base/caché y aprobación sigue siendo dependencia confiable a implementar y auditar, no se prueba aquí contra GitHub ni se valida una aprobación humana independiente. No elimina carrera posterior al retorno. Falta registrar intención de efecto con CAS, simular pérdida de respuesta y reconciliar, después integrar escritor aislado. CI pendiente; Turnstile 85cd7c6 también pendiente. Sin despliegues ni migraciones remotas.
+
+## Hito 24f — conciliación de Turnstile con main actualizado
+
+Main d48cef6 incorpora la corrección auditada según su registro: hostname obligatorio y timeout 5s. Se integra como segundo padre, conservando las cuatro actualizaciones documentales y todas las pruebas de main, además de las pruebas de redirect y cancelación efectiva de nuestra rama. Se mantiene AbortController con temporizador hasta fin de lectura, redirect manual y constante pública TURNSTILE_VERIFY_TIMEOUT_MS de main; diferencia deliberada respecto a AbortSignal.timeout en main. No se reproduce ni verifica en producción lo informado por el mantenedor, no se consulta secreto ni se realizan reportes. CI 46342074626 success (302 unitarias, 3 Worker, 109 E2E + una flaky, 11 omitidas); 46342292450 success (306 unitarias, 3 Worker, 110 E2E, 11 omitidas, sin flaky). Nueva CI pendiente. Main no modificado. Se sigue con diario de efectos simulados, no escritura real.
+
+### Diario de efectos simulados (inactivo)
+
+
+## Hito 24g — diario de primera operación simulada (inactivo)
+
+Migración 0005 exclusiva de simulación (no registro real de efectos). Reserva atómica por operationId con lease/version y huellas exactas de intención; unique impide repetir incluso si queda prepared. Revalidación y reproyección antes/después de respuesta local falsa; 3 resultados sintéticos confirmed/lost_response/wrong_blob. Ante respuesta perdida o SHA distinto, reconcile_required, sin retry. Si falla persistencia de cuarentena, prepared sigue bloqueando reejecución; no se afirma que el estado se haya guardado. No hay transporte Git, callback de efectos, cron, permisos o transición del outbox. No se persisten bytes, enlaces ni datos de fuente en diario. Cuatro pruebas nuevas con D1: concurrencia, respuesta perdida, SHA erróneo, revocación antes de reserva. CI pendiente. Falta prueba de revocación entre etapas, reconciliación de objetos reales (todavía no autorizada), verificación de fuente/base/caché y aprobación humana, transición legacy y H-11. No aplicar migración remota. No confundir simulated_verified con blob real ni autorización de publicación.
+
+### Cálculo de objetos Git simulados (inactivo)
+
+
+## Hito 24h — cálculo verificable de árbol y commit simulados
+
+CI 46343037395 y 46343172210 success; última 312/312 unitarias, 3/3 Worker, 109 E2E + una flaky aprobada al reintento, 11 omitidas. Se añade plan-simulated-git-objects.ts: comprueba hash SHA-1 de bytes del commit base, reconstruye árbol raíz desde manifiesto plano de hojas, verifica hash contra commit (distingue commit/tree), exige path y blob original exactos, compara SHA-1 y SHA-256 del artefacto y confirmación simulada, sustituye un único blob con resto del árbol intacto, calcula commit sintético de padre único e identidad/mensaje fijos. Sin red, subprocess ni escrituras en módulo. Tres pruebas con Git nativo en repos temporales aislados, comparación de hash y diff exacto, manifiestos incompletos/duplicados/solapados, path y blob incorrectos. Alcance SHA-1, hasta 8192 hojas, 32 niveles, nombres UTF8, modos admitidos; no soporta árboles vacíos explícitos o manifiestos que no reconstruyan la raíz. El planificador no valida por sí mismo permisos, procedencia, base actual ni diario D1: requiere integración y revalidación futura. No es un ejecutor ni crea ramas o PR; CI pendiente. No aplicar migraciones ni publicar, H-11 abierta.
+
+### 2026-11-30 · CAS editorial del diario sintético (H26-02)
+
+El candidato local condiciona reserva y confirmación a la huella exacta del recibo, las últimas revisiones, ausencia de retiros por URL y dominio y vigencia según el reloj D1. Un resultado incierto exige reconciliación manual. En «Sin verificar» quedan D1 remoto, los adaptadores reales de publicación y la frontera de datos privados H-11. [Contrato y contrapruebas](admin/frontera-publicacion-privada.md#hito-262--cas-del-recibo-editorial)
+
+### Adquisición revisada H28.2d/e (candidata, no activada)
+
+En la rama de corrección: presupuesto por grupo de host, deduplicación estricta del plan, separación monotónica de intentos y cierre de la corrida si el transporte no confirma cancelación. El lote marca cruces de links entre sedes solo en el resultado interno. Las garantías son locales a una corrida y tienen las limitaciones descritas en el [informe](admin/auditorias/h28-2de-revision-funcional.md). Sin verificar: adaptación operativa, revisión independiente, despliegue y publicación H-11.
+
+### Preintegración H28.2f (candidata, sin activar)
+
+El preflight privado y el lote comparten el presupuesto por grupo de hosts y el rechazo de recursos duplicados; el adaptador comparte la sintaxis exacta de URL y el límite por grupo. No se emiten grants desde un plan bloqueado. Si el transporte no confirma la cancelación, la corrida permanece bloqueada y el lote conserva el valor vigente en lugar de devolver propuestas basadas en datos parciales, incluidas las de sedes anteriores. La señal de interrupción contiene solo un código cerrado. Sin verificar: revisión independiente, puente a operación real y frontera de publicación H-11. Ver [informe H28.2f](admin/auditorias/h28-2f-preintegracion.md).
+
+### Aceleración H28.3–H31 (candidata, sin activar)
+
+Sin cambios en controles de Cloudflare, cabeceras, panel de administración ni endpoints públicos. Cambios solo en código de investigación local (`scripts/clinics/`) y pruebas: el retiro de valores bloquea más notaciones (solo bloquea, nunca propone); el informe sintético añade `runStatus`, `linkWarnings` y cobertura consolidada con códigos y enteros fijos; el ensayo de 112 sedes usa el transporte revisado con dependencias inyectadas y sin red; el expediente privado y el puente editorial son módulos simulados que ningún archivo de runtime, build ni CI importa (comprobado por prueba de grafo), con marcadores privados ausentes de bytes proyectados, objetos Git simulados, texto de PR, auditoría y salidas públicas. El escritor legacy sigue retirado e inerte. **H-11 sigue abierta**; #46, #45 y #57 sin implementar. Sin verificar: revisión independiente, CI del SHA final, E2E con configuración de CI, integración D1+Git, gate de publicación y ejecutor aislado. Ver [relevo](admin/auditorias/relevo-aceleracion-codex.md) y el [inventario de puertas H-11](admin/auditorias/h31-preparacion-frontera-privada.md).
+
+### Auditoría posterior a H28.3–H31 (implementador, 2026-12-05; no es independiente)
+
+Hallazgos que afectan a lo que este registro presenta como aplicado (detalle y verificación en [auditoria-posterior-aceleracion.md](admin/auditorias/auditoria-posterior-aceleracion.md)); ningún control se cambió en esta rama:
+
+- **Panel de avisos (P1, reproducido):** un aviso con mensaje o `schedule` pero sin cierre se guarda con `is_temporarily_closed=1` y sin caducidad (`src/lib/admin/api.ts`, línea de `active`). Los endpoints públicos lo publican como cierre temporal. Pendiente de corrección en rama aparte.
+- **Identidad del panel (P2, reproducido):** `auth.ts` acepta como respaldo la cabecera `Cf-Access-Authenticated-User-Email` cuando el JWT no trae `email`. Hoy exige un JWT válido de la AUD; es latente.
+- **Idempotencia del panel (P2, estático):** una reserva en estado 102 no caduca.
+- **`/api/report-incorrect` (P2/P3):** el manejador POST no tiene pruebas; la prueba de «no seguir redirecciones» de Turnstile no detecta la mutación `redirect: "follow"`; el `catch` final devuelve `err.message`; hay un correo personal como destinatario por defecto y el cuerpo con el contacto se registra si falta el binding de correo.
+- **§5 de este registro:** `Access-Control-Allow-Methods` solo está en el bloque `/*` de `public/_headers` (activos), no en las respuestas del Worker; y `run_worker_first` también incluye `/` y `/api/clinic-overrides`.
+- **Sin verificar:** nada de lo anterior se probó en producción.
+
+
+### H32 · Consolidación de controles simulados del motor (2026-12-05)
+
+La rama candidata amplía las comprobaciones de CI y liga las decisiones del expediente simulado a su sede, snapshot y procedencia. La exportación exige el rol de editor de fixture. Su almacenamiento y sus roles pertenecen a la simulación. H-11 sigue abierta. Alcance y evidencia en el [informe H32](admin/auditorias/h32-consolidacion-aceleracion.md).

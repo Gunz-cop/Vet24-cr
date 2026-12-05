@@ -2,7 +2,7 @@ name: Stack verification
 
 on:
   push:
-    branches: [main, stack/astro-7]
+    branches: [main, stack/astro-7, fix/h32-consolidacion-motor]
   pull_request:
 
 permissions:
@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -21,10 +23,64 @@ jobs:
       - run: npm ci
       - run: npm run build:no-shorten
       - run: node scripts/verification/agent-markdown.mjs
+      - run: npm run check:runtime-boundary
+      - run: npm run check:runtime-bundle
       - run: npm run types:worker
       - run: git diff --exit-code -- worker-configuration.d.ts
       - run: npm run check
       - run: npm test
+      - run: npm run test:admin:worker
+      - run: node scripts/clinics/audit-catalog.ts HEAD > clinic-audit.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-audit.json","utf8")); console.log(JSON.stringify({clinicCount:r.clinicCount,parsedCount:r.parsedCount,errorCount:r.errorCount,warningCount:r.warningCount,byCode:r.byCode,coverage:r.coverage},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-audit
+          path: clinic-audit.json
+          retention-days: 7
+      - run: node scripts/clinics/plan-format.ts HEAD > clinic-format-plan.json
+      - run: cat clinic-format-plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-format-plan
+          path: clinic-format-plan.json
+          retention-days: 7
+      - run: node scripts/clinics/debt-candidates.ts HEAD > clinic-debt-candidates.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-debt-candidates.json","utf8")); console.log(JSON.stringify({clinicCount:r.clinicCount,affectedCount:r.affectedCount,candidateCount:r.candidateCount,blockingCount:r.blockingCount},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-debt-candidates
+          path: clinic-debt-candidates.json
+          retention-days: 7
+      - run: node scripts/clinics/plan-url-normalization.ts HEAD --page-preserving --exclude-gocha > clinic-url-plan.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-url-plan.json","utf8"));console.log(JSON.stringify({scope:r.scope,affectedRecords:r.affectedRecords,normalizable:r.normalizable,blocked:r.blocked,pageHrefUnchanged:r.pageHrefUnchanged,shortenedHrefUnchanged:r.shortenedHrefUnchanged,linkzipHits:r.linkzipHits,displayTextChanged:r.displayTextChanged,deferred:r.deferred,plans:r.plans},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-url-plan
+          path: clinic-url-plan.json
+          retention-days: 7
+      - name: Verify committed mechanical URL migration
+        run: node scripts/clinics/verify-url-normalization.ts fa9d36c4f039959cc7935976f9fff514b67839bd a826a1021f2b6b815c56b3a36dd09aae71896e68
+      - run: node scripts/clinics/check-sidecar-migration.ts HEAD
+      - run: node scripts/clinics/research-simulate.ts --synthetic > clinic-simulation.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-simulation.json","utf8"));console.log(JSON.stringify({scope:r.scope,caseCount:r.caseCount,passed:r.passed,metrics:r.metrics,cases:r.cases.map(c=>({name:c.name,pass:c.pass,checks:c.checks})),batch:r.batch,acceptance:r.acceptance,additionalContacts:r.additionalContacts},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-simulation
+          path: clinic-simulation.json
+          retention-days: 7
+      - run: node scripts/clinics/research-rehearse.ts --synthetic > clinic-rehearsal.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-rehearsal
+          path: clinic-rehearsal.json
+          retention-days: 7
+      - run: node scripts/clinics/prepare-p1.ts HEAD > clinic-p1-preparation.json
+      - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-p1-preparation.json","utf8"));console.log(JSON.stringify({scope:r.scope,catalogCount:r.catalogCount,parsedCatalogCount:r.parsedCatalogCount,sampleCount:r.sampleCount,sample:r.sample.map(s=>({slug:s.slug,parsed:s.parsed,issueCodes:s.issueCodes,sharedPhoneWith:s.sharedPhoneWith,sharedWebHostWith:s.sharedWebHostWith}))},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-p1-preparation
+          path: clinic-p1-preparation.json
+          retention-days: 7
       - run: npm run deploy:dry-run
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e

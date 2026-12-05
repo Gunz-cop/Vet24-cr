@@ -1,4 +1,5 @@
----id: 24
+---
+id: 24
 nombre: "Guanavet"
 provincia: "Guanacaste"
 zona: "Liberia"
@@ -16,7 +17,7 @@ atiendeExoticos: false
 cirugiaEmergencia: false
 atiendeGranja: true
 atiendePeces: false
-web: "guanavetcr.com"
+web: "https://guanavetcr.com"
 facebook: ""
 instagram: ""
 slug: "guanavet-liberia"

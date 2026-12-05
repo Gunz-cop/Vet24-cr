@@ -275,3 +275,9 @@ pre { white-space: pre-wrap; overflow: auto; max-width: 100%; }
     animation: none !important;
   }
 }
+
+.admin-link-diagnostics:not([hidden]) { display:grid; grid-template-columns:minmax(6rem, 1fr) minmax(0, 3fr); gap:.65rem 1rem; border-top:1px solid var(--admin-border); padding-top:.75rem; }
+.admin-link-diagnostics dt { font-weight:650; }
+.admin-link-diagnostics dd { margin:0; overflow-wrap:anywhere; }
+.admin-link-diagnostics dd p { margin:.15rem 0 .5rem; color:var(--admin-muted); }
+@media(max-width:560px) { .admin-link-diagnostics:not([hidden]) { grid-template-columns:1fr; gap:.2rem; } .admin-link-diagnostics dd { margin-bottom:.6rem; } }

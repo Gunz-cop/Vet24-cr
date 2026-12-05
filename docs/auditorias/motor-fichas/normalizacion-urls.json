@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "scope": "mechanical-format-only-not-factual-verification",
+  "baselineCommit": "fa9d36c4f039959cc7935976f9fff514b67839bd",
+  "approvedPlanRun": 46326471407,
+  "affectedRecords": 33,
+  "normalizedUrls": 62,
+  "deferred": [
+    {
+      "slug": "veterinaria-gocha-santo-domingo",
+      "field": "web",
+      "reason": "separate_editorial_proposal_61"
+    }
+  ],
+  "plans": [
+    {
+      "slug": "agromedica-escazu",
+      "path": "src/content/clinicas/agromedica-escazu.md",
+      "gitBlob": "6f21f5938eac1534cb30bfb3b82bfb73882316fd",
+      "beforeSha256": "62245364845c9c23556439ff6d4802fb7aa8e21b0d7754fb9f7d72865a9081f6",
+      "afterSha256": "bb45f824fe898fcefdbfc7174dcf809a53c706b521fca2cdea0f9f3abbfb344c",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "clinica-vet-san-juan-la-union",
+      "path": "src/content/clinicas/clinica-vet-san-juan-la-union.md",
+      "gitBlob": "abf06b02dbf82dc0a689404629c2a78c2382c3ea",
+      "beforeSha256": "9794fea36f20afbe691795f35b2bedcc826438dc87a8a93f7bd2c58d563ad9d8",
+      "afterSha256": "f40815e5532c2b10a552f645abffab6d9f299fcf519d9685ae586e7c065e7b7f",
+      "fields": [
+        "facebook"
+      ]
+    },
+    {
+      "slug": "clinica-veterinaria-alfarovet-santa-cruz",
+      "path": "src/content/clinicas/clinica-veterinaria-alfarovet-santa-cruz.md",
+      "gitBlob": "5bf50780556a78d374d72a39b3d48a86ba134c32",
+      "beforeSha256": "f01cbac8ab840064e40105b1f4031282c6e8e43b28afca5d0fac3a9f147d7b34",
+      "afterSha256": "b4799bba107c2d02e54369872e44ec9c5f746a740fe4e49559d78fd243f4c2ea",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "clinica-veterinaria-ramirez-heredia",
+      "path": "src/content/clinicas/clinica-veterinaria-ramirez-heredia.md",
+      "gitBlob": "66ef6827b8bbf355b3dcade179b2d57999097cb2",
+      "beforeSha256": "8a55451f22e5bf68992be4126139c6aea807394d3eb2d9fe78a4df35c221b9ad",
+      "afterSha256": "66c1c5f25b40f53907c02aca45ad33071e815a4f18d3774a208ed9250cbdfa55",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "farmacia-veterinaria-san-ramon",
+      "path": "src/content/clinicas/farmacia-veterinaria-san-ramon.md",
+      "gitBlob": "dec1fe4cb5395047ef5d7add191f970e268bee74",
+      "beforeSha256": "3835594849eae9d868460d941603ee1765e36e38224fd6494e9d550f81599406",
+      "afterSha256": "42a2a252e657a25dd67538148ed8717c661ade0981768748ceb058dea6d43443",
+      "fields": [
+        "facebook",
+        "web"
+      ]
+    },
+    {
+      "slug": "guanavet-liberia",
+      "path": "src/content/clinicas/guanavet-liberia.md",
+      "gitBlob": "e10c3f3997dae9a9bfe25a0df30465bc0029512a",
+      "beforeSha256": "76d401277743594f6bf096d06ee1ba6c449eb68415e3aac141791d30f8e36209",
+      "afterSha256": "76c769c943604b9f8370bc5fc4f78a2a94737e87d4e9229a62c5358a3e8792f3",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "hems-una-heredia",
+      "path": "src/content/clinicas/hems-una-heredia.md",
+      "gitBlob": "b6926781030a4593f4cac1f6050ed0af057d1812",
+      "beforeSha256": "04fd27cccef466e5df47461b3053a0ca62141060fb35367560ee801f3c21ef13",
+      "afterSha256": "9a0d731ff15b2322248706b545b31a98df687fa8b4b7767981ebe915ad8befb4",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "hospital-vet-drs-chacon-guadalupe",
+      "path": "src/content/clinicas/hospital-vet-drs-chacon-guadalupe.md",
+      "gitBlob": "2e17e1892f056032122486549a5b8745c92624fb",
+      "beforeSha256": "4181446e2ed2dcc990b5ea1afb29446229e61c84e7ae59b45bc986c491f39a7f",
+      "afterSha256": "d205bcddd3fe8269beeb9a8d58a62abf00751bfde449bc6e83c4d882be06f104",
+      "fields": [
+        "facebook"
+      ]
+    },
+    {
+      "slug": "hospital-vet-medical-care-heredia",
+      "path": "src/content/clinicas/hospital-vet-medical-care-heredia.md",
+      "gitBlob": "523b7cbf14dc29e119d77665e83f6f741cc8385b",
+      "beforeSha256": "061d0f5d30ad35448ac9048f5acf3b2388fbded805e24ddbccfbda86bce66792",
+      "afterSha256": "66486403f52dfb799e11f7a224c40f83451b70168bacfd32fc4856d3005febf2",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "hospital-vet-santamaria-alajuela",
+      "path": "src/content/clinicas/hospital-vet-santamaria-alajuela.md",
+      "gitBlob": "18a9372c37643ce5e93bce1cf7521839663a8c3d",
+      "beforeSha256": "0c927005cb7db7c3489dab714caec30d68fa4f5c1836d4ed095d7fc21dc3db73",
+      "afterSha256": "b58e878ddaff3b8c53899b7914ad45415e364716820cb020f18a758f4e0f7d1a",
+      "fields": [
+        "facebook",
+        "web"
+      ]
+    },
+    {
+      "slug": "ivdsa-santa-ana",
+      "path": "src/content/clinicas/ivdsa-santa-ana.md",
+      "gitBlob": "a8d2c9349d7cf39fecd35530ea5308667261b913",
+      "beforeSha256": "36984f1deac3ad3c4fbac3009de37552f437ff54299e5601d0eb78e42dfe6bec",
+      "afterSha256": "a16f8c71135f49f0acfc5503faf5e136fd88f215b8462c817c60500c7ff19f81",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "ivdsa-tres-rios",
+      "path": "src/content/clinicas/ivdsa-tres-rios.md",
+      "gitBlob": "b692af1863820b5b1a68729410814b379bc6aff8",
+      "beforeSha256": "8706f901936976fb2fcfa1dbeef74fd6b81caae81f06b186418dc7e8d0153a3e",
+      "afterSha256": "fdaeb514617e0e3b29defed1ee9980598d839f4f33d43bb2c6962e85581f7929",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-agromedica-san-rafael-alajuela",
+      "path": "src/content/clinicas/la-vete-agromedica-san-rafael-alajuela.md",
+      "gitBlob": "f652cf6906c5d6ef408408bdb2dbb61feed27574",
+      "beforeSha256": "88b87daeb404679fd6eee65ebde8db332bf90ed96f001798718e727edd7ef77b",
+      "afterSha256": "c2373954b5b4ef022440bfba5245ffe86c49b8e7ae5b42fbfecc90c1727a4f6b",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-alajuela",
+      "path": "src/content/clinicas/la-vete-alajuela.md",
+      "gitBlob": "0c5e8f961aad161bb9c92d7b2d5075ad80309218",
+      "beforeSha256": "48524d09e806f092730a1130498596663452e562dcc9d30c9dd2f07313e579f9",
+      "afterSha256": "3754aaf304a274c1f515e06c76135b748d5c07e7c63480317146a4adbff3c047",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-cariari-heredia",
+      "path": "src/content/clinicas/la-vete-cariari-heredia.md",
+      "gitBlob": "c2880bd7bedfc2bfc20fe3ccf6ad926adfb7dfd7",
+      "beforeSha256": "1eb83f14c34e56ed1d803c3bfe25bb8d1b7567d1558171134a8efaf692547564",
+      "afterSha256": "75c72059bcb1cd41bb9760679c548a0b47f31469065ea8a17b1bde7d3bf2f13d",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-curridabat",
+      "path": "src/content/clinicas/la-vete-curridabat.md",
+      "gitBlob": "f6d410ee31bc69dc16d82960f171835e0268b40f",
+      "beforeSha256": "a192c5a7628ca587810c22b302932fccef03e5e2f604e6200f49f7c1e3bedd52",
+      "afterSha256": "16e688fbea1c595ae32fff9e069fac47d5b0a1f785c41245bd686005bf553238",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-escazu",
+      "path": "src/content/clinicas/la-vete-escazu.md",
+      "gitBlob": "4b701d1fae357161858863248034527cf1c67018",
+      "beforeSha256": "17a2c0372893beedc54b2bce2c1a585a58d39f23eab83680d907c14de9a5e5ae",
+      "afterSha256": "817d8140538b52c55c6a894a6684eb55edeca79f6b7489a5d735a3675a2feccd",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-herradura-jaco",
+      "path": "src/content/clinicas/la-vete-herradura-jaco.md",
+      "gitBlob": "2c09edf42fb137e67ac6b1ac1743996b6997705f",
+      "beforeSha256": "55566da11de825446b470242ee21178b77af1b0fafac70ad4a49fdf94bceb235",
+      "afterSha256": "888a076a73aaa71ecfe0738c59c77a6362b52e6fd6cf86a234ce2dffc42e1b23",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-mall-oxigeno",
+      "path": "src/content/clinicas/la-vete-mall-oxigeno.md",
+      "gitBlob": "1486f25facb3a1a386bb0a9069f34a5b50bddbf2",
+      "beforeSha256": "188255d0433fb5cb4496f5632f1151b3c64bebc213982725783060e6c91a4c9a",
+      "afterSha256": "cfd3400aba6f253abf3d5e30cb5f88690808555c2f49caae0d34c38868a71096",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-san-francisco-dos-rios",
+      "path": "src/content/clinicas/la-vete-san-francisco-dos-rios.md",
+      "gitBlob": "9cecb72a6bd77df40ad8ef5f329cd595818b6478",
+      "beforeSha256": "71a87af918780f9aa8430774d759ef10dff6bd7db7d0b0ca6f3015a1535c641e",
+      "afterSha256": "b51381dd1a68521a25cab2c10c71fa72b13cb00483a3949e533579f76dbf0b6c",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "la-vete-san-pablo-heredia",
+      "path": "src/content/clinicas/la-vete-san-pablo-heredia.md",
+      "gitBlob": "d07474d5c71bab54578b0015de23f0a04df054b7",
+      "beforeSha256": "445aed9c8e10e7510d24934a8c451abe2103771a1c5bafa0c674a2a8b3437a82",
+      "afterSha256": "87714ef8184f838520502f26f56063b01369233b8c4191ba97137ccc04a78853",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "medical-pets-cartago",
+      "path": "src/content/clinicas/medical-pets-cartago.md",
+      "gitBlob": "51f76a1a38233898c4b2078a2d90fc77f5ff0573",
+      "beforeSha256": "65ffb0073c5642c663e364059113ae750b70e5d1c60d08cb09f9bc0ebdcb54d3",
+      "afterSha256": "6e72371ae431529f78ed86e5f013788f58495387cd62887805936c59005ab05e",
+      "fields": [
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "medical-pets-curridabat",
+      "path": "src/content/clinicas/medical-pets-curridabat.md",
+      "gitBlob": "b7b7a867e6a4513d3ad3b1841589ef165990dfdc",
+      "beforeSha256": "498e5fe1e586e042f804be4fe611c0d5ea1a28a480522e75d6e5aca625ba2c88",
+      "afterSha256": "6ba261f769981886b31fa0b4f731774c00f94a08f1688dd18044ac49aa33cf48",
+      "fields": [
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "naturalvet-san-ramon",
+      "path": "src/content/clinicas/naturalvet-san-ramon.md",
+      "gitBlob": "d38112cd5b0323ba6104971965e0ab499811735f",
+      "beforeSha256": "5a22cb1e3064d8e4bf8f038d68a7d0dda99477177119cc9dc704e93999675484",
+      "afterSha256": "3436e265af8a7b1d9595eb3f83f69b4fcb6c9460bceeb20b26f2b19d0dddcaaa",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "petopia-tibas",
+      "path": "src/content/clinicas/petopia-tibas.md",
+      "gitBlob": "2ef1c907a8b328c13beb2e753ae678e94e9e81cb",
+      "beforeSha256": "62713144e52d705f8443c52c1ee0a3c4072f4b87e1c81a97f4b1c0be2641e3ae",
+      "afterSha256": "264b4d2a770cebf4e01d500ffc6092e0ef3f153b4a7667eb9a826e0ad8b35f11",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "pets-plus-gravilias-desamparados",
+      "path": "src/content/clinicas/pets-plus-gravilias-desamparados.md",
+      "gitBlob": "3bfc5b6cc5f059c137d58f5e4d04462371b51de2",
+      "beforeSha256": "b9bcc104cce9166c5556e71f7fee2888d5e6514b8bb1e7167eca4c36a1f64ad3",
+      "afterSha256": "70fefd3485e0b5dcb04b909531e7407d2b288c886436b9eeaa7cd2fa660fdb85",
+      "fields": [
+        "facebook",
+        "instagram",
+        "web"
+      ]
+    },
+    {
+      "slug": "pets-plus-san-antonio-belen",
+      "path": "src/content/clinicas/pets-plus-san-antonio-belen.md",
+      "gitBlob": "76360b08cef99807c38843a21b868183aee80c84",
+      "beforeSha256": "f0de2622a6dba8a800432c667f9ad9f89af44341c321bed36eb5ed390f20f72c",
+      "afterSha256": "372318a9f77b9d147fead5e351a45e384cc26015aa7ed10d728db0f58f0933fb",
+      "fields": [
+        "web"
+      ]
+    },
+    {
+      "slug": "veterinaria-donde-chiza-27-abril",
+      "path": "src/content/clinicas/veterinaria-donde-chiza-27-abril.md",
+      "gitBlob": "8f69870ece5c8d8db6839f9dad86412a5252e8c9",
+      "beforeSha256": "219c8df4587dbe7f72dda29b55c2c7f2cb30dff208080a1e8f97d0ec0db540d6",
+      "afterSha256": "a2e14286fa01aa472f6b494fc211665e6c6e02f88e5eaf031a70c28771f1ef21",
+      "fields": [
+        "facebook"
+      ]
+    },
+    {
+      "slug": "veterinaria-el-tremedal-san-ramon",
+      "path": "src/content/clinicas/veterinaria-el-tremedal-san-ramon.md",
+      "gitBlob": "e25b4cf93c0f798c695ba35b9ad8e61c083698d9",
+      "beforeSha256": "9d7e0bef0c8ad622af8037d8ceb2f874e194a773ba92e92e61c1420111789c23",
+      "afterSha256": "4f98e8f10eafbbd5fa8a82c2a888128f0be9930682a65a80aa70fd9843161dff",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "veterinaria-la-isla-grecia",
+      "path": "src/content/clinicas/veterinaria-la-isla-grecia.md",
+      "gitBlob": "f983be8d8210013a6a9f1e96177177e5a9ea47fc",
+      "beforeSha256": "9640bda13f3fe0d0e54e3ac4167a108587604148bad3e55039d4545cf0068a33",
+      "afterSha256": "8f17536075c3407503fda5c5bfb1ff403f8d4f90f1f7de6e973889582bf52268",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "veterinaria-la-troja-san-ramon",
+      "path": "src/content/clinicas/veterinaria-la-troja-san-ramon.md",
+      "gitBlob": "6a98906fe8bea046ce786a22587cd830c75b5978",
+      "beforeSha256": "5c280dbf2e2745a3f42b5bc426548c473d1881605ee70284a15d341b7d475adf",
+      "afterSha256": "9fc9d0fd4c484a34fc35e62ecb385a3cb900021aecf481d2605529f8b0dc1195",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "veterinaria-muri-guapiles",
+      "path": "src/content/clinicas/veterinaria-muri-guapiles.md",
+      "gitBlob": "b70fac9d459dc3ddfabd0d5dd5b5e1349ecc52ad",
+      "beforeSha256": "b9376f094aeec8f746946333c440e978c6ba9642a098ee42eb8cb6784a104d29",
+      "afterSha256": "b7a845bec7c5bfd1a74b7d5b99f0ff198c3906918b26df62e0f8e4cde7a61264",
+      "fields": [
+        "facebook",
+        "instagram"
+      ]
+    },
+    {
+      "slug": "vitalvet-cartago",
+      "path": "src/content/clinicas/vitalvet-cartago.md",
+      "gitBlob": "7ec225a6201780a1065a377362ceb05749ce7963",
+      "beforeSha256": "ee18b8fec08c4ad500bf6ce850b6b2e71927b7d0e78b3012c18362853d203a75",
+      "afterSha256": "aa89b6a0ead96dc352d5fb5817a0a2269db8b8fc5c2a5434d4d544cfdb4a2da1",
+      "fields": [
+        "web"
+      ]
+    }
+  ]
+}

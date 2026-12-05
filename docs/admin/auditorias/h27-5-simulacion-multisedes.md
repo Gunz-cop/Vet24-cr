@@ -1,0 +1,13 @@
+# H27.5 — Coordinación multisedes y cobertura por campo
+
+Base `9a8ac6047c4f1657435a2a5f56905c40319bd0ab`, CI #199 success: 440 unitarias, 4 Worker, 109 E2E iniciales + una flaky resuelta, 11 omitidas, 26/26 escenarios individuales. Se añade `simulate-clinic-batch.ts`: lote finito secuencial con catálogo común, reloj fijo por sede no regresivo, targets únicos y presupuesto de 112 sedes, 256 solicitudes totales y 8 por sede. Rechaza plan inválido antes de iniciar transporte. Un HostCooldowns compartido por ejecución, sin reintentos ni persistencia; la siguiente sede de otro host no espera. El lote usa exclusivamente transporte inyectado, sin implementación de red. Los IDs de fuente pueden repetirse entre sedes: cada simulación tiene contexto independiente.
+
+## Evaluación
+
+`synthetic-batch.ts` define seis sedes ficticias independientes del piloto P1: 429, misma infraestructura diferida, host independiente, respuesta de otra sede, otra consulta al vencimiento exacto del cooldown y sede sin solicitudes. Oráculo exacto de orden de llamadas, identidad, candidatos aislados, cobertura y ausencia de llamadas indebidas. Esperados (pendientes de CI): seis sedes, cinco solicitudes, cuatro llamadas simuladas; dos teléfonos candidatos a propuesta, dos fuentes aceptadas, una identidad rechazada. Cada uno de los siete campos tiene denominador explícito: teléfono 6 planificados/2 con candidatos; web, Facebook, Instagram, nombre, zona y dirección 5 planificados/2 con candidatos y 1 no planificado. No confundir cobertura de candidatos con precisión o verificación. Las decisiones ausentes no se cuentan como éxito.
+
+Cinco pruebas nuevas: determinismo/aislamiento, denominadores, preflight, presupuesto y exportación minimizada. CLI v6 y CI incluyen `batch` y fallan si cualquiera de los oráculos falla; los 26 escenarios individuales permanecen sin cambios. Reproducir `node --test tests/unit/clinic-batch-simulation.test.ts` y `npm run research:simulate`. Suite local no ejecutada aquí; CI pendiente.
+
+## Límites
+
+Cooldown solo en memoria de una ejecución, no coordinación entre procesos, persistencia ni reanudación; el reloj fijo es sintético y no apto como reloj de red real. El lote no estima la precisión de las seis clínicas P1 reales ni afirma cobertura del catálogo completo. Los campos no soportados (p. ej. provincia, coordenadas, horarios/urgencias) no forman parte de estos siete denominadores. Sin datos reales, cambios de fichas, main, D1 o producción. H-11 abierta, #46 bloqueante, piloto real prohibido. Siguiente: consolidar evaluación funcional y criterios P1, explicitar campos no soportados y preparar una evaluación independiente de fixtures, sin activar red.
