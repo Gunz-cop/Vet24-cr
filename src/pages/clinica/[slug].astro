@@ -129,8 +129,8 @@ const hasDefinitiveSchedule = parsedLegacySchedule.status === 'parsed'
 const initialScheduleStatus = hasDefinitiveSchedule
   ? 'Horario reportado'
   : 'Verificando horario...';
-const scheduleAttr = parseScheduleToRules(horarioTexto, emergencias24h);
-const getOpeningHoursSpec = () => getOpeningHoursFromSchedule(horarioTexto, emergencias24h);
+const scheduleAttr = parseScheduleToRules(horarioTexto);
+const getOpeningHoursSpec = () => getOpeningHoursFromSchedule(horarioTexto);
 
 // Collect social media and website URLs for schema sameAs (must use original URLs for SEO)
 const schemaSameAs: string[] = [];
@@ -999,44 +999,14 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
 <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 <script>
+  import { evaluateScheduleAttr } from '../../lib/schedule-attr.ts';
+
   function init() {
-    function getCostaRicaTime() {
-      const now = new Date();
-      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-      const crTime = new Date(utc - (3600000 * 6));
-      return {
-        day: crTime.getDay(),
-        hour: crTime.getHours() + crTime.getMinutes() / 60
-      };
-    }
-
+    // Same resolver as the server and the directory (src/lib/schedule-attr.ts), in Costa Rica time.
+    // null = "por confirmar": unknown day, invalid or empty schedule. The emergency flag plays no part.
     function isOpenBySchedule(schedule: string): boolean | null {
-      if (!schedule) return null; // null = Por confirmar
-      if (schedule === '24h') return true;
-
-      const { day, hour } = getCostaRicaTime();
-      const rules = schedule.split(',').filter(Boolean);
-
-      return rules.some((rule) => {
-        const [daysPart, hoursPart] = rule.split(':');
-        if (!daysPart || !hoursPart) return false;
-
-        const [startDay, endDay = startDay] = daysPart.split('-').map(Number);
-        const [openHour, closeHour] = hoursPart.split('-').map(Number);
-        if ([startDay, endDay, openHour, closeHour].some(Number.isNaN)) return false;
-
-        const isDayMatch = startDay <= endDay
-          ? day >= startDay && day <= endDay
-          : day >= startDay || day <= endDay;
-
-        if (!isDayMatch) return false;
-
-        if (closeHour < openHour) {
-          return hour >= openHour || hour < closeHour;
-        }
-
-        return hour >= openHour && hour < closeHour;
-      });
+      const { state } = evaluateScheduleAttr(schedule);
+      return state === 'UNCONFIRMED' ? null : state === 'OPEN';
     }
 
     function updateDetailStatusBadges() {

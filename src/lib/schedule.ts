@@ -1,17 +1,15 @@
 import { directConfirmationSchema, emptySchedule, scheduleSchema, type ScheduleDay, type ScheduleV1 } from './clinic-schema.ts';
 export type { ScheduleDay, ScheduleV1 } from './clinic-schema.ts';
+import { evaluateScheduleAttr, getCostaRicaTime, type CostaRicaTime } from './schedule-attr.ts';
 
-export interface CostaRicaTime { day: number; hour: number; minute: number }
 export type ClinicOpenState = 'OPEN' | 'CLOSED' | 'UNCONFIRMED';
 export type ScheduleReason = 'scheduled' | 'unknown' | 'appointment' | 'invalid' | 'live_unavailable' | 'temporary_closed';
 export interface ScheduleEvaluation {
   isOpen: boolean; state: ClinicOpenState; reason: ScheduleReason; statusBadgeText: string; badgeClass: string;
 }
 
-export function getCostaRicaTime(date = new Date()): CostaRicaTime {
-  const shifted = new Date(date.getTime() - 6 * 3600_000);
-  return { day: shifted.getUTCDay(), hour: shifted.getUTCHours() + shifted.getUTCMinutes() / 60, minute: shifted.getUTCMinutes() };
-}
+export { getCostaRicaTime };
+export type { CostaRicaTime };
 
 function result(state: ClinicOpenState, reason: ScheduleReason): ScheduleEvaluation {
   return {
@@ -170,23 +168,11 @@ export function parseScheduleToRules(text: string, _emergencies = false): string
   return parsed.status === 'invalid' ? '' : serializeSchedule(parsed.schedule).scheduleAttr;
 }
 
-/** Compact legacy rules: omitted days remain unknown; malformed rules invalidate all. */
+/** Compact legacy rules: omitted days remain unknown; malformed rules invalidate all.
+ * The resolver itself lives in `schedule-attr.ts`, shared with the browser code. */
 export function evaluateSchedule(attr: string, time = getCostaRicaTime()): ScheduleEvaluation {
-  if (!Number.isInteger(time.day) || time.day < 0 || time.day > 6 || !Number.isFinite(time.hour) || time.hour < 0 || time.hour >= 24) return result('UNCONFIRMED', 'invalid');
-  if (!attr) return result('UNCONFIRMED', 'unknown');
-  if (attr === '24h') return result('OPEN', 'scheduled');
-  const schedule = emptySchedule();
-  try {
-    for (const rule of attr.split(',')) {
-      const match = /^(\d)(?:-(\d))?:(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(rule);
-      if (!match || Number(match[1]) > 6 || Number(match[2] ?? match[1]) > 6) throw new Error('Invalid rule');
-      const rawStart = Number(match[3]) * 60, rawEnd = Number(match[4]) * 60;
-      const start = Math.round(rawStart), end = Math.round(rawEnd);
-      if (Math.abs(rawStart - start) > 1e-7 || Math.abs(rawEnd - end) > 1e-7) throw new Error('Fractional minute');
-      for (const day of daysInRange(Number(match[1]), Number(match[2] ?? match[1]))) schedule.days = addScheduleInterval(schedule, day, start, end, true).days;
-    }
-    return evaluateDay(scheduleSchema.parse(schedule).days[time.day], Math.floor(time.hour * 60 + 1e-7));
-  } catch { return result('UNCONFIRMED', 'invalid'); }
+  const { state, reason } = evaluateScheduleAttr(attr, time);
+  return result(state, reason);
 }
 
 export interface OpeningHoursSpec {
