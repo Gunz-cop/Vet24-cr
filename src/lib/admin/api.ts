@@ -618,6 +618,8 @@ export async function clinicDetail(slug: string) {
   });
 }
 
+// A 102 reservation older than this is treated as abandoned by a dead request.
+const STALE_RESERVATION_SECONDS = 120;
 async function reserveIdempotency(
   db: Database,
   subject: string,
@@ -643,8 +645,19 @@ async function reserveIdempotency(
   if (!row) return fail(503, "LIVE_UNAVAILABLE", "No se pudo reservar la solicitud.");
   if (row.payloadHash !== payloadHash)
     return fail(409, "IDEMPOTENCY_CONFLICT", "La clave ya fue usada con otro payload.");
-  if (Number(row.status) === 102)
+  if (Number(row.status) === 102) {
+    // A reservation that never completed (the isolate died before its final write) must not
+    // block the same key forever. Only one retry can take it over, and only after the
+    // reservation is clearly stale; the writes it protects are themselves CAS/status-guarded.
+    const taken = await db
+      .prepare(
+        "UPDATE admin_idempotency SET created_at = datetime('now') WHERE subject = ? AND idempotency_key = ? AND payload_hash = ? AND status = 102 AND created_at <= datetime('now', ?)",
+      )
+      .bind(subject, key, payloadHash, `-${STALE_RESERVATION_SECONDS} seconds`)
+      .run();
+    if (Number(taken.meta?.changes || 0) === 1) return null;
     return fail(409, "REQUEST_IN_PROGRESS", "La solicitud anterior sigue en progreso.", { "Retry-After": "1" });
+  }
   return json(JSON.parse(row.responseJson), Number(row.status), { "Idempotency-Replayed": "true" });
 }
 async function completeReserved(

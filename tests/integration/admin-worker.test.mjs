@@ -300,5 +300,26 @@ test('avisos del panel: informativo y de horario no publican cierre; cierre, cad
     assert.equal(await publicState(), null);
     trail = await audit();
     assert.equal(trail[4].after.temporarilyClosed, false);
+
+    // AUD-ADM-03: a reservation abandoned by a dead request is recoverable, a live one is not.
+    const recoveryKey = crypto.randomUUID();
+    const recoveryBody = { expectedRevision: 5, temporarilyClosed: false, message: 'Aviso tras recuperación', schedule: null, expiresAt: null };
+    assert.equal((await put(recoveryBody, recoveryKey)).status, 200);
+    const pending = JSON.stringify({ success: false, error: 'REQUEST_IN_PROGRESS' });
+    const crash = async age => {
+      await db.prepare('UPDATE admin_overrides SET revision = 5, active = 0, override_status_text = NULL WHERE clinic_slug = ?').bind(slug).run();
+      await db.prepare('DELETE FROM override_audit WHERE clinic_slug = ? AND revision = 6').bind(slug).run();
+      await db.prepare(`UPDATE admin_idempotency SET status = 102, response_json = ?, created_at = datetime('now', ?) WHERE idempotency_key = ?`).bind(pending, age, recoveryKey).run();
+    };
+    await crash('-1 seconds');
+    const live = await put(recoveryBody, recoveryKey);
+    assert.equal(live.status, 409);
+    assert.equal((await live.json()).error, 'REQUEST_IN_PROGRESS');
+    await crash('-10 minutes');
+    const recovered = await put(recoveryBody, recoveryKey);
+    assert.equal(recovered.status, 200, await recovered.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 6, expires_at: null });
+    const finished = await put(recoveryBody, recoveryKey);
+    assert.equal(finished.headers.get('Idempotency-Replayed'), 'true');
   } finally { await mf.dispose(); }
 });
