@@ -1,0 +1,12 @@
+diff --git a/src/content/clinicas/pets-plus-san-antonio-belen.md b/src/content/clinicas/pets-plus-san-antonio-belen.md
+index df47484..6a126b4 100644
+--- a/src/content/clinicas/pets-plus-san-antonio-belen.md
++++ b/src/content/clinicas/pets-plus-san-antonio-belen.md
+@@ -1,6 +1,6 @@
+ ---id: 23
+ nombre: "PETS+ San Antonio"
+-provincia: "Heredia / Alajuela"
++provincia: "Heredia"
+ zona: "San Antonio de Belén"
+ direccion: "75m Este y 150m Sur de Pedregal, San Antonio de Belén, Heredia"
+ telefono1: "4081-6111"
