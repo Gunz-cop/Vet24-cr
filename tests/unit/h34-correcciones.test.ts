@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {anchor,other,now,clinicBytes,clinicText} from './h31-fixture.ts';
+import {anchor,other,now,clinicBytes,clinicText,otherBytes} from './h31-fixture.ts';
+import * as B from '../../scripts/clinics/editorial-baseline.ts';
 import {simulateClinic} from '../../scripts/clinics/simulate-clinic.ts';
 import * as D from '../../scripts/clinics/private-dossier.ts';
 import {editorFindings,editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
@@ -62,6 +63,32 @@ test('H33-01 sin bytes o con bytes de otro blob la línea base queda sin verific
  const p=proposeLinkChange(a.store,editor,a.id,snapshot,clinicBytes,now);
  assert.equal(p.status,'ready_for_authorization');
  assert.equal(p.status==='ready_for_authorization'&&p.authorization,'not_granted');
+});
+
+test('H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas',()=>{
+ const sha=(b:Uint8Array)=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+ // Authentic bytes of ANOTHER sede under this sede's slug: the blob SHA matches the bytes, but the record is not this sede.
+ assert.deepEqual(B.deriveSnapshotValues({slug:'sede',baseCommit:'b'.repeat(40),blobSha:sha(otherBytes)},otherBytes),{status:'unverified',reason:'invalid_source'});
+ const derived=B.deriveSnapshotValues(snapshot,clinicBytes);
+ assert.equal(derived.status,'derived');
+ if(derived.status!=='derived')return;
+ assert.equal(derived.values.ubicacion,'9.93,-84.08');
+ const at=(current:string)=>B.baselineMismatches({ubicacion:{current,protected:false,retired:[]}},derived.values);
+ assert.deepEqual(at('9.93,-84.08'),[]);
+ assert.deepEqual(at('9.930,-84.080'),[],'numeric equality, not text');
+ assert.deepEqual(at('9.93,-84.09'),['ubicacion'],'same latitude, other longitude');
+ assert.deepEqual(at('9.94,-84.08'),['ubicacion'],'other latitude, same longitude');
+ assert.deepEqual(at(''),['ubicacion'],'an empty declared value never matches a real one');
+});
+
+test('H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza',()=>{
+ const {store,id}=bound();
+ const entries=[{kind:'candidate',field:'web',value:url,sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}] as never;
+ const baseline={web:{current:OLD,protected:false,retired:[]}};
+ for(const verification of [undefined,[clinicBytes,baseline],{source:clinicBytes,baseline:[baseline]},{source:clinicBytes,baseline:new Map()}])
+  assert.equal(code(()=>store.ingest(engine,id,'sede',snapshot,entries,false,now,verification as never)),'baseline_unverified');
+ assert.equal(store.read(editor,id,now).entries.length,0);
+ assert.equal(store.ingest(engine,id,'sede',snapshot,entries,false,now,{source:clinicBytes,baseline}).appended,1);
 });
 
 test('H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision',async()=>{
@@ -144,6 +171,20 @@ test('H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aproba
  assert.equal(states.get(item.candidateId),'approve');
  const equivalent=D.candidateStates([...store.read(editor,id,now).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://www.sede.example.org']}]);
  assert.equal(equivalent.get(item.candidateId),'invalidated','an equivalent retired form (www, no trailing slash) counts');
+ // The same text retired under ANOTHER field is not evidence about this field.
+ const otherField=D.candidateStates([...store.read(editor,id,now).entries,{kind:'finding',id:'e-ffff',field:'facebook',reason:'retired_value',values:[url]}]);
+ assert.equal(otherField.get(item.candidateId),'approve');
+});
+
+test('H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo',async()=>{
+ const short='https://bit.ly/sede-h34';
+ const r=await run({current:short,candidateSourceIds:['s1']});
+ assert.equal(r.websiteReview?.reason,'shortener_review_required');
+ const input={target:'sede',now,requests:[],allowedUrls:new Set<string>(),currentPhone:{current:'x'},currentWeb:{current:short,candidateSourceIds:['s1']}};
+ const cov=consolidateCoverage([input],[r]).fields.web;
+ assert.equal(cov.outcomes.negativeFindings,1);
+ assert.equal(cov.negativeFindingReasons.shortener_review_required,1);
+ assert.equal(cov.outcomes.abstentions,0);
 });
 
 // ---------------------------------------------------------------- H33-03
@@ -201,6 +242,10 @@ test('H33-04 (invertido) una muestra escogida a mano no verifica: el verificador
  assert.deepEqual(ok,{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',entropy:'not_demonstrated'});
  assert.equal(honest.selection.seedSource,'caller_supplied_unverified');
  assert.throws(()=>F.freezeEvaluationSet(all,seed,7,key,'0'.repeat(64)),/pool_commitment_mismatch/);
+ // The commitment covers the stratum too: moving one sede to the other stratum changes it.
+ const moved=all.map((c,i)=>i===0?{...c,stratum:c.stratum==='control'?'historical_flag' as const:'control' as const}:c);
+ assert.notEqual(F.poolCommitment(moved),committed);
+ assert.ok(F.verifyFreeze(honest,all,key,{seed,pool:moved}).issues.includes('pool_mismatch'));
 });
 
 test('H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan',()=>{
@@ -249,6 +294,8 @@ test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente a
   ['web','https://sede.example.org/',null],['web','https://sede.example.org/contacto',null],
   ['web','https://facebook.com/sede-oficial','wrong_platform'],['web','https://waze.com/ul?ll=9.9,-84.0','map_listing'],
   ['web','https://example.org/tel-8888-1111','phone_in_path'],['web','https://example.org/pagina/123456789012',null],
+  ['web','https://example.org/equipo/maria.perez@correo.example','email_in_path'],['web','https://example.org/mailto:maria','email_in_path'],
+  ['web','https://sede.example.org/private-marker-7f3a','private_marker'],['instagram','https://instagram.com/PRIVATE_MARKER_x','private_marker'],
   ['facebook','https://facebook.com/sede-oficial',null],['facebook','https://facebook.com/groups/vecinos','not_a_profile'],
   ['facebook','https://facebook.com/photo.php','not_a_profile'],['facebook','https://instagram.com/sede','wrong_platform'],
   ['instagram','https://instagram.com/sede.oficial',null],['instagram','https://instagram.com/p/AbCdEf','not_a_profile'],
@@ -318,6 +365,13 @@ test('H33-08 (invertido) una revisión de horario solo se aplica sobre la línea
  const forged={...rev,weekdays:rev.weekdays.map((d,i)=>i===1?{...d,current:{kind:'closed' as const}}:d)};
  assert.throws(()=>S.previewAcceptedCandidates(old,forged,{weekdays:[1]}),/baseline_mismatch/);
  assert.deepEqual(S.previewAcceptedCandidates(old,rev,{weekdays:[1]}).days[1],{kind:'open',intervals:[{start:480,end:1020}]});
+ // The same for an exception date: a tampered `current` is refused even with the right digest.
+ const exRev=S.reconcileSchedule('t',{current:old},[{sourceId:'s1',observedAt:'2026-12-05T10:00:00-06:00',identity:'matched' as const,
+  exceptions:[{date:'2026-12-25',kind:'closed' as const,reason:'holiday' as const}]}],clock);
+ assert.equal(exRev.exceptions[0]?.decision.reason,'schedule_review_required');
+ const exForged={...exRev,exceptions:exRev.exceptions.map(e=>({...e,decision:{...e.decision,current:{kind:'open' as const,intervals:[{start:480,end:720}]}}}))};
+ assert.throws(()=>S.previewAcceptedCandidates(old,exForged as never,{dates:['2026-12-25']}),/baseline_mismatch/);
+ assert.deepEqual(S.previewAcceptedCandidates(old,exRev,{dates:['2026-12-25']}).exceptions,[{date:'2026-12-25',day:{kind:'closed'}}]);
  // Recomputed on the newer baseline, the human decision is visible again as a difference to review.
  assert.equal(S.reconcileSchedule('t',{current:newer},obs,clock).weekdays[1].current?.kind,'closed');
 });
