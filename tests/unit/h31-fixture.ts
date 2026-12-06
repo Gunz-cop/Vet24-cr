@@ -22,7 +22,7 @@ export const containsMarker=(text:string)=>markerValues.some(m=>text.includes(m)
 export const anchor:BranchAnchor={slug:'sede',name:'Clínica de prueba',zone:'Centro',address:'Calle de prueba',phones:['2222-1111'],branchUrls:['https://sede.example.org/']};
 export const other:BranchAnchor={slug:'otra',name:'Otra sede',zone:'Zona',address:'Calle otra',phones:['2222-1112'],branchUrls:['https://otra.example.org/']};
 // A valid, strictly parseable clinic record (CRLF, comments and Markdown body kept byte for byte).
-export const clinicText=['---','id: 1','nombre: Clínica de prueba','provincia: San José','zona: Centro','direccion: Calle de prueba',
+export const clinicText=['---','id: 1','nombre: Clínica de prueba','provincia: San José','zona: Centro','direccion: Calle de prueba','telefono1: "2222-1111"',
  'horarioTexto: Por confirmar','categoriaHorario: Horario normal','emergencias24h: false','atiendeExoticos: false','cirugiaEmergencia: false',
  'slug: sede','estado: pendiente','copyDiferenciador: Texto público','latitude: 9.93','longitude: -84.08',
  'web: "https://old.example.org/" # conservar comentario','facebook: ""','instagram: ""','---','','Cuerpo público','---',''].join('\r\n');
@@ -32,14 +32,17 @@ export const otherBytes=new TextEncoder().encode(clinicText
  .replace('id: 1','id: 2').replace('Clínica de prueba',other.name).replace('zona: Centro','zona: Zona')
  .replace('Calle de prueba',other.address).replace('slug: sede','slug: otra'));
 
+// H34 (H33-01): the baseline below is exactly the record in `clinicBytes` (phone, province and
+// location included), as a bound dossier now verifies it against the snapshot bytes. The observed
+// entity reports another province and a point ~800 m away, so both stay private review candidates.
 export async function engineResult(branch=anchor,editorialSnapshot?:GitInput['snapshot']){
  const url=branch.branchUrls[0];
- const entity={'@type':'VeterinaryCare',name:branch.name,address:{addressLocality:branch.zone,streetAddress:branch.address,addressRegion:'San José'},
+ const entity={'@type':'VeterinaryCare',name:branch.name,address:{addressLocality:branch.zone,streetAddress:branch.address,addressRegion:'Heredia'},
   telephone:'2222-9999',url,sameAs:['https://facebook.com/'+branch.slug+'-oficial','https://instagram.com/'+branch.slug+'.oficial'],
   contactPoint:[{'@type':'ContactPoint',contactType:'WhatsApp',telephone:'8888-1111'}],geo:{'@type':'GeoCoordinates',latitude:9.9341,longitude:-84.0877}};
  return simulateClinic({target:branch.slug,catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
   currentPhone:{current:branch.phones[0]},currentAdditionalContacts:{whatsapp:{current:''}},currentWeb:{current:'https://old.example.org/',candidateSourceIds:['s1']},
-  currentSocials:{facebook:{current:''},instagram:{current:''}},currentLocation:{current:null},currentIdentity:{provincia:{current:''},zona:{current:'Centro'}},editorialSnapshot,now},
+  currentSocials:{facebook:{current:''},instagram:{current:''}},currentLocation:{current:{lat:9.93,lng:-84.08}},currentIdentity:{provincia:{current:'San José'},zona:{current:'Centro'}},editorialSnapshot,now},
   async u=>({status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(entity))}));
 }
 

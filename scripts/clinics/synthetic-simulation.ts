@@ -10,9 +10,11 @@ const b:BranchAnchor={slug:'fixture-b',name:'Veterinaria B',zone:'Zona B',addres
 const now=new Date('2026-11-29T12:00:00Z');
 const url='https://clinic.example/a',second='https://clinic.example/contacto-a';
 const request=(id:string,u=url)=>({id,url:u,provenanceId:id,reuse:'public_fact' as const});
+// H34 (H33-06): each sede's node carries its own profile. A profile shared by two sede nodes of one
+// document is a cross-sede contradiction and the target's source abstains (see acquire-source.ts).
 const entity=(branch:BranchAnchor,telephone:string)=>({'@type':'VeterinaryCare',name:branch.name,
  address:{addressLocality:branch.zone,streetAddress:branch.address},telephone,url:branch.branchUrls[0],
- sameAs:['https://facebook.com/fixture-vet-a'],description:'PRIVATE_SYNTHETIC_MARKER',openingHours:'24/7'});
+ sameAs:[branch===b?'https://facebook.com/fixture-vet-b':'https://facebook.com/fixture-vet-a'],description:'PRIVATE_SYNTHETIC_MARKER',openingHours:'24/7'});
 const response=(u:string,body:unknown,patch:Partial<TransportResponse>={}):TransportResponse=>({
  status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(body)),...patch
 });

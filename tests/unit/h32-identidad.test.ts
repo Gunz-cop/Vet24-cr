@@ -24,7 +24,7 @@ test('H32 una aprobación no sigue a otra sede ni a otro commit y puede revocars
  withGit(base=>{
   const store=createSimulatedDossierStore();
   const id=store.open(editor,'sede',now,90,base.snapshot);
-  ingestEngineCandidates(store,engine,id,result,now);
+  ingestEngineCandidates(store,engine,id,result,now,clinicBytes);
   const {candidateId}=editorQueue(store,editor,id,now).find(x=>x.field==='web')!;
   const decide=(outcome:'approve'|'reject')=>store.append(editor,id,{kind:'decision',candidateId,outcome,reviewRef:'review-h32'},now);
   const b={slug:'otra',baseCommit:base.snapshot.baseCommit,blobSha:base.hash(otherBytes)};
@@ -76,7 +76,7 @@ test('H32 restauración conserva base, procedencia y revocación; un cambio aisl
   {id:'s2',provenanceId:'P2',code:'available',retryAt:null,identity:'matched'},
   {id:'s3',provenanceId:'P3',code:'available',retryAt:null,identity:'matched'}],
   candidateClaims:[...result.candidateClaims!,{field:'facebook',value:'https://facebook.com/sede-oficial',sourceId:'s2'}]};
- ingestEngineCandidates(store,engine,id,multiSource,now);
+ ingestEngineCandidates(store,engine,id,multiSource,now,clinicBytes);
  const fb=store.read(editor,id,now).entries.find(e=>e.kind==='candidate'&&e.field==='facebook')!;
  assert.equal(fb.kind,'candidate');
  if(fb.kind!=='candidate')return;
@@ -117,7 +117,7 @@ test('H32 exportación y purga requieren editor, y el reloj no revive expediente
  const exportBefore=JSON.parse(store.serialize(editor,now));
  assert.equal(exportBefore.dossiers.length,1);
  assert.throws(()=>store.read(editor,id,until),{code:'dossier_expired'});
- assert.throws(()=>store.read(editor,id,now),{code:'invalid_clock'});
+ assert.throws(()=>store.read(editor,id,now),{code:'dossier_expired'});
  const expired=store.serialize(editor,until);
  assert.equal(expired.includes('PRIVATE_MARKER'),false);
  assert.throws(()=>restoreSimulatedDossierStore(expired).read(editor,id,now),{code:'invalid_clock'});

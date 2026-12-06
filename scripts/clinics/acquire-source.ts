@@ -7,7 +7,7 @@ import { extractHtml, parseStructuredJson } from './html-jsonld.ts';
 import { canonicalFieldValue, fieldComparisonKey } from './field-values.ts';
 import {extractAdditionalContacts,type AdditionalContact,type AdditionalContactCapture} from './additional-contact-review.ts';
 import {identityCandidateFields,identityAnchorKey,type IdentityCandidateCapture} from './identity-candidate-review.ts';
-import {extractGeoPoint,isGoogleSourceHost,type GeoPoint,type LocationCapture} from './location-candidate-review.ts';
+import {extractGeoPoint,isGoogleSourceHost,near,type GeoPoint,type LocationCapture} from './location-candidate-review.ts';
 import { resolveBranchIdentity, type BranchAnchor, type SourceIdentity, type IdentityResult } from './branch-identity.ts';
 
 /** No live transport is bundled. The transport must enforce DNS/IP policy,
@@ -95,6 +95,15 @@ function socialCandidates(values: readonly unknown[]): SocialCandidate[] {
   return candidates.filter(candidate => candidates.filter(other => other.field === candidate.field).length === 1);
 }
 
+const secondaryKeys=(e:Entity)=>new Set([...e.contacts.map(c=>'tel:'+c.value),...(e.observed.phones??[]).map(p=>'tel:'+p),
+  ...e.socials.map(c=>c.field+':'+(fieldComparisonKey(c.field,c.value)??c.value)),...(e.additionalContacts??[]).map(c=>'extra:'+c.value)]);
+/** True when another node of the same document, resolving to another catalog sede, shares a
+ * secondary signal (phone, social profile, extra contact or a point within tolerance) with `accepted`. */
+function hybridWithOtherSede(accepted:Entity,found:readonly Entity[],target:string,catalog:readonly BranchAnchor[]):boolean{
+  const mine=secondaryKeys(accepted);
+  return found.some(other=>other!==accepted&&catalog.some(b=>b.slug!==target&&resolveBranchIdentity(b.slug,catalog,other.observed).status==='matched')&&
+    ([...secondaryKeys(other)].some(k=>mine.has(k))||(accepted.geo!==undefined&&other.geo!==undefined&&near(accepted.geo,other.geo))));
+}
 const safeId = (id: string) => /^[a-zA-Z0-9_-]{1,32}$/.test(id) ? id : '';
 function validRequest(request: SourceRequest, allowedUrls: ReadonlySet<string>, now: Date): boolean {
   return Number.isFinite(now.getTime()) && urlSafe(request.url) && allowedUrls.has(request.url) &&
@@ -192,6 +201,13 @@ export async function acquireSource(request:SourceRequest,target:string,catalog:
       (association.signals.includes('address')||association.signals.includes('branch_url')||association.signals.length>=2));
   });
   const acceptedEntity=matched.length===1?matched[0].e:null;
+  // H34 (H33-06): a node may resolve to the target by name/address/URL while carrying another
+  // sede's secondary signals. The catalog has no sameAs or geo per sede, so they cannot be checked
+  // against it; what CAN be seen is the same document attributing the same phone, profile, extra
+  // contact or point to a node that resolves to ANOTHER catalog sede. Then the source abstains:
+  // nothing secondary (or the branch URL) from it is offered for the target.
+  if(acceptedEntity&&hybridWithOtherSede(acceptedEntity,found,target,catalog))
+    return {...empty(request.id,'identity_unresolved'),...(request.reuse==='public_fact'?{targetPhoneConcern:'unresolved' as const}:{})};
   const acceptedPhones=new Set(acceptedEntity?.contacts.map(c=>c.value)??[]);
   const plausiblePhones=new Set(plausible.flatMap(e=>e.observed.phones??[]));
   const rejectedClaims=plausible.some(e=>e!==acceptedEntity&&(e.observed.phones??[]).some(phone=>!acceptedPhones.has(phone)));

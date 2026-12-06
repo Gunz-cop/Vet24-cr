@@ -34,16 +34,18 @@ async function loadedDossier(){
  const store=createSimulatedDossierStore();
  const snapshot=withGit(base=>base.snapshot);
  const id=store.open(editor,'sede',now,90,snapshot);
- ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now);
+ ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);
  store.append(engine,id,{kind:'raw_evidence',sourceRef:'s1',content:'<html><script type="application/ld+json">{"description":"'+MARKERS.raw+'"}</script></html>'},now);
  store.append(engine,id,{kind:'observation',text:MARKERS.note},now);
  const sources=[{id:'s1',provenanceId:'p1'}];
- store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1',sources}],false,now);
+ // H34: a bound dossier verifies each candidate field's baseline against the snapshot bytes.
+ const verified={source:clinicBytes,baseline:{telefono2:{current:'',protected:false,retired:[]},web:{current:'https://old.example.org/',protected:false,retired:[]}}};
+ store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1',sources}],false,now,verified);
  store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,email:MARKERS.email,phone:MARKERS.phone}},now);
  store.append(editor,id,{kind:'observation',text:MARKERS.note+' editor'},now);
  // Candidates carrying a marker inside a link are refused at the door.
  for(const value of ['https://sede.example.org/?x='+MARKERS.query,'https://u:'+MARKERS.credential+'@sede.example.org/'])
-  assert.deepEqual(store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now),{appended:0,skippedNotAllowed:1});
+  assert.deepEqual(store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now,verified),{appended:0,skippedNotAllowed:1});
  const queue=editorQueue(store,editor,id,now);
  // The editor approves every public link and also the private-only values.
  for(const item of queue)store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-boundary'},now);

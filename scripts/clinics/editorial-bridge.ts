@@ -1,5 +1,5 @@
 import {projectReviewedLinkPatch,type SourceSnapshot} from './project-reviewed-link-patch.ts';
-import {candidateFields,publishableFields,sameSourceSnapshot,DossierError,type CandidateField,type DossierActor,type DossierStore,type NewEntry} from './private-dossier.ts';
+import {candidateFields,candidateStates,findingReasons,publishableFields,sameSourceSnapshot,DossierError,type CandidateField,type DossierActor,type DossierStore,type FindingReason,type NewEntry} from './private-dossier.ts';
 import type {SimulationResult} from './simulate-clinic.ts';
 
 /** H31.3 — simulated editorial flow: engine candidates → private dossier →
@@ -13,7 +13,10 @@ import type {SimulationResult} from './simulate-clinic.ts';
  * dossier through this flow. The engine never decides; an editor does. */
 export type {SourceSnapshot} from './project-reviewed-link-patch.ts';
 export type IngestSummary={appended:number;skippedNotAllowed:number;skippedNoCandidate:number;interrupted:boolean};
-export type QueueItem={candidateId:string;field:CandidateField;value:string;publishable:boolean;state:'pending'|'approved'|'rejected'};
+/** `invalidated`: an approval made stale by later negative evidence (H33-02b); it needs a new human decision. */
+export type QueueItem={candidateId:string;field:CandidateField;value:string;publishable:boolean;state:'pending'|'approved'|'rejected'|'invalidated'};
+/** H34 (H33-02a): negative evidence without a candidate, visible to the editor. Values stay private. */
+export type FindingItem={findingId:string;field:CandidateField;reason:FindingReason;values:string[]};
 export type LinkProposal=
  |{status:'nothing_approved'}
  |{status:'blocked';reason:string;privateOnlyApproved:number}
@@ -22,6 +25,14 @@ export type LinkProposal=
 type Decision={action:string;reason:string;candidates:readonly unknown[]};
 // Reasons whose candidates are worth an editor's time; 'agrees' repeats the current value.
 const queueable=(d:Decision|undefined)=>d!==undefined&&d.candidates.length>0&&d.reason!=='agrees';
+const negative=(d:Decision|undefined):d is Decision&{reason:FindingReason}=>d!==undefined&&(findingReasons as readonly string[]).includes(d.reason);
+/** Values a negative finding is about: the retired current value, or the editorially retired values. */
+function findingValues(result:SimulationResult,field:CandidateField,reason:FindingReason):string[]{
+ const b=result.baseline?.[field];
+ if(!b)return [];
+ const values=reason==='retired_value'?b.retired:b.current?[b.current]:[];
+ return [...new Set(values.filter(v=>typeof v==='string'&&v.length>0&&v.length<=2048))].slice(0,8);
+}
 function valuesOf(field:CandidateField,d:Decision):string[]{
  const out:string[]=[];
  for(const c of d.candidates){
@@ -45,7 +56,7 @@ function decisionFor(result:SimulationResult,field:CandidateField):Decision|unde
 /** Offers a complete run in one transaction. Exact repeats of the same
  * field, value and source context reuse the existing candidate and decision.
  * Source record IDs and provenance IDs trace exact observed values. */
-export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,dossierId:string,result:SimulationResult,now:Date):IngestSummary{
+export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,dossierId:string,result:SimulationResult,now:Date,source?:Uint8Array):IngestSummary{
  const interrupted=Boolean(result.runStatus);
  let skippedNoCandidate=0;
  const entries:NewEntry[]=[];
@@ -54,6 +65,9 @@ export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,do
 
   for(const field of candidateFields){
    const d=decisionFor(result,field);
+   // H34 (H33-02a/b): a retirement found by the run reaches the dossier as a typed finding,
+   // even with no candidate; it makes earlier approvals of that value stale.
+   if(negative(d))entries.push({kind:'finding',field,reason:d.reason,values:findingValues(result,field,d.reason)});
    if(!queueable(d)){skippedNoCandidate++;continue;}
    for(const value of valuesOf(field,d!)){
     const sources=available.filter(s=>result.candidateClaims?.some(c=>c.sourceId===s.id&&c.field===field&&c.value===value))
@@ -63,7 +77,10 @@ export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,do
    }
   }
  }
- return {...store.ingest(engine,dossierId,result.slug,result.editorialSnapshot,entries,interrupted,now),skippedNoCandidate,interrupted};
+ // A dossier bound to a snapshot verifies the run's baseline against these bytes (H33-01).
+ // Without bytes a bound dossier refuses the run (`baseline_unverified`).
+ const verification=result.baseline?{source:source??new Uint8Array(),baseline:result.baseline}:undefined;
+ return {...store.ingest(engine,dossierId,result.slug,result.editorialSnapshot,entries,interrupted,now,verification),skippedNoCandidate,interrupted};
 }
 
 /** Editor-only view. Informant contacts, raw evidence and free-text notes are
@@ -71,11 +88,17 @@ export function ingestEngineCandidates(store:DossierStore,engine:DossierActor,do
 export function editorQueue(store:DossierStore,editor:DossierActor,dossierId:string,now:Date):QueueItem[]{
  if(editor?.role!=='editor')throw new DossierError('not_permitted');
  const dossier=store.read(editor,dossierId,now);
- const latest=new Map<string,'approve'|'reject'>();
- for(const e of dossier.entries)if(e.kind==='decision')latest.set(e.candidateId,e.outcome);
+ const latest=candidateStates(dossier.entries);
+ const label={approve:'approved',reject:'rejected',invalidated:'invalidated'} as const;
  return dossier.entries.flatMap(e=>e.kind==='candidate'?[{candidateId:e.id,field:e.field,value:e.value,
   publishable:(publishableFields as readonly string[]).includes(e.field),
-  state:(latest.get(e.id)==='approve'?'approved':latest.get(e.id)==='reject'?'rejected':'pending') as QueueItem['state']}]:[]);
+  state:(latest.has(e.id)?label[latest.get(e.id)!]:'pending') as QueueItem['state']}]:[]);
+}
+
+/** Editor-only view of the negative findings recorded by engine runs, oldest first. */
+export function editorFindings(store:DossierStore,editor:DossierActor,dossierId:string,now:Date):FindingItem[]{
+ if(editor?.role!=='editor')throw new DossierError('not_permitted');
+ return store.read(editor,dossierId,now).entries.flatMap(e=>e.kind==='finding'?[{findingId:e.id,field:e.field,reason:e.reason,values:[...e.values]}]:[]);
 }
 
 /** Builds the link-only byte projection from exactly the approved values.
@@ -86,7 +109,9 @@ export function proposeLinkChange(store:DossierStore,editor:DossierActor,dossier
  const dossier=store.read(editor,dossierId,now);
  const approvedAnyField=editorQueue(store,editor,dossierId,now).filter(i=>i.state==='approved');
  const privateOnlyApproved=approvedAnyField.filter(i=>!i.publishable).length;
- if(!Object.keys(patch).length)return approvedAnyField.length?{status:'blocked',reason:'only_private_fields_approved',privateOnlyApproved}:{status:'nothing_approved'};
+ const invalidated=editorQueue(store,editor,dossierId,now).some(i=>i.publishable&&i.state==='invalidated');
+ if(!Object.keys(patch).length)return approvedAnyField.length?{status:'blocked',reason:'only_private_fields_approved',privateOnlyApproved}:
+  invalidated?{status:'blocked',reason:'approval_invalidated',privateOnlyApproved}:{status:'nothing_approved'};
  if(!dossier.snapshot||!sameSourceSnapshot(dossier.snapshot,snapshot))return {status:'blocked',reason:'snapshot_mismatch',privateOnlyApproved};
  const projected=projectReviewedLinkPatch(dossier.snapshot,source,patch);
  if(projected.status!=='projected')return {status:'blocked',reason:projected.reason,privateOnlyApproved};
