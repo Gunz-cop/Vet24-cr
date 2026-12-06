@@ -188,7 +188,8 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     assert.equal(staleReplay.headers.get('Idempotency-Replayed'), 'true');
 
     const proposalKey = crypto.randomUUID();
-    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
+    const proposalBody = JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } });
+    const proposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: proposalBody });
     assert.equal(proposal.status, 202);
     const partialProposal = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: { direccion: detail.clinic.direccion }, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(partialProposal.status, 202, await partialProposal.text());
@@ -202,5 +203,203 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     githubBlobSha = 'b'.repeat(40);
     const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(remoteConflict.status, 409);
+
+    // Replay precedes mutable state: GitHub now disagrees (the blob moved), a NEW request with
+    // that body is refused, but the stored answer of the original key is replayed as it was.
+    const proposalReplay = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: proposalBody });
+    assert.equal(proposalReplay.status, 202, await proposalReplay.text());
+    assert.equal(proposalReplay.headers.get('Idempotency-Replayed'), 'true');
+    const otherBody = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': proposalKey }, body: JSON.stringify({ ...JSON.parse(proposalBody), baseCommit: 'c'.repeat(40) }) });
+    assert.equal(otherBody.status, 409);
+    assert.equal((await otherBody.json()).error, 'IDEMPOTENCY_CONFLICT');
+
+    // DIFFERENT keys competing for the same failed operation: exactly one retry takes effect and
+    // the loser stores and replays a conflict instead of a success its own mutation never made.
+    const subject = (await db.prepare('SELECT subject FROM clinic_proposals LIMIT 1').first()).subject;
+    await db.prepare("INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, payload_json, status, retryable) VALUES ('op-retry', ?, ?, 'h', ?, ?, '{}', 'failed', 1)").bind(subject, crypto.randomUUID(), slug, expectedCommit).run();
+    const retry = (key, reason = 'reintento') => fetch('/api/admin/operations/op-retry/retry/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ reason }) });
+    const [r1, r2] = [crypto.randomUUID(), crypto.randomUUID()];
+    const racing = await Promise.all([retry(r1), retry(r2)]);
+    assert.deepEqual(racing.map(r => r.status).sort(), [200, 409], 'one retry wins, one is a CONFLICT');
+    assert.deepEqual({ ...await db.prepare("SELECT status, retryable FROM clinic_proposals WHERE operation_id = 'op-retry'").first() }, { status: 'pending', retryable: 0 });
+    const winnerKey = racing[0].status === 200 ? r1 : r2;
+    const loserKey = winnerKey === r1 ? r2 : r1;
+    // The winner's key replays its 200 even though the operation is no longer 'failed'.
+    const winnerReplay = await retry(winnerKey);
+    assert.equal(winnerReplay.status, 200);
+    assert.equal(winnerReplay.headers.get('Idempotency-Replayed'), 'true');
+    const loserReplay = await retry(loserKey);
+    assert.equal(loserReplay.status, 409, 'the loser never gets a success replayed');
+    assert.equal(loserReplay.headers.get('Idempotency-Replayed'), 'true');
+    // A permanent failure cannot be resurrected by a late retry.
+    await db.prepare("UPDATE clinic_proposals SET status = 'failed', retryable = 0, error_code = 'PERMANENT' WHERE operation_id = 'op-retry'").run();
+    assert.equal((await retry(crypto.randomUUID())).status, 409);
+    assert.equal((await db.prepare("SELECT status FROM clinic_proposals WHERE operation_id = 'op-retry'").first()).status, 'failed');
+
+    // The same for report PATCH and for overrides: two keys, same expected revision.
+    const patch = (key, expectedRevision, note) => fetch(`/api/admin/reports/${report.id}/`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ expectedRevision, status: 'resolved', resolutionNote: note }) });
+    const reportRevision = Number((await db.prepare('SELECT revision FROM admin_report_state WHERE report_id = ?').bind(report.id).first()).revision);
+    const patches = await Promise.all([patch(crypto.randomUUID(), reportRevision, 'A'), patch(crypto.randomUUID(), reportRevision, 'B')]);
+    assert.deepEqual(patches.map(r => r.status).sort(), [200, 409]);
+    assert.equal(Number((await db.prepare('SELECT revision FROM admin_report_state WHERE report_id = ?').bind(report.id).first()).revision), reportRevision + 1);
+    const overrideRevision = Number((await db.prepare('SELECT revision FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first()).revision);
+    const put = (key, message) => fetch(`/api/admin/overrides/${slug}/`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify({ expectedRevision: overrideRevision, temporarilyClosed: false, message, schedule: null, expiresAt: null }) });
+    const puts = await Promise.all([put(crypto.randomUUID(), 'Aviso A'), put(crypto.randomUUID(), 'Aviso B')]);
+    assert.deepEqual(puts.map(r => r.status).sort(), [200, 409], 'a lost revision race is a 409, not a 503');
+    assert.equal(Number((await db.prepare('SELECT revision FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first()).revision), overrideRevision + 1);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS n FROM override_audit WHERE clinic_slug = ? AND revision = ?').bind(slug, overrideRevision + 1).first()).n), 1);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS n FROM admin_idempotency WHERE status = 200 AND path LIKE ?').bind(`%/overrides/${slug}/`).first()).n >= 1), 1);
+  } finally { await mf.dispose(); }
+});
+
+// AUD-ADM-01: an active notice and a temporary closure are different facts.
+test('avisos del panel: informativo y de horario no publican cierre; cierre, caducidad, CAS, idempotencia y auditoría', async () => {
+  const build = JSON.parse(readFileSync('dist/server/wrangler.json', 'utf8'));
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid: 'override-key', alg: 'RS256', use: 'sig' };
+  const issuer = 'https://override-tests.cloudflareaccess.com';
+  const now = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ iss: issuer, aud: 'override-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'override-key' }).sign(privateKey);
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    name: 'override-tests', modules: [build.main, ...readdirSync('dist/server', { recursive: true }).filter(path => path.endsWith('.mjs') && path !== build.main)].map(path => ({ type: 'ESModule', path: resolve('dist/server', path) })),
+    compatibilityDate: build.compatibility_date, compatibilityFlags: build.compatibility_flags, cf: false,
+    bindings: { ADMIN_ORIGIN: 'https://vet24cr.com', ADMIN_ENABLED: 'true', ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'override-aud', ADMIN_SUBJECTS: 'editor' },
+    assets: { directory: resolve('dist/client'), binding: 'ASSETS', run_worker_first: build.assets.run_worker_first, routerConfig: { has_user_worker: true } },
+    d1Databases: ['DB'], kvNamespaces: ['SESSION'],
+    outboundService: async request => {
+      if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
+      throw new Error(`Unexpected outbound request: ${request.url}`);
+    },
+  }));
+  try {
+    const db = await mf.getD1Database('DB');
+    const migration = readFileSync('migrations/0001_admin_panel.sql', 'utf8').replace(/^--.*$/gm, '');
+    for (const statement of migration.split(';').map(sql => sql.trim()).filter(Boolean)) await db.prepare(statement).run();
+    const fetch = (path, init = {}) => mf.dispatchFetch(`https://vet24cr.com${path}`, { redirect: 'manual', ...init, headers: { 'Cf-Access-Jwt-Assertion': token, Origin: 'https://vet24cr.com', ...(init.headers || {}) } });
+    const slug = (await (await fetch('/api/admin/clinics/?limit=1')).json()).items[0].slug;
+    const send = (method, body, key = crypto.randomUUID()) => fetch(`/api/admin/overrides/${slug}/`, { method, headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify(body) });
+    const put = (body, key) => send('PUT', body, key);
+    const row = () => db.prepare('SELECT is_temporarily_closed, active, revision, expires_at FROM admin_overrides WHERE clinic_slug = ?').bind(slug).first();
+    const audit = async () => (await db.prepare('SELECT revision, before_json, after_json FROM override_audit WHERE clinic_slug = ? ORDER BY revision').bind(slug).all()).results.map(r => ({ revision: r.revision, before: JSON.parse(r.before_json), after: JSON.parse(r.after_json) }));
+    const publicState = async () => (await (await fetch(`/api/status-override?slug=${slug}`)).json()).override;
+    const inDays = days => new Date(Date.now() + days * 86400000).toISOString();
+    const closedSchedule = { version: 1, timeZone: 'America/Costa_Rica', days: Array.from({ length: 7 }, () => ({ kind: 'closed' })), exceptions: [] };
+
+    // Informational notice only: live, but not a closure, and it needs no expiry.
+    const info = await put({ expectedRevision: 0, temporarilyClosed: false, message: 'Atención con cita previa esta semana', schedule: null, expiresAt: null });
+    assert.equal(info.status, 200, await info.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 1, expires_at: null });
+    let state = await publicState();
+    assert.equal(state.is_temporarily_closed, false);
+    assert.equal(state.override_status_text, 'Atención con cita previa esta semana');
+    let trail = await audit();
+    assert.equal(trail[0].after.temporarilyClosed, false);
+
+    // Schedule-only notice: no message, no closure.
+    const onlySchedule = await put({ expectedRevision: 1, temporarilyClosed: false, message: '', schedule: closedSchedule, expiresAt: null });
+    assert.equal(onlySchedule.status, 200, await onlySchedule.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 2, expires_at: null });
+    state = await publicState();
+    assert.equal(state.is_temporarily_closed, false);
+    assert.equal(state.override_status_text, null);
+    assert.match(state.override_schedule_text, /Lunes cerrado/);
+
+    // Closure rules are unchanged: expiry is mandatory and capped at seven days.
+    for (const [label, expiresAt, expected] of [['sin caducidad', null, 422], ['pasada', inDays(-1), 422], ['más de siete días', inDays(8), 422]]) {
+      const rejected = await put({ expectedRevision: 2, temporarilyClosed: true, message: 'Cierre', schedule: null, expiresAt });
+      assert.equal(rejected.status, expected, label);
+    }
+    assert.equal((await row()).revision, 2, 'rejected closures leave the row unchanged');
+
+    // Legitimate closure, with idempotent replay and a stale-revision (CAS) refusal.
+    const closeKey = crypto.randomUUID();
+    const closeBody = { expectedRevision: 2, temporarilyClosed: true, message: 'Cierre por mantenimiento', schedule: null, expiresAt: inDays(2) };
+    const closed = await put(closeBody, closeKey);
+    assert.equal(closed.status, 200, await closed.text());
+    assert.equal((await row()).is_temporarily_closed, 1);
+    assert.equal((await publicState()).is_temporarily_closed, true);
+    const replay = await put(closeBody, closeKey);
+    assert.equal(replay.headers.get('Idempotency-Replayed'), 'true');
+    assert.equal((await row()).revision, 3, 'a replay does not write again');
+    const stale = await put({ ...closeBody, message: 'Otro editor' });
+    assert.equal(stale.status, 409);
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 1, active: 1, revision: 3, expires_at: (await row()).expires_at });
+    trail = await audit();
+    assert.equal(trail.length, 3);
+    assert.deepEqual([trail[2].before.temporarilyClosed, trail[2].after.temporarilyClosed], [false, true]);
+
+    // Updating an existing closure into an informational notice clears the closure.
+    const relaxed = await put({ expectedRevision: 3, temporarilyClosed: false, message: 'Reabrimos con horario reducido', schedule: null, expiresAt: null });
+    assert.equal(relaxed.status, 200, await relaxed.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 4, expires_at: null });
+    assert.equal((await publicState()).is_temporarily_closed, false);
+    trail = await audit();
+    assert.deepEqual([trail[3].before.temporarilyClosed, trail[3].after.temporarilyClosed], [true, false]);
+
+    // An expired closure is not published, even though the row stays active.
+    await db.prepare("UPDATE admin_overrides SET is_temporarily_closed = 1, expires_at = ? WHERE clinic_slug = ?").bind('2020-01-01 00:00:00', slug).run();
+    assert.equal(await publicState(), null);
+
+    // Removal clears both facts and is audited.
+    const removed = await send('DELETE', { expectedRevision: 4 });
+    assert.equal(removed.status, 200, await removed.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 0, revision: 5, expires_at: null });
+    assert.equal(await publicState(), null);
+    trail = await audit();
+    assert.equal(trail[4].after.temporarilyClosed, false);
+
+    // AUD-ADM-03: a reservation abandoned by a dead request is recoverable, a live one is not.
+    const recoveryKey = crypto.randomUUID();
+    const recoveryBody = { expectedRevision: 5, temporarilyClosed: false, message: 'Aviso tras recuperación', schedule: null, expiresAt: null };
+    assert.equal((await put(recoveryBody, recoveryKey)).status, 200);
+    const pending = JSON.stringify({ success: false, error: 'REQUEST_IN_PROGRESS' });
+    const crash = async age => {
+      await db.prepare('UPDATE admin_overrides SET revision = 5, active = 0, override_status_text = NULL WHERE clinic_slug = ?').bind(slug).run();
+      await db.prepare('DELETE FROM override_audit WHERE clinic_slug = ? AND revision = 6').bind(slug).run();
+      await db.prepare(`UPDATE admin_idempotency SET status = 102, response_json = ?, created_at = datetime('now', ?) WHERE idempotency_key = ?`).bind(pending, age, recoveryKey).run();
+    };
+    await crash('-1 seconds');
+    const live = await put(recoveryBody, recoveryKey);
+    assert.equal(live.status, 409);
+    assert.equal((await live.json()).error, 'REQUEST_IN_PROGRESS');
+    await crash('-10 minutes');
+    const recovered = await put(recoveryBody, recoveryKey);
+    assert.equal(recovered.status, 200, await recovered.text());
+    assert.deepEqual({ ...await row() }, { is_temporarily_closed: 0, active: 1, revision: 6, expires_at: null });
+    const finished = await put(recoveryBody, recoveryKey);
+    assert.equal(finished.headers.get('Idempotency-Replayed'), 'true');
+
+    // AUD-ADM-03 (ownership): concurrent requests with the SAME key execute the operation once.
+    // Whoever does not own the reservation answers in-progress or replays; none writes twice.
+    const settleAll = async responses => Promise.all(responses.map(async r => ({ status: r.status, replayed: r.headers.get('Idempotency-Replayed') === 'true', text: await r.text() })));
+    const fresh = (n) => ({ expectedRevision: 6, temporarilyClosed: false, message: `Aviso concurrente ${n}`, schedule: null, expiresAt: null });
+    const parallelKey = crypto.randomUUID();
+    const parallelBody = fresh('misma-clave');
+    const parallel = await settleAll(await Promise.all(Array.from({ length: 5 }, () => put(parallelBody, parallelKey))));
+    assert.equal(parallel.filter(r => r.status === 200 && !r.replayed).length, 1, JSON.stringify(parallel));
+    for (const r of parallel) assert.ok(r.status === 200 || (r.status === 409 && JSON.parse(r.text).error === 'REQUEST_IN_PROGRESS'), r.text);
+    assert.equal((await row()).revision, 7, 'one execution, one revision');
+    assert.equal((await audit()).filter(a => a.revision === 7).length, 1, 'one audit row');
+
+    // The same, over a reservation abandoned long ago: several retries race for the takeover and
+    // exactly one wins. The takeover replaces the private owner token, which no response exposes.
+    const racingKey = crypto.randomUUID();
+    const racingBody = { ...fresh('toma'), expectedRevision: 7 };
+    assert.equal((await put(racingBody, racingKey)).status, 200);
+    const abandon = async () => {
+      await db.prepare('UPDATE admin_overrides SET revision = 7, override_status_text = ? WHERE clinic_slug = ?').bind(parallelBody.message, slug).run();
+      await db.prepare('DELETE FROM override_audit WHERE clinic_slug = ? AND revision = 8').bind(slug).run();
+      await db.prepare(`UPDATE admin_idempotency SET status = 102, response_json = ?, created_at = datetime('now', '-10 minutes') WHERE idempotency_key = ?`).bind(pending, racingKey).run();
+    };
+    await abandon();
+    const racing = await settleAll(await Promise.all(Array.from({ length: 5 }, () => put(racingBody, racingKey))));
+    assert.equal(racing.filter(r => r.status === 200 && !r.replayed).length, 1, JSON.stringify(racing));
+    for (const r of racing) assert.ok(r.status === 200 || (r.status === 409 && JSON.parse(r.text).error === 'REQUEST_IN_PROGRESS'), r.text);
+    for (const r of [...parallel, ...racing]) assert.doesNotMatch(r.text, /owner/);
+    assert.equal((await row()).revision, 8);
+    assert.equal((await audit()).filter(a => a.revision === 8).length, 1);
+    const closedOut = await db.prepare('SELECT status, response_json FROM admin_idempotency WHERE idempotency_key = ?').bind(racingKey).first();
+    assert.equal(closedOut.status, 200);
+    assert.doesNotMatch(closedOut.response_json, /owner/);
   } finally { await mf.dispose(); }
 });

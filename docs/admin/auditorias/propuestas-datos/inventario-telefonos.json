@@ -1,0 +1,438 @@
+{
+ "totals": {
+  "fichas": 112,
+  "withPattern": 33,
+  "sharedPhone": 12
+ },
+ "batch20260609DirectorioLocal": {
+  "size": 42,
+  "withPattern": "24/42",
+  "phoneVerifiedTrue": 42
+ },
+ "outsideBatch": {
+  "size": 70,
+  "withPattern": "9/70"
+ },
+ "flagged": [
+  {
+   "slug": "agrovet-don-bosco-quepos",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "aruma-centro-veterinario-upala",
+   "province": "Alajuela",
+   "lastVerified": "2026-08-14",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "REVIEW_REQUIRED",
+   "phoneVerified": false,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "central-veterinaria-santa-cruz",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "centro-de-mascotas-pto-viejo",
+   "province": "Limón",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "centro-medico-veterinario-dr-villalobos-san-ramon",
+   "province": "Alajuela",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "centro-veterinario-cariari-cariari",
+   "province": "Limón",
+   "lastVerified": "2026-08-14",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "REVIEW_REQUIRED",
+   "phoneVerified": false,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-dr-delgado-nicoya",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-dr-desire-delgado-quepos",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-dr-roger-alfaro-quepos",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-dra-carolina-quiros-esparza",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-jaco-pets",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "clinica-veterinaria-osavet-puerto-jimenez",
+   "province": "Puntarenas",
+   "lastVerified": "2026-07-20",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "REVIEW_REQUIRED",
+   "phoneVerified": false,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "consultorio-veterinario-dr-gomez-puntarenas-centro",
+   "province": "Puntarenas",
+   "lastVerified": "2026-08-14",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "REVIEW_REQUIRED",
+   "phoneVerified": false,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "hospital-vet-santamaria-alajuela",
+   "province": "Alajuela",
+   "lastVerified": "2026-06-08",
+   "source": "Auditoría telefónica",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "hospital-veterinario-amigos-por-los-animales-liberia",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "la-vete-agromedica-san-rafael-alajuela",
+   "province": "Alajuela",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "PARTIAL",
+   "phoneVerified": false,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "la-vete-alajuela",
+   "province": "Alajuela",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-cariari-heredia",
+   "province": "Heredia",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-curridabat",
+   "province": "San José",
+   "lastVerified": "2026-06-08",
+   "source": "Llamada directa de auditoría de prueba",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-escazu",
+   "province": "San José",
+   "lastVerified": "2026-06-08",
+   "source": "Llamada directa de auditoría de prueba",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-mall-oxigeno",
+   "province": "Heredia",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-san-francisco-dos-rios",
+   "province": "San José",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "PARTIAL",
+   "phoneVerified": false,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "la-vete-san-pablo-heredia",
+   "province": "Heredia",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "medical-pets-cartago",
+   "province": "Cartago",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "medical-pets-curridabat",
+   "province": "San José",
+   "lastVerified": "",
+   "source": "",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "medicalpets-clinica-veterinaria-paraiso",
+   "province": "Cartago",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "moralva-clinica-veterinaria-grecia",
+   "province": "Alajuela",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "mundo-mascota-dr-sandi-liberia",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "nuske-vet-center-esparza",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "pets-plus-gravilias-desamparados",
+   "province": "San José",
+   "lastVerified": "2026-06-29",
+   "source": "https://petsmas.com/pets-gravilias/",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "pets-plus-san-antonio-belen",
+   "province": "Heredia / Alajuela",
+   "lastVerified": "2026-06-08",
+   "source": "Auditoría telefónica",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": null,
+   "sharedWithOthers": true
+  },
+  {
+   "slug": "solera-animal-center-liberia",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "super-veterinaria-liberia",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-animal-care-liberia",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-biopet-barva",
+   "province": "Heredia",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "halves_equal",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-dr-sabino-paraiso",
+   "province": "Cartago",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-jaco-dra-wendy-villalobos",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-jaco-vetcenter",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-la-esparzana",
+   "province": "Puntarenas",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-la-isla-grecia",
+   "province": "Alajuela",
+   "lastVerified": "2026-06-29",
+   "source": "https://www.grecia.go.cr/directorio-comercial/subcategorias/listado/110/veterinarias",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-la-yunta-nicoya",
+   "province": "Guanacaste",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_one_digit_x4",
+   "sharedWithOthers": false
+  },
+  {
+   "slug": "veterinaria-lancelot-santo-domingo",
+   "province": "Heredia",
+   "lastVerified": "2026-06-09",
+   "source": "Búsqueda web - directorio local",
+   "recordStatus": "VERIFIED",
+   "phoneVerified": true,
+   "pattern": "tail_pair_repeated",
+   "sharedWithOthers": false
+  }
+ ]
+}

@@ -40,8 +40,12 @@ test("el claim usa CAS de state_version y lease vencida", async () => {
 });
 
 test("la propuesta HTTP conserva idempotencia y el runner reconcilia branch/PR", () => {
-  assert.match(apiSource, /INSERT INTO clinic_proposals/);
-  assert.match(apiSource, /reserveIdempotency/);
+  // The reservation and the outbox write now live together in reservation.ts, where the insert
+  // is gated on still owning the idempotency key (see admin-reservation.test.ts).
+  const reservationSource = readFileSync("src/lib/admin/reservation.ts", "utf8");
+  assert.match(reservationSource, /INSERT INTO clinic_proposals/);
+  assert.match(apiSource, /reserveRequest\(/);
+  assert.match(apiSource, /proposalStatements\(/);
   assert.match(runnerSource, /git\/ref\/heads/);
   assert.match(runnerSource, /pulls\?head=/);
   assert.match(runnerSource, /state_version/);

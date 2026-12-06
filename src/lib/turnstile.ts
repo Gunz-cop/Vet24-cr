@@ -48,6 +48,8 @@ export async function verifyTurnstile(options: VerifyTurnstileOptions): Promise<
     response = await fetchImpl(TURNSTILE_VERIFY_URL, {
       method: "POST",
       body: form,
+      // siteverify never redirects: a 3xx must fail closed instead of re-sending the secret elsewhere.
+      redirect: "manual",
       signal: AbortSignal.timeout(TURNSTILE_VERIFY_TIMEOUT_MS),
     });
   } catch {

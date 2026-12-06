@@ -41,3 +41,32 @@ export async function hashIp(ip: string, salt: string): Promise<string> {
   const mac = await crypto.subtle.sign("HMAC", key, enc.encode(ip));
   return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Largest legitimate report is about 7 KB (description 5000 + fields + Turnstile token). */
+export const REPORT_MAX_BODY_BYTES = 20_000;
+
+/** Free text bound for a single-line header or subject: control characters
+ * (including CR/LF) become spaces so user input can never add lines. */
+export function singleLine(value: string, max = 200): string {
+  return value.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** Reads the request body as JSON with a hard size bound, before any other work. */
+export async function readBoundedJson(request: Request, max = REPORT_MAX_BODY_BYTES): Promise<{ ok: true; value: unknown } | { ok: false; status: 413 | 422 }> {
+  const declared = request.headers.get("Content-Length");
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > max)) return { ok: false, status: 413 };
+  const reader = request.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (reader) while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel(); return { ok: false, status: 413 }; }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) }; } catch { return { ok: false, status: 422 }; }
+}
