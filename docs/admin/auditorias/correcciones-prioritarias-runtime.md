@@ -165,10 +165,14 @@ Inventario: [`propuestas-datos/inventario-telefonos.json`](propuestas-datos/inve
 3. Textos horarios que el analizador no entiende (24 de 112): poblar `schedule_v1` o ampliar el analizador.
 4. Filas históricas de `admin_overrides` (§3.1): detección y reconciliación manual.
 
+## 7b. Cierre predespliegue
+
+El dictamen GO/NO-GO, el procedimiento de despliegue y drenaje, la clasificación del hash de `proposal()` y la validación de D1 real están en [dictamen-predespliegue.md](dictamen-predespliegue.md).
+
 ## 8. Recomendaciones de integración
 
 - Fusionar en este orden o por commits separados: `a22d5ad` (panel) y los tres de seguridad son independientes del sitio; `4caac12` toca tres componentes y un módulo de `src/lib` y es el de mayor superficie visible.
 - Antes de desplegar: CI de GitHub con la configuración real; revisión del escenario 59 por quien mantiene los E2E; comprobar en producción que Access envía el JWT con `email` para las cuentas de personas (el cambio de identidad depende de ello; los service tokens se autorizan por `sub`) y que el correo del propietario sigue en `ADMIN_SUBJECTS`.
-- Ejecutar las consultas A/B de §3.1 en D1 **antes** o justo después de desplegar, para limpiar avisos ya publicados por error.
+- Ejecutar las consultas A/B de §3.1 en D1 **antes** o justo después de desplegar, para limpiar avisos ya publicados por error. (Actualización 2026-12-06: la D1 de producción no tiene `admin_overrides` y el panel nunca estuvo encendido allí; las consultas no aplican al despliegue con el panel apagado. Ver [dictamen-predespliegue.md](dictamen-predespliegue.md) §1.4.)
 - No se tocó nada de H29–H31, #63, #46, #45, #57 ni H-11.
 - Pendiente del informe de origen y no abordado aquí: AUD-SITE-05/06 (textos horarios, metadatos «24 horas», JSON-LD, formulario de reporte que muestra éxito si falla la red), AUD-QA-01/03/04 (pruebas del `POST` de reportes, `test.fixme`, pasos de CI informativos) y el resto de P3.
