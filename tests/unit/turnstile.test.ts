@@ -141,3 +141,10 @@ test("siteverify cancela petición pendiente al vencer los cinco segundos", asyn
     assert.equal(signal?.aborted,true);
   } finally { ctx.mock.timers.reset(); }
 });
+test("siteverify no sigue redirecciones: se pide redirect manual y un 3xx falla cerrado", async () => {
+  const { impl, calls } = fakeFetch(() => json({ success: true, hostname: "vet24cr.com" }));
+  await verifyTurnstile({ token: "t", secret: "s", fetchImpl: impl });
+  assert.equal(calls[0].init?.redirect, "manual");
+  const redirected = fakeFetch(() => new Response(null, { status: 307, headers: { Location: "https://evil.example/" } }));
+  assert.deepEqual(await verifyTurnstile({ token: "t", secret: "s", fetchImpl: redirected.impl }), { ok: false, reason: "unavailable" });
+});

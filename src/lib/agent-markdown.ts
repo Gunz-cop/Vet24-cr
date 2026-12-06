@@ -5,19 +5,13 @@ import {
   type AgentClinicEntry,
   buildAgentCatalog,
 } from "./agent-content.ts";
+import { publishedProvinces } from "./provinces.ts";
 import { SITE_ORIGIN } from "./seo.ts";
 
 export type AgentCatalog = ReturnType<typeof buildAgentCatalog>;
 
-export const MIRROR_PROVINCES = [
-  { nombre: "San José", slug: "san-jose" },
-  { nombre: "Heredia", slug: "heredia" },
-  { nombre: "Alajuela", slug: "alajuela" },
-  { nombre: "Cartago", slug: "cartago" },
-  { nombre: "Guanacaste", slug: "guanacaste" },
-  { nombre: "Puntarenas", slug: "puntarenas" },
-  { nombre: "Limón", slug: "limon" },
-] as const;
+/** The published provinces (single source: ./provinces.ts). */
+export const MIRROR_PROVINCES = publishedProvinces;
 
 export const MIRROR_ZONES = [
   { nombre: "Guápiles", slug: "guapiles" },

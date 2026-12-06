@@ -84,6 +84,11 @@ test.describe('Tier 4: Real-World Application Scenarios', () => {
   });
 
   test('59. should execute scenario: user recovers directory search after refusing geolocation', async ({ page, context }) => {
+    // "Abierto ahora" depends on the clock and on published hours, never on an emergency flag:
+    // fix the time (Monday 10:00 in Costa Rica) so the scenario is deterministic.
+    await page.clock.setFixedTime(new Date('2026-12-07T16:00:00Z'));
+    await page.goto('/');
+
     // 1. Clear permissions so geolocation fails
     await context.clearPermissions();
 
@@ -95,8 +100,8 @@ test.describe('Tier 4: Real-World Application Scenarios', () => {
     // 2. Click geolocation (will fail and trigger alert)
     await page.click('#btn-use-location');
 
-    // 3. Search for "Escazú"
-    await page.fill('#search-input', 'Escazú');
+    // 3. Search a zone whose clinics publish hours that cover that time
+    await page.fill('#search-input', 'Guápiles');
 
     // 4. Click "Abierto ahora" filter
     await page.click('#filter-quick-open');

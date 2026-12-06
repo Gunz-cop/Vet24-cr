@@ -15,9 +15,15 @@ function transport(body:unknown,patch:Partial<TransportResponse>={}):SourceTrans
 }
 const acquire=(t:SourceTransport)=>acquireSource(req,a.slug,catalog,allowed,t,now);
 test('single matched entity yields bounded ordinary contacts and social candidates only',async()=>{
- const r=await acquire(transport({'@graph':[entity,{...entity,name:b.name,address:{streetAddress:b.address,addressLocality:b.zone},url:b.branchUrls[0]}]}));
+ // H34 (H33-06): the B node has its own phone and profile; copying A's would make A's source abstain.
+ const r=await acquire(transport({'@graph':[entity,{...entity,name:b.name,address:{streetAddress:b.address,addressLocality:b.zone},url:b.branchUrls[0],
+  telephone:'2222-4444',sameAs:['https://facebook.com/clinic-b']}]}));
  assert.equal(r.code,'available');assert.deepEqual(r.contacts,[{field:'telefono1',value:'2222-3333'}]);assert.equal(r.socials.length,2);
  assert.ok(!JSON.stringify(r).includes('PRIVATE_SYNTHETIC_MARKER'));assert.ok(!JSON.stringify(r).includes('openingHours'));
+});
+test('H34 (H33-06) a B node that repeats the A node\'s phone and profiles makes the A source abstain',async()=>{
+ const r=await acquire(transport({'@graph':[entity,{...entity,name:b.name,address:{streetAddress:b.address,addressLocality:b.zone},url:b.branchUrls[0]}]}));
+ assert.equal(r.code,'identity_unresolved');assert.deepEqual([r.contacts,r.socials],[[],[]]);
 });
 test('wrong branch, multiple matching entities and parked site abstain',async()=>{
  for(const body of [{...entity,name:b.name,address:{streetAddress:b.address,addressLocality:b.zone},url:b.branchUrls[0]},[entity,entity]])assert.equal((await acquire(transport(body))).code,'identity_unresolved');

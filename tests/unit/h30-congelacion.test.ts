@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {fingerprintReference,freezeEvaluationSet,MIN_HOLDOUT,PER_STRATUM,SAMPLE_SIZE,syntheticCandidates,verifyFreeze,type Candidate} from '../../scripts/clinics/evaluation-freeze.ts';
 import {pilotSlugs} from '../../scripts/clinics/prepare-p1.ts';
 
@@ -54,14 +55,16 @@ test('H30.3 selection is deterministic and depends on the seed, not on candidate
 test('H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed',()=>{
  const candidates=syntheticCandidates(112);
  const m=freezeEvaluationSet(candidates,seed);
- assert.deepEqual(verifyFreeze(m,candidates),{ok:true,issues:[],drifted:0,unsealedHoldout:false});
+ // H34: the verifier re-derives the selection, so it needs the revealed seed and the committed pool.
+ const evidence={seed,pool:candidates};
+ assert.deepEqual(verifyFreeze(m,candidates,undefined,evidence),{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',entropy:'not_demonstrated'});
  const holdoutSlug=m.entries.find(e=>e.holdout)!.slug,devSlug=m.entries.find(e=>!e.holdout)!.slug;
  const edit=(slug:string,patch:Partial<Candidate>)=>candidates.map(c=>c.slug===slug?{...c,...patch}:c);
  for(const slug of [holdoutSlug,devSlug]){
-  const drift=verifyFreeze(m,edit(slug,{reference:{telefono1:'29999999'}}));
+  const drift=verifyFreeze(m,edit(slug,{reference:{telefono1:'29999999'}}),undefined,evidence);
   assert.equal(drift.ok,false);assert.deepEqual(drift.issues,['reference_drift']);
  }
- const moved=verifyFreeze(m,edit(devSlug,{stratum:m.entries.find(e=>e.slug===devSlug)!.stratum==='control'?'historical_flag':'control'}));
+ const moved=verifyFreeze(m,edit(devSlug,{stratum:m.entries.find(e=>e.slug===devSlug)!.stratum==='control'?'historical_flag':'control'}),undefined,evidence);
  assert.deepEqual(moved.issues,['reference_drift']);
  assert.equal(verifyFreeze(m,candidates.filter(c=>c.slug!==devSlug)).drifted,1,'a vanished sede is drift');
  const altered=structuredClone(m);altered.entries[0].holdout=!altered.entries[0].holdout;
@@ -97,14 +100,16 @@ test('H30.3 the manifest holds no private or real data: synthetic slugs, fixed c
 });
 
 test('H32 HMAC autentica el manifiesto y liga compromisos de holdout a clave y contexto',()=>{
- const key=Buffer.alloc(32,0x17),wrong=Buffer.alloc(32,0x29); // claves ficticias
+ // Claves ficticias derivadas de etiquetas públicas (H34: una clave constante se rechaza por degenerada).
+ const fixtureKey=(label:string)=>new Uint8Array(createHash('sha256').update(label).digest());
+ const key=fixtureKey('vet24 h30 fixture key'),wrong=fixtureKey('vet24 h30 wrong key');
  const candidates=syntheticCandidates();
  const m=freezeEvaluationSet(candidates,seed,7,key);
  const unkeyed=freezeEvaluationSet(candidates,seed);
  assert.equal(m.commitment,'hmac-sha256');
  assert.deepEqual(m,freezeEvaluationSet([...candidates].reverse(),seed,7,key));
  assert.equal(m.entries.filter(e=>e.holdout).some(e=>e.fingerprint===unkeyed.entries.find(x=>x.slug===e.slug)?.fingerprint),false);
- assert.equal(verifyFreeze(m,candidates,key).ok,true);
+ assert.equal(verifyFreeze(m,candidates,key,{seed,pool:candidates}).ok,true);
  assert.ok(verifyFreeze(m,candidates,wrong).issues.includes('manifest_altered'));
  assert.ok(verifyFreeze(m,candidates).issues.includes('commitment_mode'));
  assert.ok(verifyFreeze(unkeyed,candidates,key).issues.includes('commitment_mode'));

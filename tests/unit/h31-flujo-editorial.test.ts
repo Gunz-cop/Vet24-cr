@@ -15,7 +15,7 @@ const code=(fn:()=>unknown)=>{try{fn();return null;}catch(e){return e instanceof
 async function setup(snapshot=withGit(base=>base.snapshot)){
  const store=createSimulatedDossierStore();
  const id=store.open(editor,'sede',now,90,snapshot);
- const summary=ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now);
+ const summary=ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);
  return {store,id,summary,queue:()=>editorQueue(store,editor,id,now)};
 }
 const approve=(store:DossierStore,id:string,candidateId:string,outcome:'approve'|'reject'='approve')=>
@@ -123,7 +123,8 @@ test('H31.3 nothing, only private approvals, a revocation, stale sources and no-
   assert.deepEqual(proposeLinkChange(store,editor,id,snapshot,sameBytes,now),{status:'blocked',reason:'snapshot_mismatch',privateOnlyApproved:2});
   const noOp=createSimulatedDossierStore();
   const noOpId=noOp.open(editor,'sede',now,90,snapshot);
-  noOp.ingest(engine,noOpId,'sede',snapshot,[{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now);
+  noOp.ingest(engine,noOpId,'sede',snapshot,[{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now,
+   {source:sameBytes,baseline:{web:{current:'https://sede.example.org/',protected:false,retired:[]}}});
   approve(noOp,noOpId,byField(editorQueue(noOp,editor,noOpId,now),'web').candidateId);
   assert.deepEqual(proposeLinkChange(noOp,editor,noOpId,snapshot,sameBytes,now),{status:'blocked',reason:'no_change',privateOnlyApproved:0});
   // Roles: only an editor builds a proposal.

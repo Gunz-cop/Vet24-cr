@@ -10,7 +10,8 @@ import type {SimulationResult,SimulationRunStatus} from './simulate-clinic.ts';
  * separately and are never counted as recovery. The report contains fixed field
  * names, fixed reason codes and integers only: no slugs, values, URLs, hosts or
  * identifiers. It is additive: the legacy `coverage` block is untouched. */
-export const CONSOLIDATED_COVERAGE_SCHEMA=1;
+// Schema 2 (H34, H33-02a): negative findings without a candidate get their own outcome.
+export const CONSOLIDATED_COVERAGE_SCHEMA=2;
 export const consolidatedFields=['telefono1','telefono2','whatsapp','web','facebook','instagram','nombre','zona','direccion','provincia','ubicacion','horario','horarioExcepciones'] as const;
 export type ConsolidatedField=typeof consolidatedFields[number];
 const fieldUnit:Record<ConsolidatedField,'clinic'|'weekday'|'date'>={
@@ -20,6 +21,10 @@ const fieldUnit:Record<ConsolidatedField,'clinic'|'weekday'|'date'>={
 // Fixed vocabulary; any other reason is counted as `other`, never echoed.
 export const abstentionReasons=['no_usable_evidence','identity_unresolved','run_interrupted','retired_value','out_of_territory','partial_day','expired_exception','exception_budget','other'] as const;
 type AbstentionReason=typeof abstentionReasons[number];
+/** The run found that the CURRENT value is retired or a shortener: there is no candidate,
+ * but an editor must act. It is neither recovery nor an abstention. */
+export const negativeFindingReasons=['retired_link','shortener_review_required'] as const;
+type NegativeFindingReason=typeof negativeFindingReasons[number];
 
 export type FieldCoverageRow={
  unit:'clinic'|'weekday'|'date';
@@ -40,8 +45,11 @@ export type FieldCoverageRow={
   protectedDecisions:number;
   /** No candidate offered, for a stated reason. */
   abstentions:number;
+  /** No candidate, but negative evidence about the current value that needs an editor. */
+  negativeFindings:number;
  };
  abstentionReasons:Record<AbstentionReason,number>;
+ negativeFindingReasons:Record<NegativeFindingReason,number>;
  /** A phone change proposal (only telefono1 can ever be proposed). */
  proposals:number;
  /** candidates / planned, or null when nothing was planned. Not a precision. */
@@ -55,7 +63,7 @@ export type ConsolidatedCoverage={
  runStatus:SimulationRunStatus|null;
  fields:Record<ConsolidatedField,FieldCoverageRow>;
  /** Sum over the fields whose unit is `clinic` only; other units keep their own denominators. */
- clinicFieldTotals:{planned:number;candidates:number;abstentions:number;agreements:number;conflicts:number;protectedDecisions:number;missingDecision:number};
+ clinicFieldTotals:{planned:number;candidates:number;abstentions:number;negativeFindings:number;agreements:number;conflicts:number;protectedDecisions:number;missingDecision:number};
  clinicsWithAnyCandidate:number;
  verifiedFacts:'not_evaluated';
  realPrecision:'not_evaluated';
@@ -88,8 +96,9 @@ function slots(result:SimulationResult,field:ConsolidatedField):Slot[]|undefined
 }
 const emptyRow=(unit:FieldCoverageRow['unit']):FieldCoverageRow=>({
  unit,universe:0,planned:0,notPlanned:0,missingDecision:0,
- outcomes:{candidates:0,agreements:0,conflicts:0,protectedDecisions:0,abstentions:0},
+ outcomes:{candidates:0,agreements:0,conflicts:0,protectedDecisions:0,abstentions:0,negativeFindings:0},
  abstentionReasons:Object.fromEntries(abstentionReasons.map(r=>[r,0])) as Record<AbstentionReason,number>,
+ negativeFindingReasons:Object.fromEntries(negativeFindingReasons.map(r=>[r,0])) as Record<NegativeFindingReason,number>,
  proposals:0,
  candidateRate:{numerator:0,denominator:0,ratio:null},abstentionRate:{numerator:0,denominator:0,ratio:null}
 });
@@ -100,6 +109,9 @@ function classify(row:FieldCoverageRow,s:Slot):void{
  else if(s.reason==='conflict')row.outcomes.conflicts++;
  else if(s.reason==='protected_decision')row.outcomes.protectedDecisions++;
  else if(s.candidateCount>0)row.outcomes.candidates++;
+ else if((negativeFindingReasons as readonly string[]).includes(s.reason)){
+  row.outcomes.negativeFindings++;row.negativeFindingReasons[s.reason as NegativeFindingReason]++;
+ }
  else{
   row.outcomes.abstentions++;
   row.abstentionReasons[(abstentionReasons as readonly string[]).includes(s.reason)?s.reason as AbstentionReason:'other']++;
@@ -158,12 +170,13 @@ export function consolidateCoverage(inputs:readonly BatchClinic[],results:readon
   const parts=row.missingDecision+Object.values(row.outcomes).reduce((a,b)=>a+b,0);
   if(row.planned!==parts||row.planned+row.notPlanned!==row.universe||(f!=='telefono1'&&row.proposals!==0)||
    Object.values(row.abstentionReasons).reduce((a,b)=>a+b,0)!==row.outcomes.abstentions||
+   Object.values(row.negativeFindingReasons).reduce((a,b)=>a+b,0)!==row.outcomes.negativeFindings||
    row.universe!==(row.unit==='clinic'?inputs.length:row.unit==='weekday'?inputs.length*7:row.planned))throw Error('coverage_invariant');
   row.candidateRate=rate(row.outcomes.candidates,row.planned);
   row.abstentionRate=rate(row.outcomes.abstentions,row.planned);
  }
  return {schemaVersion:CONSOLIDATED_COVERAGE_SCHEMA,scope:'candidate_only',clinicCount:inputs.length,runStatus,fields,
-  clinicFieldTotals:{planned:sum(r=>r.planned),candidates:sum(r=>r.outcomes.candidates),abstentions:sum(r=>r.outcomes.abstentions),
+  clinicFieldTotals:{planned:sum(r=>r.planned),candidates:sum(r=>r.outcomes.candidates),abstentions:sum(r=>r.outcomes.abstentions),negativeFindings:sum(r=>r.outcomes.negativeFindings),
    agreements:sum(r=>r.outcomes.agreements),conflicts:sum(r=>r.outcomes.conflicts),protectedDecisions:sum(r=>r.outcomes.protectedDecisions),
    missingDecision:sum(r=>r.missingDecision)},
   clinicsWithAnyCandidate,verifiedFacts:'not_evaluated',realPrecision:'not_evaluated'};

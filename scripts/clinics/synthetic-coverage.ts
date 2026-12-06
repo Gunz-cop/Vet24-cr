@@ -1,6 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {simulateClinicBatch,type BatchClinic} from './simulate-clinic-batch.ts';
-import {consolidateCoverage,type ConsolidatedCoverage} from './consolidated-coverage.ts';
+import {CONSOLIDATED_COVERAGE_SCHEMA,consolidateCoverage,type ConsolidatedCoverage} from './consolidated-coverage.ts';
 import {emptySchedule,scheduleSchema} from '../../src/lib/clinic-schema.ts';
 import type {BranchAnchor} from './branch-identity.ts';
 import type {SourceTransport,TransportResponse} from './acquire-source.ts';
@@ -42,8 +42,8 @@ const fixtures=new Map<string,TransportResponse>([
  [url(c),response(url(c),{},{status:429,retryAfter:'120'})]
 ]);
 type Row=Pick<ConsolidatedCoverage['fields'][keyof ConsolidatedCoverage['fields']],'planned'|'notPlanned'|'missingDecision'|'proposals'>&{
- candidates:number;agreements:number;conflicts:number;protectedDecisions:number;abstentions:number};
-const row=(planned:number,notPlanned:number,o:Partial<Row>={}):Row=>({planned,notPlanned,missingDecision:0,proposals:0,candidates:0,agreements:0,conflicts:0,protectedDecisions:0,abstentions:0,...o});
+ candidates:number;agreements:number;conflicts:number;protectedDecisions:number;abstentions:number;negativeFindings:number};
+const row=(planned:number,notPlanned:number,o:Partial<Row>={}):Row=>({planned,notPlanned,missingDecision:0,proposals:0,candidates:0,agreements:0,conflicts:0,protectedDecisions:0,abstentions:0,negativeFindings:0,...o});
 // Hand-derived oracle: a=matched, b=source resolves to another branch (no usable evidence reaches the reconcilers),
 // c=429 (no evidence), d=phone only planned.
 export const coverageExpected:Record<string,Row>={
@@ -73,13 +73,13 @@ export async function runSyntheticCoverage(){
  return {batch,report,trace,unexpected};
 }
 const flat=(r:ConsolidatedCoverage['fields'][keyof ConsolidatedCoverage['fields']])=>({planned:r.planned,notPlanned:r.notPlanned,missingDecision:r.missingDecision,proposals:r.proposals,
- candidates:r.outcomes.candidates,agreements:r.outcomes.agreements,conflicts:r.outcomes.conflicts,protectedDecisions:r.outcomes.protectedDecisions,abstentions:r.outcomes.abstentions});
+ candidates:r.outcomes.candidates,agreements:r.outcomes.agreements,conflicts:r.outcomes.conflicts,protectedDecisions:r.outcomes.protectedDecisions,abstentions:r.outcomes.abstentions,negativeFindings:r.outcomes.negativeFindings});
 export function summarizeSyntheticCoverage(run:Awaited<ReturnType<typeof runSyntheticCoverage>>){
  const {report}=run;
  const checks={
   transport:run.unexpected===0&&run.trace.length===3,
   fields:Object.keys(coverageExpected).every(f=>isDeepStrictEqual(flat(report.fields[f as keyof typeof report.fields]),coverageExpected[f])),
-  contract:report.schemaVersion===1&&Object.keys(report.fields).length===Object.keys(coverageExpected).length&&
+  contract:report.schemaVersion===CONSOLIDATED_COVERAGE_SCHEMA&&Object.keys(report.fields).length===Object.keys(coverageExpected).length&&
    Object.values(report.fields).every(r=>r.candidateRate.numerator===r.outcomes.candidates&&
     r.abstentionRate.numerator===r.outcomes.abstentions&&r.candidateRate.denominator===r.planned&&r.abstentionRate.denominator===r.planned),
   noRun:report.runStatus===null,

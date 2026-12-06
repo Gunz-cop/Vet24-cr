@@ -1,5 +1,6 @@
 import {reconcileSchedule,type DayDecision,type ScheduleBaseline,type ScheduleObservation,type ScheduleReview} from './schedule-candidate-review.ts';
 import type {SourceSnapshot} from './project-reviewed-link-patch.ts';
+import {locationValue,type RunBaseline,type RunBaselineEntry} from './editorial-baseline.ts';
 import type { HostCooldowns } from './host-cooldowns.ts';
 import { acquireBatch, type AcquisitionRun, type SourceRequest, type SourceTransport, type TargetPhoneConcern } from './acquire-source.ts';
 import { parseEvidence, type EvidenceV2 } from '../../src/lib/clinic-evidence.ts';
@@ -37,6 +38,9 @@ export type SimulationRunStatus='transport_stalled';
 export type SimulationResult={
   runStatus?:SimulationRunStatus;
   editorialSnapshot?:SourceSnapshot;
+  /** H34 (H33-01): echo of the baseline this run compared against, checked by the dossier
+   * against the snapshot bytes before anything is ingested. */
+  baseline?:RunBaseline;
   /** Private source records for exact observed values. Reports omit them. */
   candidateClaims?:readonly {field:string;value:string;sourceId:string}[];
   slug:string; sources:{id:string;provenanceId?:string;code:string;retryAt:string|null;identity:string|null;targetPhoneConcern?:TargetPhoneConcern}[];
@@ -58,6 +62,21 @@ export function applyRunAbstention(result:SimulationResult,run:AcquisitionRun):S
  const review=result.scheduleReview;
  return {...result,phone,runStatus:'transport_stalled',...(review?{scheduleReview:{...review,
   weekdays:review.weekdays.map(abstain),exceptions:review.exceptions.map(e=>({...e,decision:abstain(e.decision)}))}}:{})};
+}
+
+const baselineText=(v:unknown)=>v===null||v===undefined?'':String(v);
+const fieldBaseline=(b:{current:unknown;protectedDecision?:boolean;retiredValues?:readonly unknown[]}):RunBaselineEntry=>
+ ({current:baselineText(b.current),protected:b.protectedDecision===true,retired:(b.retiredValues??[]).map(baselineText)});
+/** Exactly the current values, protections and retirements the caller supplied. */
+export function runBaseline(input:SimulationInput):RunBaseline{
+  const out:RunBaseline={telefono1:fieldBaseline(input.currentPhone)};
+  for(const [field,b] of Object.entries(input.currentAdditionalContacts??{}))if(b)out[field as AdditionalContactField]=fieldBaseline(b);
+  for(const [field,b] of Object.entries(input.currentSocials??{}))if(b)out[field as SocialField]=fieldBaseline(b);
+  for(const [field,b] of Object.entries(input.currentIdentity??{}))if(b)out[field as IdentityCandidateField]=fieldBaseline(b);
+  if(input.currentWeb)out.web={current:input.currentWeb.current,protected:input.currentWeb.protectedDecision===true,retired:[...input.currentWeb.retiredHrefs??[]]};
+  if(input.currentLocation)out.ubicacion={current:locationValue(input.currentLocation.current?.lat,input.currentLocation.current?.lng),protected:false,
+    retired:(input.currentLocation.retired??[]).map(p=>locationValue(p.lat,p.lng)).filter(Boolean)};
+  return out;
 }
 
 /** In-memory simulation. Does not create sidecars, flags, proposals in Git or
@@ -124,6 +143,7 @@ export async function simulateClinic(input:SimulationInput, transport:SourceTran
     :plannedPhone;
   return applyRunAbstention({slug:input.target,
     ...(input.editorialSnapshot?{editorialSnapshot:{...input.editorialSnapshot}}:{}),
+    baseline:runBaseline(input),
     sources:results.map(r=>({id:r.id,provenanceId:input.requests.find(q=>q.id===r.id)?.provenanceId,code:r.code,retryAt:r.retryAt,identity:r.identity?.status??null,
     ...(r.targetPhoneConcern?{targetPhoneConcern:r.targetPhoneConcern}:{})})),
     phone,candidateClaims:[...candidateClaims,...socials],

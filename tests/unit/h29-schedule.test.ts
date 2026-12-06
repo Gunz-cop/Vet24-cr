@@ -114,8 +114,11 @@ test('H29.3 conflicts, protected corrections and retired claims are preserved, n
  const retiredDate=reconcileSchedule('s',{current:base(),retiredDates:{'2026-12-25':[{kind:'closed'}]}},[obs({exceptions:[{date:'2026-12-25',kind:'closed'}]})],now);
  assert.equal(retiredDate.exceptions[0].decision.reason,'retired_value');
  // Preview never selects anything by default and does not mutate the baseline.
- const preview=previewAcceptedCandidates(humanCorrected,agree,{});
+ // H34 (H33-08): the review must belong to that baseline (`prot` was computed on humanCorrected;
+ // `agree` on base(), so it is refused over humanCorrected even with nothing selected).
+ const preview=previewAcceptedCandidates(humanCorrected,prot,{});
  assert.deepEqual(preview,humanCorrected);
+ assert.throws(()=>previewAcceptedCandidates(humanCorrected,agree,{}),/baseline_mismatch/);
 });
 
 test('H29.3 stale, future, bounded-window, foreign-timezone and unresolved observations contribute nothing',()=>{

@@ -41,7 +41,7 @@ test('H29.1 agreements, conflicts and protected decisions are not recovery; abst
  const results=[['a','review','social_review_required',1],['b','review','conflict',2],['c','keep','agrees',1],['d','review','protected_decision',1],['e','keep','retired_value',0]]
   .map(([slug,action,reason,n])=>({...fb(reason as string,action as 'keep',n as number),slug:slug as string}));
  const row=consolidateCoverage(inputs,results).fields.facebook;
- assert.deepEqual(row.outcomes,{candidates:1,agreements:1,conflicts:1,protectedDecisions:1,abstentions:1});
+ assert.deepEqual(row.outcomes,{candidates:1,agreements:1,conflicts:1,protectedDecisions:1,abstentions:1,negativeFindings:0}); // H34: schema 2 adds negativeFindings
  assert.equal(row.abstentionReasons.retired_value,1);
  assert.equal(row.candidateRate.ratio,0.2);
 });

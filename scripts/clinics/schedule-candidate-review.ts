@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {daySchema,scheduleSchema,type ScheduleDay,type ScheduleV1} from '../../src/lib/clinic-schema.ts';
 
@@ -42,6 +43,8 @@ export type ScheduleReview={
  exceptions:{date:string;decision:DayDecision}[];
  ignored:{invalid:number;stale:number;future:number;temporaryWindow:number;pastException:number};
  overnightPairs?:readonly (readonly [number,number])[];
+ /** H34 (H33-08): SHA-256 of the normalized schedule this review was computed against. */
+ baselineDigest:string;
  scope:'candidate_only';ordinaryHoursOnly:true;emergencyAccess:'not_derived';
 };
 export const SCHEDULE_MAX_AGE_DAYS=180;
@@ -148,10 +151,18 @@ function prepare(observations:readonly ScheduleObservation[],now:Date):Prepared{
  return out;
 }
 
+/** H34 (H33-07): a retired value is compared in its schedule_v1 normal form (sorted,
+ * adjacent intervals merged), as claims are; an unparseable retired value is kept as written. */
+const normalizedDay=(day:unknown)=>{const parsed=daySchema.safeParse(day);return parsed.success?parsed.data:day;};
+/** Digest of the normalized schedule a review is bound to. */
+export const scheduleBaselineDigest=(schedule:ScheduleV1)=>createHash('sha256').update('vet24:schedule-baseline:v1\0')
+ .update(JSON.stringify(scheduleSchema.parse(schedule))).digest('hex');
+
 function decide(current:ScheduleDay|null,claims:readonly Claim[]|undefined,protectedValue:boolean,retired:readonly ScheduleDay[]|undefined,partial:boolean,identityOk:boolean):DayDecision{
  const d=(action:DayDecision['action'],reason:DayReason,candidates:ScheduleDay[]=[]):DayDecision=>({action,reason,current,candidates});
  if(!identityOk)return d('review','identity_unresolved');
- const live=(claims??[]).filter(c=>!(retired??[]).some(r=>isDeepStrictEqual(r,c.day)));
+ const retiredNormal=(retired??[]).map(normalizedDay);
+ const live=(claims??[]).filter(c=>!retiredNormal.some(r=>isDeepStrictEqual(r,c.day)));
  if(claims?.length&&!live.length)return d('keep','retired_value');
  if(!live.length)return partial?d('review','partial_day'):d('keep','no_usable_evidence');
  // Another source's spill-over covers part of this day: never offer a whole-day value that omits it.
@@ -180,15 +191,18 @@ export function reconcileSchedule(target:string,baseline:ScheduleBaseline,observ
  if(current.exceptions.length+newDates>60)
   for(const e of exceptions)if(e.decision.current===null&&e.decision.candidates.length)e.decision={action:'review',reason:'exception_budget',current:null,candidates:[]};
  return {weekdays,exceptions,ignored:prep.ignored,
-  ...(prep.pairs.size?{overnightPairs:[...prep.pairs].sort().map(d=>[(d+6)%7,d] as const)}:{}),scope:'candidate_only',ordinaryHoursOnly:true,emergencyAccess:'not_derived'};
+  ...(prep.pairs.size?{overnightPairs:[...prep.pairs].sort().map(d=>[(d+6)%7,d] as const)}:{}),baselineDigest:scheduleBaselineDigest(current),scope:'candidate_only',ordinaryHoursOnly:true,emergencyAccess:'not_derived'};
 }
 
 /** Editorial preview only: apply explicitly chosen candidates to a copy of the
  * baseline and validate it with the real schema. Nothing is selected by default,
  * conflicts and protected decisions can never be applied, and the result is not
- * a publication, a confirmation, or an emergency statement. */
+ * a publication, a confirmation, or an emergency statement.
+ * H34 (H33-08): the review must have been computed against this exact baseline;
+ * a review of another (older or newer) baseline is refused, never applied over it. */
 export function previewAcceptedCandidates(baseline:ScheduleV1,review:ScheduleReview,accept:{weekdays?:readonly number[];dates?:readonly string[]}):ScheduleV1{
  const next=structuredClone(scheduleSchema.parse(baseline));
+ if(typeof review.baselineDigest!=='string'||review.baselineDigest!==scheduleBaselineDigest(next))throw Error('baseline_mismatch');
  const selected=new Set(accept.weekdays);
  for(const [first,second] of review.overnightPairs??[]){
   if((selected.has(first)&&!selected.has(second)&&review.weekdays[second].reason!=='agrees')||
@@ -197,11 +211,13 @@ export function previewAcceptedCandidates(baseline:ScheduleV1,review:ScheduleRev
  for(const i of selected){
   const d=review.weekdays[i];
   if(!d||d.action!=='review'||d.reason!=='schedule_review_required'||d.candidates.length!==1)throw Error('weekday_not_acceptable');
+  if(!isDeepStrictEqual(d.current,next.days[i]))throw Error('baseline_mismatch');
   next.days[i]=d.candidates[0];
  }
  for(const date of accept.dates??[]){
   const e=review.exceptions.find(x=>x.date===date);
   if(!e||e.decision.action!=='review'||e.decision.reason!=='schedule_review_required'||e.decision.candidates.length!==1)throw Error('date_not_acceptable');
+  if(!isDeepStrictEqual(e.decision.current,next.exceptions.find(x=>x.date===date)?.day??null))throw Error('baseline_mismatch');
   next.exceptions=[...next.exceptions.filter(x=>x.date!==date),{date,day:e.decision.candidates[0]}];
  }
  return scheduleSchema.parse(next);

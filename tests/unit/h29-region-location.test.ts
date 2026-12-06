@@ -5,7 +5,7 @@ import {simulateClinic,type SimulationInput} from '../../scripts/clinics/simulat
 import {COSTA_RICA_REVIEW_BOX,PROVINCES,insideCostaRicaReviewBox,provinceName,canonicalFieldValue} from '../../scripts/clinics/field-values.ts';
 import {extractGeoPoint,isGoogleSourceHost,locationFactValue,near,reconcileLocation,LOCATION_TOLERANCE_DEG} from '../../scripts/clinics/location-candidate-review.ts';
 import {locationFactValueSchema} from '../../src/lib/clinic-evidence.ts';
-import {readFileSync} from 'node:fs';
+import {publishedProvinces} from '../../src/lib/provinces.ts';
 import type {BranchAnchor} from '../../scripts/clinics/branch-identity.ts';
 
 // H29.2 — explicit provincia and location candidates. Fully synthetic.
@@ -21,10 +21,8 @@ const geo=(lat:unknown,lng:unknown,type='GeoCoordinates')=>({'@type':type,latitu
 const SJ={lat:9.9341,lng:-84.0877};
 
 test('H29.2 the province list matches the published provinces and only exact names qualify',()=>{
- // zones.ts imports extension-less modules, so read the published list as text.
- const zones=readFileSync(new URL('../../src/lib/zones.ts',import.meta.url),'utf8');
- const block=zones.slice(zones.indexOf('publishedProvinces'),zones.indexOf('] as const'));
- assert.deepEqual([...PROVINCES],[...block.matchAll(/nombre: "([^"]+)"/g)].map(m=>m[1]));
+ // Single source of truth: src/lib/provinces.ts (consolidated in H34).
+ assert.deepEqual([...PROVINCES],publishedProvinces.map(p=>p.nombre));
  for(const [raw,expected] of [['San José','San José'],['SAN JOSE','San José'],['  limón ','Limón'],['Limon','Limón'],['Guanacaste','Guanacaste']] as const)assert.equal(provinceName(raw),expected,raw);
  for(const raw of ['SJ','San José, Costa Rica','Provincia de San José','Heredia / Alajuela','Costa Rica','Heredia-Alajuela','','Zona A',undefined,null,42])assert.equal(provinceName(raw),null,String(raw));
  assert.equal(canonicalFieldValue('provincia','san jose'),'San José');
