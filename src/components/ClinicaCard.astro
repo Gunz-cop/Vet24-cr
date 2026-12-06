@@ -46,7 +46,7 @@ const whatsappHref = clinica.whatsapp ? `https://wa.me/506${cleanPhone(clinica.w
 const wazeHref = clinica.waze_url || `https://waze.com/ul?q=${encodeURIComponent(clinica.nombre + ', ' + clinica.direccion)}`;
 
 // Calculate schedule pattern for client-side JS open/closed status check
-const scheduleAttr = parseScheduleToRules(clinica.horarioTexto, clinica.emergencias24h);
+const scheduleAttr = parseScheduleToRules(clinica.horarioTexto);
 ---
 <article
   class="relative flex flex-col justify-between bg-brand-card-bg border border-brand-card-border rounded-2xl p-5 hover:border-brand-primary/40 hover:shadow-lg hover:shadow-black/10 transition-all duration-200 group overflow-hidden"

@@ -132,6 +132,8 @@
 </div>
 
 <script>
+  import { evaluateScheduleAttr, getCostaRicaTime } from '../lib/schedule-attr.ts';
+
   // ─── Haversine distance (km) ───────────────────────────────────────────
   function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
     const R = 6371;
@@ -153,12 +155,25 @@
     let closestOverall: HTMLElement | null = null;
     let minDistanceOverall = Infinity;
 
+    // Declared emergency service whose hours are not confirmed. It is never shown as "open":
+    // it is only a last resort, labelled as such, when no clinic is confirmed open.
+    let closestDeclared: HTMLElement | null = null;
+    let minDistanceDeclared = Infinity;
+
     cards.forEach(card => {
       if (card.classList.contains('hidden')) return;
       const isOpen = card.getAttribute('data-is-open') === 'true';
       const cLat = parseFloat(card.getAttribute('data-latitude') || '0');
       const cLng = parseFloat(card.getAttribute('data-longitude') || '0');
       const tier = card.getAttribute('data-tier') || '';
+
+      if (!isOpen && cLat !== 0 && cLng !== 0 && card.getAttribute('data-247') === 'true' && card.getAttribute('data-open-state') === 'unconfirmed') {
+        const dist = haversineKm(lat, lng, cLat, cLng);
+        if (dist < minDistanceDeclared) {
+          minDistanceDeclared = dist;
+          closestDeclared = card;
+        }
+      }
 
       if (isOpen && cLat !== 0 && cLng !== 0) {
         const dist = haversineKm(lat, lng, cLat, cLng);
@@ -195,6 +210,13 @@
       isPreferredTier = (tier === 'Tier A' || tier === 'Tier B');
     }
 
+    let declaredOnly = false;
+    if (!closestClinic && closestDeclared) {
+      closestClinic = closestDeclared;
+      minDistance = minDistanceDeclared;
+      declaredOnly = true;
+    }
+
     const sosContainer = document.getElementById('sos-highlight-container');
     if (!sosContainer) return;
 
@@ -220,7 +242,7 @@
                 <span class="animate-sos-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80"></span>
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
               </span>
-              ${isPreferredTier ? 'Veterinaria de emergencias abierta más cercana' : 'Veterinaria abierta más cercana (horario regular)'}
+              ${declaredOnly ? 'Declara urgencias; horario sin confirmar: llama antes de ir' : isPreferredTier ? 'Veterinaria de emergencias abierta más cercana' : 'Veterinaria abierta más cercana (horario regular)'}
             </span>
             <span class="text-sm font-bold text-brand-emergency">
               A ~${minDistance.toFixed(1)} km de ti en línea recta
@@ -282,64 +304,28 @@
     sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // ─── Costa Rica local time ─────────────────────────────────────────────
-  function getCostaRicaTime() {
-    const now = new Date();
-    // Costa Rica is UTC-6 all year round (no DST)
-    const crTime = new Date(now.getTime() - (6 * 60 * 60 * 1000));
-    return {
-      day: crTime.getUTCDay(),
-      hour: crTime.getUTCHours(),
-      minute: crTime.getUTCMinutes()
-    };
-  }
-
   // ─── Status update ─────────────────────────────────────────────────────
   function updateClinicsStatus() {
-    const { day, hour: currentHour, minute } = getCostaRicaTime();
-    // Fractional hour so schedules with half hours (e.g. 8:30am-6:30pm) are exact
-    const hour = currentHour + minute / 60;
+    // One resolver for server and browsers (src/lib/schedule-attr.ts), always in Costa Rica time.
+    // Opening state comes only from the published hours: the emergency flag (data-247)
+    // is a declared service and never makes a card "open".
+    const time = getCostaRicaTime();
     const cards = document.querySelectorAll<HTMLElement>('#clinicas-grid article');
     let openCount = 0;
 
     cards.forEach(card => {
-      const is247 = card.getAttribute('data-247') === 'true';
-      const schedule = card.getAttribute('data-schedule');
+      const schedule = card.getAttribute('data-schedule') || '';
       const statusBadge = card.querySelector<HTMLElement>('[data-status-for]');
-
-      let isOpen = false;
-
-      if (is247) {
-        isOpen = true;
-      } else if (schedule && schedule !== '24h') {
-        const rules = schedule.split(',');
-        for (const rule of rules) {
-          const [daysPart, hoursPart] = rule.split(':');
-          const [startHour, endHour] = hoursPart.split('-').map(Number);
-          if (daysPart.includes('-')) {
-            const [startDay, endDay] = daysPart.split('-').map(Number);
-            const isDayMatch = startDay <= endDay
-              ? (day >= startDay && day <= endDay)
-              : (day >= startDay || day <= endDay);
-            if (isDayMatch) {
-              isOpen = hour >= startHour && hour < endHour;
-              break;
-            }
-          } else {
-            if (day === Number(daysPart)) {
-              isOpen = hour >= startHour && hour < endHour;
-              break;
-            }
-          }
-        }
-      }
+      const { state } = evaluateScheduleAttr(schedule, time);
+      const isOpen = state === 'OPEN';
 
       card.setAttribute('data-is-open', isOpen ? 'true' : 'false');
+      card.setAttribute('data-open-state', state.toLowerCase());
       if (isOpen) openCount++;
 
       if (statusBadge) {
         statusBadge.classList.add('status-pill');
-        if (!schedule && !is247) {
+        if (state === 'UNCONFIRMED') {
           statusBadge.classList.remove('is-open', 'is-closed');
           statusBadge.classList.add('is-unconfirmed');
           statusBadge.textContent = 'Horario por confirmar';

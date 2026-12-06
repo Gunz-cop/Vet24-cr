@@ -1,11 +1,12 @@
 import { normalizeClinicLink, type ClinicLinkField } from '../../src/lib/clinic-links.ts';
+import { publishedProvinces } from '../../src/lib/provinces.ts';
 
 const linkFields = ['web','facebook','instagram'];
 const phoneFields = ['telefono1','telefono2','whatsapp'];
 export const identityFields = ['nombre','direccion','zona','provincia'];
 
-/** Costa Rica's seven provinces, exactly as published (src/lib/zones.ts). */
-export const PROVINCES = ['San José','Heredia','Alajuela','Cartago','Guanacaste','Puntarenas','Limón'] as const;
+/** Single source: src/lib/provinces.ts (published provinces). */
+export const PROVINCES = publishedProvinces.map(p=>p.nombre) as readonly (typeof publishedProvinces)[number]['nombre'][];
 const provinceFold=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const provinceByKey=new Map<string,string>(PROVINCES.map(p=>[provinceFold(p),p]));
 /** Exact province name only (accent- and case-insensitive). Compound, abbreviated,

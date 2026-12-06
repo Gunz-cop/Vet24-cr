@@ -1,14 +1,7 @@
 import { normalizeSlug } from "./seo";
 
-export const publishedProvinces = [
-  { nombre: "San José", slug: "san-jose" },
-  { nombre: "Heredia", slug: "heredia" },
-  { nombre: "Alajuela", slug: "alajuela" },
-  { nombre: "Cartago", slug: "cartago" },
-  { nombre: "Guanacaste", slug: "guanacaste" },
-  { nombre: "Puntarenas", slug: "puntarenas" },
-  { nombre: "Limón", slug: "limon" }
-] as const;
+import { publishedProvinces } from "./provinces";
+export { publishedProvinces };
 
 export const priorityZones = [
   { nombre: "Guápiles", slug: "guapiles" },

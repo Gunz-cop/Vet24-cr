@@ -83,3 +83,20 @@ test('mutaciones: CSRF, JSON exacto, límite real incremental y failclosed', asy
   // to the API handler after the shared boundary.
   assert.equal((await guardAdmin(request(), config, { sub: 'editor' })).response, undefined);
 });
+
+// AUD-ADM-02: the identity comes only from the signed JWT; a client-supplied header never authorizes.
+test('la cabecera Cf-Access-Authenticated-User-Email no concede identidad', async t => {
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid: 'key', alg: 'RS256' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ keys: [jwk] }));
+  // Own team domain: the JWKS cache is per domain and the other test uses another key pair.
+  const spoofConfig = { ...config, ACCESS_TEAM_DOMAIN: 'https://spoof.cloudflareaccess.com' };
+  const now = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ iss: spoofConfig.ACCESS_TEAM_DOMAIN, aud: 'aud', sub: 'service-token-sub', nbf: now - 1, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'key' }).sign(privateKey);
+  const owner = { ...spoofConfig, ADMIN_SUBJECTS: 'owner@example.com' };
+  const spoofed = new Request('https://vet24cr.com/api/admin/', { headers: { 'Cf-Access-Jwt-Assertion': token, 'Cf-Access-Authenticated-User-Email': 'owner@example.com' } });
+  assert.equal((await authenticate(spoofed, owner)).response?.status, 403);
+  assert.equal((await authenticate(spoofed, owner)).identity, undefined);
+  // A subject allowlisted by `sub` still works without any email.
+  assert.equal((await authenticate(spoofed, { ...spoofConfig, ADMIN_SUBJECTS: 'service-token-sub' })).identity?.sub, 'service-token-sub');
+});

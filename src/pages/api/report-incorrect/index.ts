@@ -1,6 +1,6 @@
 import type { APIContext } from "astro";
 import { env } from "cloudflare:workers";
-import { hashIp, isAllowedReportOrigin, resolveIpSalt } from "../../../lib/report-guard";
+import { hashIp, isAllowedReportOrigin, readBoundedJson, resolveIpSalt, singleLine } from "../../../lib/report-guard";
 import { TURNSTILE_TEST_SECRET_KEY, verifyTurnstile } from "../../../lib/turnstile";
 
 export const prerender = false;
@@ -29,7 +29,10 @@ export async function POST({ request }: APIContext) {
     if (!isAllowedReportOrigin(request.headers.get("Origin"), import.meta.env.DEV)) {
       return jsonResponse({ error: "FORBIDDEN_ORIGIN" }, 403);
     }
-    const parsed = await request.json().catch(() => null);
+    // Cuerpo acotado antes de analizarlo: un cuerpo enorme no se lee entero.
+    const read = await readBoundedJson(request);
+    if (!read.ok) return jsonResponse({ error: read.status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_REPORT" }, read.status);
+    const parsed = read.value;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return jsonResponse({ error: "INVALID_REPORT" }, 422);
     const body = parsed as Record<string, unknown>;
     let invalidReport = false;
@@ -106,7 +109,8 @@ export async function POST({ request }: APIContext) {
     const fromEmail = (env as any)?.REPORTS_FROM_EMAIL || "reportes@vet24cr.com";
 
     if (!emailBinding?.send) {
-      console.warn("Cloudflare Email binding EMAIL is not configured. Logging report instead:", body);
+      // Sin volcar el cuerpo: contiene el contacto de la persona y el token de Turnstile.
+      console.warn("Cloudflare Email binding EMAIL is not configured: the report was saved but not emailed.");
       return jsonResponse({ success: true, db_saved: true, email_sent: false });
     }
 
@@ -119,7 +123,7 @@ export async function POST({ request }: APIContext) {
           name: "Vet24 Reportes",
         },
         ...(isEmail(contact) ? { replyTo: contact } : {}),
-        subject: `[Vet24] Inconsistencia: ${clinic}`,
+        subject: `[Vet24] Inconsistencia: ${singleLine(clinic)}`,
         text: [
           "Alerta de inconsistencia en clínica",
           "",
@@ -165,10 +169,8 @@ export async function POST({ request }: APIContext) {
       email_id: sendResult?.messageId || null,
     });
   } catch (err: any) {
-    console.error("Error sending report:", err.code || "", err.message);
-    return jsonResponse({
-      error: err.message,
-      code: err.code || null,
-    }, 500);
+    // El detalle solo va al registro del servidor; el cliente recibe un código fijo.
+    console.error("Error sending report:", err?.code || "", err?.message);
+    return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
   }
 }
