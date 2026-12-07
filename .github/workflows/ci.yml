@@ -2,7 +2,7 @@ name: Stack verification
 
 on:
   push:
-    branches: [main, stack/astro-7, fix/h32-consolidacion-motor]
+    branches: [main, stack/astro-7, fix/h32-consolidacion-motor, feat/f4-0-dossier-domain]
   pull_request:
 
 permissions:
@@ -25,6 +25,8 @@ jobs:
       - run: node scripts/verification/agent-markdown.mjs
       - run: npm run check:runtime-boundary
       - run: npm run check:runtime-bundle
+      - run: npm run check:engine-boundary
+      - run: npm run check:engine-bundle
       - run: npm run types:worker
       - run: git diff --exit-code -- worker-configuration.d.ts
       - run: npm run check
