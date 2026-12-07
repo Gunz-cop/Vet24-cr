@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {anchor,other,now,clinicBytes,MARKERS} from './h31-fixture.ts';
 import {simulateClinic} from '../../scripts/clinics/simulate-clinic.ts';
 import * as D from '../../scripts/clinics/private-dossier.ts';
+import {canonicalJson} from '../../scripts/clinics/dossier/core.ts';
 import {editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import {BACKEND,createStore,restoreStore,testRegistry,type StorageHandle,type StoreOptions} from '../helpers/dossier-backend.ts';
 
@@ -87,6 +88,21 @@ test(`[${BACKEND}] H37 2.6 integridad estructural: una fila auténtica de OTRO a
  assert.equal(await code(()=>s.serialize(editor,now)),'integrity_failure');
  await h.deleteRow(foreignId);
  assert.equal((await s.read(editor,a,now)).dossierId,a);
+});
+
+test(`[${BACKEND}] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure`,async()=>{
+ // Only a key holder (or a buggy writer) can produce this: the manifest vouches for the row's seal under
+ // the wrong id. The row's own dossierId is the last guard (H36 V03 / H37 N10).
+ const {s,h}=await withHandle();
+ const a=await s.open(editor,'sede',now),b=await s.open(editor,'otra',now);
+ const head=await h.headRow(),rowB=(await h.row(b))!;
+ await h.deleteRow(a);await h.deleteRow(b);
+ await h.setRow(a,rowB);
+ const manifest={[a]:head.manifest[b]};
+ const integrity=D.fixtureIntegrity();
+ await h.setHeadRow({...head,manifest,seal:await integrity.seal(D.INTEGRITY_DOMAINS.head,canonicalJson({head:head.value,manifest}))});
+ assert.equal(await code(()=>s.read(editor,a,now)),'integrity_failure');
+ assert.equal(await code(()=>s.serialize(editor,now)),'integrity_failure');
 });
 
 test(`[${BACKEND}] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan`,async()=>{

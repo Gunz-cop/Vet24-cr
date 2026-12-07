@@ -219,8 +219,7 @@ const mutants=[
  ['N07','H37 2.8',SV,"     if(witness)try{await witness.observe({version:next.version,lastTime:next.lastTime});}catch{}\n","",T.dossier],
  ['N08','H37 2.5',SV,"     ...(consulted?{registryGuard:consulted}:{}),audit:ok};","     audit:ok};",T.dossier],
  ['N09','H37 2.4',SV,"     if(consulted&&(await loadHead()).head.version!==head.version)continue;\n","",T.dossier],
- ['N10','H37 2.6',SV," if(d.dossierId!==dossierId)throw new DossierError('integrity_failure');\n","",T.d1,
-  'equivalente bajo el manifiesto: una fila bajo otro id tiene el sello de OTRA entrada del manifiesto y ya falla en la comprobación previa (N01 la mata); se conserva como defensa en profundidad'],
+ ['N10','H37 2.6',SV," if(d.dossierId!==dossierId)throw new DossierError('integrity_failure');\n","",T.d1],
  // Servicio: taxonomía de fallos, resultado incierto y auditoría.
  ['T01','H37 2.2',SV,"     if(kind==='constraint')throw new DossierError('storage_constraint');\n","",T.d1],
  ['T02','H37 2.2',SV,"     if(!applied){lastMiss='failed';continue;}","     if(!applied){continue;}",T.dossier],
