@@ -146,6 +146,14 @@ test('H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la ret
  assert.equal(await code(()=>open.read(editor,x,later(1))),'invalid_clock');
 });
 
+test('H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente',async()=>{
+ const s=await D.createSimulatedDossierStore({clock:D.callerAttestedClock({attestingRoles:[]})}),id=await s.open(editor,'sede',now);
+ const before=new Date(now.getTime()-60_000);
+ for(const op of [()=>s.read(editor,id,before),()=>s.append(engine,id,{kind:'observation',text:'x'},before),()=>s.editorialView(editor,id,before)])
+  assert.equal(await code(op),'invalid_clock');
+ assert.equal((await s.read(editor,id,now)).entries.length,0);
+});
+
 // ================================================================ H35-03
 test('H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida',async()=>{
  const {s,id}=await approved();
@@ -204,6 +212,8 @@ test('H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, satura
  assert.equal(await code(()=>t.append(engine,it,{kind:'finding',field:'web',reason:'retired_value',values:[url]},now)),'entry_limit');
  assert.deepEqual(await t.approvedLinkPatch(editor,it,now),{},'a dossier that cannot record more negative evidence releases nothing');
  assert.equal((await t.editorialView(editor,it,now)).saturated,true);
+ // The proposal names the cause instead of a misleading "only private fields approved".
+ assert.deepEqual(await proposeLinkChange(t,editor,it,snapshot,clinicBytes,now),{status:'blocked',reason:'dossier_saturated',privateOnlyApproved:0});
 });
 
 // ================================================================ H35-04
