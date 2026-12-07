@@ -237,7 +237,8 @@ const mutants=[
  // Adaptador D1 (H36 spec §8): guarda de versión, de revisión, UNIQUE(slug), limpieza de la guarda,
  // key_id, columna revision frente a body.revision; más clasificación de errores, registro y reloj.
  ['D01','H37 §8',D1,"   stmts.push(guard('(SELECT version FROM dossier_head WHERE id=1)=?',c.expectedVersion));\n","",T.d1],
- ['D02','H37 §8',D1,"WHERE id=1 AND version=?')","WHERE id=1')",T.d1,
+ ['D02','H37 §8',D1,"WHERE id=1 AND version=?')\n    .bind(h.version,h.lastTime,h.counters.dossier,h.counters.entry,JSON.stringify(c.head.manifest),c.head.seal,c.head.keyId,c.expectedVersion));",
+  "WHERE id=1')\n    .bind(h.version,h.lastTime,h.counters.dossier,h.counters.entry,JSON.stringify(c.head.manifest),c.head.seal,c.head.keyId));",T.d1,
   'equivalente: la guarda de versión (D01) ya aborta el lote si la versión cambió; la condición del UPDATE es redundante dentro de la misma transacción'],
  ['D03','H37 §8',D1,"     stmts.push(guard('(SELECT revision FROM dossier_rows WHERE dossier_id=?)=?',d.dossierId,write.expectedRevision));\n","",T.d1],
  ['D04','H37 §8',D1,"     stmts.push(guard('(SELECT revision FROM dossier_rows WHERE dossier_id=?)=?',write.dossierId,write.expectedRevision));\n","",T.d1],

@@ -371,6 +371,7 @@ Rama `feat/f4-1-dossier-d1` (espejo `claude/dossier-d1-persistence-bc778z`), des
   - **auditoría atómica:** la auditoría de una operación aceptada viaja en el mismo lote. Si la auditoría de un rechazo falla, la respuesta es `audit_unavailable`;
   - **taxonomía de fallos:** `storage_unavailable`, `storage_constraint`, `integrity_failure` y `commit_outcome_unknown`. Un resultado incierto se resuelve releyendo el registro de confirmaciones y nunca se informa como éxito ni como rechazo;
   - **reloj de servidor:** `serverClock` / `d1DatabaseClock` ignoran el `now` del llamador.
+- **Campaña de mutación H37:** 171 mutantes (los 120 de H36 más 51 de guardas nuevas, D1 incluidas), 167 muertos, 4 equivalentes (B08, K02, D02, D15) y **0 supervivientes**. El único superviviente intermedio (V03: la comprobación del `dossierId` de la fila quedaba tapada por el manifiesto) se cerró con una prueba de defensa en profundidad.
 - **Paridad:** 100 pruebas (H31–H36, regresiones H35 y H37) pasan con las mismas aserciones en los dos almacenes. CI ejecuta `npm run test:dossier:d1`.
 - **Invariantes conservadas:** `authorization: 'not_granted'`, escritor legacy retirado (410), sin `[triggers]` ni `scheduled`. **H-11 sigue abierta.**
 - **Sin verificar:** ver la lista general («H37»).

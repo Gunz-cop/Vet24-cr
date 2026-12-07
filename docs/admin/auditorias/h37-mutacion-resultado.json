@@ -1,0 +1,2565 @@
+{
+ "node": "v24.22.3",
+ "passes": {
+  "pasada-1": "2227f0a, 4 partes en worktrees aislados; parte 3 detenida por el límite de tiempo con 6 mutantes D sin evaluar",
+  "pasada-2": "8af770e (prueba de defensa en profundidad añadida): los 6 pendientes más V03 y N10",
+  "pasada-3": "D02 reescrito para quitar también el parámetro de la condición"
+ },
+ "summary": {
+  "total": 171,
+  "killed": 167,
+  "killedSimulated": 164,
+  "killedD1": 107,
+  "equivalent": [
+   "B08",
+   "K02",
+   "D02",
+   "D15"
+  ],
+  "survived": [],
+  "notApplied": [],
+  "missing": []
+ },
+ "results": [
+  {
+   "id": "M07",
+   "finding": "H33-09",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos de web ni de redes"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "M11",
+   "finding": "H33-09",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas"
+   ],
+   "d1KilledBy": [
+    "H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "M15",
+   "finding": "H33-09",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables",
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "M15b",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "B01",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot"
+   ],
+   "d1KilledBy": [
+    "H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "B02",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "d1KilledBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "B03",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "d1KilledBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "B04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "B05",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "d1KilledBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "B06",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ],
+   "d1KilledBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "B07",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ],
+   "d1KilledBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "B08",
+   "verdict": "equivalent",
+   "simulated": "survived",
+   "d1": "survived",
+   "killedBy": [],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "B09",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza"
+   ],
+   "d1KilledBy": [
+    "H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "I01",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ],
+   "d1KilledBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "I02",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+   ],
+   "d1KilledBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "I03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "I04",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "d1KilledBy": [
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "I05",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "d1KilledBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "I06",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ],
+   "d1KilledBy": [
+    "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "I07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "C01",
+   "finding": "H33-02a",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+    "H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "C02",
+   "finding": "H33-02a",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "F01",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "F02",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "F03",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "F04",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "F05",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo",
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "F06",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "F07",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "F08",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "F09",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 las sedes de ajuste (tuning) no forman parte del pool ni del catálogo comprometidos, estén o no en la evidencia"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "F10",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "F11",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "S01",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "S02",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "S03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "S04",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "S05",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "S06",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "S07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "S08",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "S09",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "S10",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "S11",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "H01",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain",
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "H02",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "H03",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain",
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "H04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "SC01",
+   "finding": "H33-07",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalente normalizado"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "SC02",
+   "finding": "H33-08",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H29.3 conflicts, protected corrections and retired claims are preserved, never silently resolved",
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "SC03",
+   "finding": "H33-08",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "SC04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "P01",
+   "finding": "Bloque 1",
+   "file": "scripts/clinics/field-values.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H29.2 the province list matches the published provinces and only exact names qualify",
+    "H29.2 an explicit addressRegion becomes a protected review candidate, accent and case aside",
+    "H34 provincias: una sola fuente (src/lib/provinces.ts) para el motor y el espejo; las vistas la reflejan"
+   ],
+   "d1KilledBy": [
+    "H34 provincias: una sola fuente (src/lib/provinces.ts) para el motor y el espejo; las vistas la reflejan"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "K01",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "d1KilledBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "K02",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "equivalent",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "survived",
+   "killedBy": [],
+   "d1KilledBy": [],
+   "equivalence": "admitClock exige t>=head.lastTime antes de assertLive, así que retentionUntil<=lastTime implica retentionUntil<=t y la comprobación siguiente lanza el mismo dossier_expired; la irreversibilidad la garantiza la monotonía (K04 la mata)",
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "K03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H31.1 retention is explicit: expired dossiers refuse every operation and are purged whole"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "K04",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+    "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos",
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "d1KilledBy": [
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+    "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos",
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "K05",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "d1KilledBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "K06",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+    "H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused",
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes"
+   ],
+   "d1KilledBy": [
+    "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+    "H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused",
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "K07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "X01",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "X02",
+   "finding": "H35-03",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "X03",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "d1KilledBy": [
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "X04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "X05",
+   "finding": "H35-03",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)"
+   ],
+   "d1KilledBy": [
+    "H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "X06",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "X07",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "X08",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "X09",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan",
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ],
+   "d1KilledBy": [
+    "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "V01",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+    "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan",
+    "[simulated] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+   ],
+   "d1KilledBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+    "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan",
+    "[d1] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "V02",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+    "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+   ],
+   "d1KilledBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+    "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "V03",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "V04",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ],
+   "d1KilledBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "V05",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza"
+   ],
+   "d1KilledBy": [
+    "H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "V06",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+   ],
+   "d1KilledBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "V07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "V08",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ],
+   "d1KilledBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "R01",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "d1KilledBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "[d1] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "R02",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)"
+   ],
+   "d1KilledBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "R03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "R04",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)",
+    "[simulated] H37 2.2 un CAS perdido no es un fallo: N escritores concurrentes, una confirmación cada uno, sin conflicto visible"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "R05",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "R06",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "R07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "R08",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+   ],
+   "d1KilledBy": [
+    "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+    "AUD-02 an interrupted engine run appends no candidates to the dossier",
+    "H31.1 roles: engine writes candidates and evidence but cannot read; viewer reads only; editor decides"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "O01",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+   ],
+   "d1KilledBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "O02",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+   ],
+   "d1KilledBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "O03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "O04",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+    "[simulated] H37 2.5 carrera: un cambio del registro durante una vista sin efectos obliga a releer (una vista, un estado del registro)"
+   ],
+   "d1KilledBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+    "[d1] H37 2.5 carrera: un cambio del registro durante una vista sin efectos obliga a releer (una vista, un estado del registro)"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "O05",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+   ],
+   "d1KilledBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "O06",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+   ],
+   "d1KilledBy": [
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "PB01",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "PB02",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "PB03",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "PB04",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "PB05",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "PB06",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "PB07",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`",
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "PB08",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "G01",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "G02",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "G03",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "d1KilledBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "G04",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "d1KilledBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "G05",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "G06",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "d1KilledBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "BD01",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): pruebas o documentación hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "BD02",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): importación dinámica no literal hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "BD03",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): importación relativa sin resolver hace fallar el gate"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "BD04",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): export … from hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "BD05",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): importación transitiva en tres saltos hace fallar el gate",
+    "H36 frontera (control negativo): script de cliente en .astro hace fallar el gate",
+    "H36 frontera (control negativo): ruta absoluta desde la raíz hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "BD06",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): require hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "BD07",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): importación dinámica literal hace fallar el gate"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "BD08",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob hace fallar el gate",
+    "H36 frontera (control negativo): import.meta.glob sin coincidencias hoy hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "BD09",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob sin coincidencias hoy hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "BD10",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): salto transitivo por un módulo fuera de src/ hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "BD11",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): ruta absoluta desde la raíz hace fallar el gate"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "BD12",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera bundle: un marcador del motor en el artefacto falla; un artefacto limpio pasa; uno vacío falla"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "BD13",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera bundle: con un motor sin marcadores suficientes el control no es significativo y falla"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "BD14",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): astro.config.mjs hace fallar el gate"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "BD15",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "not_run",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob con lista hace fallar el gate"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "C37-01",
+   "finding": "H37 0003",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "d1KilledBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "C37-02",
+   "finding": "H37 0003",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+   ],
+   "d1KilledBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "C37-03",
+   "finding": "H37 0003",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+   ],
+   "d1KilledBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "C37-04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "N01",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 integridad estructural: una versión anterior auténtica de una fila (restauración parcial) se detecta",
+    "[simulated] H37 2.6 integridad estructural: una fila auténtica de OTRO almacén con la misma clave no entra"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 integridad estructural: una versión anterior auténtica de una fila (restauración parcial) se detecta",
+    "[d1] H37 2.6 integridad estructural: una fila auténtica de OTRO almacén con la misma clave no entra"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "N02",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "N03",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "N04",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "N05",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "N06",
+   "finding": "H37 2.8",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "N07",
+   "finding": "H37 2.8",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected",
+    "[simulated] H37 respaldo: exportar y restaurar conserva el expediente, el reloj y la cadena de integridad; el testigo impide revivir"
+   ],
+   "d1KilledBy": [
+    "H37 2.7 reinicio: el estado, la versión, el reloj y el testigo sobreviven a un reinicio con persistencia local",
+    "[d1] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected",
+    "[d1] H37 respaldo: exportar y restaurar conserva el expediente, el reloj y la cadena de integridad; el testigo impide revivir"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "N08",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "N09",
+   "finding": "H37 2.4",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.4 una vista sin efectos que consulta el registro refleja el expediente vigente en el instante de esa consulta"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.4 una vista sin efectos que consulta el registro refleja el expediente vigente en el instante de esa consulta"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "N10",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "T01",
+   "finding": "H37 2.2",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada",
+    "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+   ],
+   "d1KilledBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada",
+    "[d1] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "T02",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "T03",
+   "finding": "H37 2.7",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "T04",
+   "finding": "H37 2.3",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "T05",
+   "finding": "H37 2.3",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "T06",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "T07",
+   "finding": "H37 2.2",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "T08",
+   "finding": "H37 2.5",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "T09",
+   "finding": "H37 2.3",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "T10",
+   "verdict": "killed",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "run": "pasada-1/parte-3 (solo línea de registro: la tarea se detuvo por tiempo antes de escribir el JSON)"
+  },
+  {
+   "id": "T11",
+   "finding": "H37 2.7",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "T12",
+   "finding": "H37 2.8",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "survived",
+   "killedBy": [
+    "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+   ],
+   "d1KilledBy": [],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D01",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "d1KilledBy": [
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)",
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D02",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "equivalent",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "survived",
+   "killedBy": [],
+   "d1KilledBy": [],
+   "equivalence": "equivalente: la guarda de versión (D01) ya aborta el lote si la versión cambió; la condición del UPDATE es redundante dentro de la misma transacción",
+   "run": "pasada-3 (mutante corregido: la primera versión dejaba un parámetro de más en bind y moría por un artefacto)"
+  },
+  {
+   "id": "D03",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "d1KilledBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada",
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D04",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "d1KilledBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D05",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/migrations/0009_private_dossier.sql",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "killed",
+   "killedBy": [],
+   "d1KilledBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D06",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "d1KilledBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "D07",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D08",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D09",
+   "finding": "H37 §8",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+   ],
+   "d1KilledBy": [
+    "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D10",
+   "finding": "H37 2.2",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "d1KilledBy": [
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)",
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "D11",
+   "finding": "H37 2.2",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "killed",
+   "killedBy": [],
+   "d1KilledBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D12",
+   "finding": "H37 2.2",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D13",
+   "finding": "H37 2.5",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "d1KilledBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003",
+    "[d1] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D14",
+   "finding": "H37 2.3",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados"
+   ],
+   "d1KilledBy": [
+    "H31.1 the audit trail and every error hold fixed codes only, never values, slugs or identifiers",
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "D15",
+   "finding": "H37 2.1",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "equivalent",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "survived",
+   "killedBy": [],
+   "d1KilledBy": [],
+   "equivalence": "equivalente: con la guarda de versión en el mismo lote, un lote confirmado siempre actualiza exactamente una cabecera",
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D16",
+   "finding": "H37 2.7",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "d1KilledBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D17",
+   "finding": "H37 2.7",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera",
+    "H37 2.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados"
+   ],
+   "d1KilledBy": [
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera",
+    "H37 2.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D18",
+   "finding": "H37 2.6",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "D19",
+   "finding": "H37 respaldo",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente"
+   ],
+   "d1KilledBy": [
+    "H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D20",
+   "finding": "H37 reloj",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada",
+    "H37 2.7 reinicio: el estado, la versión, el reloj y el testigo sobreviven a un reinicio con persistencia local"
+   ],
+   "d1KilledBy": [
+    "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada",
+    "H37 2.7 reinicio: el estado, la versión, el reloj y el testigo sobreviven a un reinicio con persistencia local"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D21",
+   "finding": "H37 reloj",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+   ],
+   "d1KilledBy": [
+    "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+   ],
+   "run": "pasada-1/parte-2"
+  },
+  {
+   "id": "D22",
+   "finding": "H37 2.5",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada",
+    "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)",
+    "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+   ],
+   "d1KilledBy": [
+    "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+    "AUD-02 an interrupted engine run appends no candidates to the dossier",
+    "H31.1 roles: engine writes candidates and evidence but cannot read; viewer reads only; editor decides"
+   ],
+   "run": "pasada-2 (8af770e)"
+  },
+  {
+   "id": "D23",
+   "finding": "H37 0003",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "d1KilledBy": [
+    "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+   ],
+   "run": "pasada-1/parte-0"
+  },
+  {
+   "id": "D24",
+   "finding": "H37 registro",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "survived",
+   "d1": "killed",
+   "killedBy": [],
+   "d1KilledBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+    "[d1] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+   ],
+   "run": "pasada-1/parte-1"
+  },
+  {
+   "id": "D25",
+   "finding": "H37 2.1",
+   "file": "scripts/clinics/dossier/migrations/0009_private_dossier.sql",
+   "verdict": "killed",
+   "scope": "targeted",
+   "simulated": "killed",
+   "d1": "killed",
+   "killedBy": [
+    "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera",
+    "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003",
+    "H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente"
+   ],
+   "d1KilledBy": [
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)",
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ],
+   "run": "pasada-1/parte-2"
+  }
+ ]
+}
