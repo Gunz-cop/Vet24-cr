@@ -1,0 +1,23 @@
+✔ H35 P1-1 control negativo: base obsoleta y base vacía con bytes auténticos → baseline_mismatch (124.799149ms)
+✔ H35 P1-1 control: el eco de la base no se puede falsear aparte del resultado (bytes reales, decisión calculada con otra base) (37.079532ms)
+✔ H35 P1-1 límite: en un expediente nuevo la protección vuelve a ser la palabra del llamador (11.850311ms)
+✔ H35 P1-2 positivo: retiro posterior con base auténtica invalida; restaurar conserva; reaprobar y re-retirar vuelve a invalidar (91.812315ms)
+✔ H35 P1-2 equivalencia: retiro escrito en forma equivalente (http, www, sin barra, mayúsculas) invalida (37.230325ms)
+✔ H35 P1-2 hallazgo: con más de 8 valores retirados el retiro del valor aprobado puede no llegar al expediente (21.357716ms)
+✔ H35 P1-3 hallazgo: muestra escogida a mano verifica ok/derived contra el catálogo completo con clave válida (51.205345ms)
+✔ H35 P1-3 límite declarado: el «grinding» de semilla no es detectable (no es hallazgo) (17.950895ms)
+✔ H35 dominios: etiquetas distintas y sin colisión de concatenación seed/slug (0.60288ms)
+✔ H35 reloj: operaciones rechazadas no mueven el reloj (positivo/negativo) (1.682291ms)
+✔ H35 hallazgo: una lectura de viewer con reloj erróneo vence y purga irreversiblemente un expediente vigente (0.78542ms)
+✔ H35 reloj: restaurar una serialización previa reabre un vencimiento observado (límite declarado: expiredSeen en memoria) (0.63646ms)
+✔ H35 restauración: una serialización legacy (schema 1) se acepta sin integridad ni reloj y permite retroceder el reloj (0.586794ms)
+✔ H35 H33-05 control y límite: mensajería y teléfono rechazados; Google Maps en google.co.cr y g.page aceptados para web (1.020389ms)
+✔ H35 B08: quitar la guarda de vacíos no cambia sameValue en ningún campo de la línea base (4.098121ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1774.870392

@@ -1,0 +1,76 @@
+✔ H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot (58.452323ms)
+✔ H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere (72.335036ms)
+✔ H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas (8.422673ms)
+✔ H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza (10.31481ms)
+✔ H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision (26.415149ms)
+✔ H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra (42.604001ms)
+✔ H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones (31.947971ms)
+✔ H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación (4.966041ms)
+✔ H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo (1.324474ms)
+✔ H33-03 (invertido) las operaciones rechazadas no envenenan el reloj (3.205762ms)
+✔ H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos (4.301945ms)
+✔ H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección (63.784479ms)
+✔ H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan (29.912796ms)
+✔ H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables (75.135159ms)
+✔ H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo (9.75363ms)
+✔ H33-05 una URL que pasa la puerta sigue exigiendo la decisión humana (3.900503ms)
+✔ H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene (7.170434ms)
+✔ H33-06 control: páginas multi-sede con señales propias siguen resolviendo en ambos órdenes (2.81892ms)
+✔ H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalente normalizado (10.911542ms)
+✔ H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó (4.43251ms)
+✔ H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos de web ni de redes (1.928159ms)
+✔ H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas (2.29429ms)
+✔ H34 provincias: una sola fuente (src/lib/provinces.ts) para el motor y el espejo; las vistas la reflejan (42.344941ms)
+✔ H36 frontera: el árbol real pasa (fuentes) y el control es significativo (134.609418ms)
+✔ H36 frontera: un fixture limpio pasa (55.397392ms)
+✔ H36 frontera (control negativo): importación directa hace fallar el gate (51.179457ms)
+✔ H36 frontera (control negativo): importación transitiva en tres saltos hace fallar el gate (64.406999ms)
+✔ H36 frontera (control negativo): importación de solo tipos hace fallar el gate (60.386456ms)
+✔ H36 frontera (control negativo): export … from hace fallar el gate (61.873578ms)
+✔ H36 frontera (control negativo): importación dinámica literal hace fallar el gate (67.502141ms)
+✔ H36 frontera (control negativo): importación dinámica no literal hace fallar el gate (56.090278ms)
+✔ H36 frontera (control negativo): require hace fallar el gate (72.820302ms)
+✔ H36 frontera (control negativo): frontmatter de .astro hace fallar el gate (114.05317ms)
+✔ H36 frontera (control negativo): script de cliente en .astro hace fallar el gate (77.569988ms)
+✔ H36 frontera (control negativo): import.meta.glob hace fallar el gate (71.310094ms)
+✔ H36 frontera (control negativo): import.meta.glob con lista hace fallar el gate (100.647364ms)
+✔ H36 frontera (control negativo): import.meta.glob sin coincidencias hoy hace fallar el gate (54.674425ms)
+✔ H36 frontera (control negativo): ruta absoluta desde la raíz hace fallar el gate (59.330414ms)
+✔ H36 frontera (control negativo): importación relativa sin resolver hace fallar el gate (44.794277ms)
+✔ H36 frontera (control negativo): astro.config.mjs hace fallar el gate (66.474356ms)
+✔ H36 frontera (control negativo): salto transitivo por un módulo fuera de src/ hace fallar el gate (108.464784ms)
+✔ H36 frontera (control negativo): pruebas o documentación hace fallar el gate (76.21702ms)
+✔ H36 frontera (control negativo, H35 O-3): la importación de H35 en src/lib/schedule.ts falla el gate nuevo y no el antiguo (301.378875ms)
+✔ H36 frontera bundle: un marcador del motor en el artefacto falla; un artefacto limpio pasa; uno vacío falla (453.276858ms)
+✔ H36 frontera bundle: con un motor sin marcadores suficientes el control no es significativo y falla (53.715647ms)
+✔ legacy migration retained without changing stored proposals (1.083659ms)
+✔ retired writer never reads env or calls fetch, even with credentials (1.326153ms)
+✔ legacy pending, branch_created and committed proposals remain private and unchanged (1014.624077ms)
+✔ Worker does not import or schedule the legacy writer and cron is removed (0.760432ms)
+✔ HTTP legacy intake and retry are retired; editor cannot submit a permanent proposal (0.57124ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5900.479933
+
+> veterinarias-cr@0.0.1 test:admin:worker
+> node --test tests/integration/admin-worker.test.mjs
+
+✔ Worker compilado: Access, host, métodos, assets y retiro legacy (1462.036106ms)
+✔ middleware compilado rechaza llamadas directas que omiten el wrapper Worker (276.62392ms)
+{"event":"link_diagnostics_failed","stage":"cache_fetch"}
+✔ contratos admin D1: replay, CAS de reportes, paginación y propuesta durable (1461.106697ms)
+✔ avisos del panel: informativo y de horario no publican cierre; cierre, caducidad, CAS, idempotencia y auditoría (1842.60741ms)
+✔ compiled Worker contains no retired legacy Git writer (6.175951ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5515.570606

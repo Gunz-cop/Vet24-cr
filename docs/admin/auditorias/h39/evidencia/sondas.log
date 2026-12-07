@@ -1,0 +1,16 @@
+✔ S01 retirar A, aprobar B y hacer clear deja dos aprobaciones y un respaldo auténtico que no restaura (3069.582542ms)
+✔ S02 el respaldo actual del expediente separado del registro revive retiros propios y 0003 (1959.334551ms)
+✔ S03 una restauración parcial deja al coordinador sin conocimiento del despacho anterior (7628.725999ms)
+✔ S04 falla el lote de compensación, se pierde la divergencia observada y se confirma otra vez (4946.029993ms)
+✔ S05 ABA de base con el mismo blob y pérdida del testigo previo; testigo incompatible sí retiene la cuarentena (3588.653486ms)
+✔ S06 Unicode y JSON: el bloqueo por presupuesto se sella cerca de 1 MiB y sobrevive restauración (4721.33172ms)
+✔ S07 privacidad de tres campos con inventario completo, incluidos objetos sin ref (10442.254943ms)
+✔ S08 D15 detecta metadata incoherente en la respuesta de un lote local confirmado (523.041361ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38181.474919

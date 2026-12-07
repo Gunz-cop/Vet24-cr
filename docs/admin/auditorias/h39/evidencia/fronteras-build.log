@@ -1,0 +1,9 @@
+> veterinarias-cr@0.0.1 build:no-shorten
+> veterinarias-cr@0.0.1 check:engine-boundary
+engine boundary PASS (87 entry points, 90 reachable modules)
+> veterinarias-cr@0.0.1 check:engine-bundle
+engine boundary PASS (bundle: 324 files, 181 markers)
+> veterinarias-cr@0.0.1 check:runtime-boundary
+runtime boundary PASS (299 files)
+> veterinarias-cr@0.0.1 check:runtime-bundle
+runtime boundary PASS (40 files, bundle)

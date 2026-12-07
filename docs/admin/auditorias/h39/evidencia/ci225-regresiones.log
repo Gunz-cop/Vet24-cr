@@ -1,0 +1,10 @@
+✔ H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them (49.011592ms)
+✔ H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch (5476.331767ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10775.399441

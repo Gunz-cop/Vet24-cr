@@ -1,0 +1,9 @@
+✔ S09 dos sustituciones concurrentes del registro propio producen una unión ajena a ambos estados solicitados (1401.108135ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2441.65451

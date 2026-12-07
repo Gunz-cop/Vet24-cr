@@ -1,0 +1,7 @@
+{"id":"SC04","baseline":"pass","mutant":"killed","fail":["H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"]}
+{"id":"M07","baseline":"pass","mutant":"killed","fail":["H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos de web ni de redes"]}
+{"id":"PB07","baseline":"pass","mutant":"killed","fail":["H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`","H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"]}
+{"id":"BD04","baseline":"pass","mutant":"killed","fail":["H36 frontera (control negativo): export … from hace fallar el gate"]}
+{"id":"H01","baseline":"pass","mutant":"killed","fail":["H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain","H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"]}
+{"id":"P01","baseline":"pass","mutant":"killed","fail":["H29.2 the province list matches the published provinces and only exact names qualify","H29.2 an explicit addressRegion becomes a protected review candidate, accent and case aside","H34 provincias: una sola fuente (src/lib/provinces.ts) para el motor y el espejo; las vistas la reflejan"]}
+{"id":"D15","baseline":"pass","mutant":"killed","fail":["S08 D15 detecta metadata incoherente en la respuesta de un lote local confirmado"]}

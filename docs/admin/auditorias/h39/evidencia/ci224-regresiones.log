@@ -1,0 +1,59 @@
+✖ H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them (59.575109ms)
+✖ H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch (5807.955116ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9221.922138
+
+✖ failing tests:
+
+test at tests/unit/h31-frontera-marcadores.test.ts:177:1
+✖ H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them (59.575109ms)
+  AssertionError [ERR_ASSERTION]: no other runtime, build or CI file references the private dossier or the bridge
+  + actual - expected
+
+  + [
+  +   'scripts/clinics/dossier/git-reconciliation.ts'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file://checkout-ci224/tests/unit/h31-frontera-marcadores.test.ts:197:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'scripts/clinics/dossier/git-reconciliation.ts' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/unit/h38-git-reconciliation.test.ts:474:1
+✖ H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch (5807.955116ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      'reconcile_required',
+      'integrity',
+  +   'absent'
+  -   'matching'
+    ]
+
+      at TestContext.<anonymous> (file://checkout-ci224/tests/unit/h38-git-reconciliation.test.ts:478:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'reconcile_required', 'integrity', 'absent' ],
+    expected: [ 'reconcile_required', 'integrity', 'matching' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
