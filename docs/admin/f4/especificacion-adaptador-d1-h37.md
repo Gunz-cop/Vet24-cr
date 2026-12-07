@@ -1,6 +1,17 @@
 # Especificación del adaptador D1 del expediente privado (para H37)
 
-- **Estado:** especificación. **No implementada.** H36 (F4.0) no escribe código D1, ni migraciones, ni bindings.
+- **Estado:** especificación de H36, **implementada en H37 sobre D1 local/Miniflare**. Las desviaciones y añadidos están en [ADR-F4-002](adr-f4-002-persistencia-d1.md):
+  - manifiesto de filas en la cabecera;
+  - retiros por marcas con compatibilidad 0003;
+  - `protected: null`;
+  - guarda de registro;
+  - auditoría dentro del lote;
+  - registro de confirmaciones y `committed`;
+  - testigo de retroceso;
+  - migración privada fuera de `migrations/`;
+  - límite de 1 MiB del cuerpo.
+
+  El esquema efectivo es `scripts/clinics/dossier/migrations/0009_private_dossier.sql`, no el borrador de §1. Nada se aplicó en remoto.
 - **Depende de:** [contrato](contrato-dossier-store.md) y [ADR-F4-001](adr-f4-001-nucleo-puro-y-puertos.md).
 - **Criterios de aceptación de referencia:** H35 §6.2.
 

@@ -1,6 +1,6 @@
 # ADR-F4-001 · Núcleo puro, puertos explícitos y contrato asíncrono del expediente privado
 
-- **Estado:** aceptada para F4.0 (H36). Implementada solo en simulación.
+- **Estado:** aceptada para F4.0 (H36). Implementada solo en simulación. **Ampliada por [ADR-F4-002](adr-f4-002-persistencia-d1.md) (H37)**: los puertos y el servicio cambiaron de forma mínima y compartida (manifiesto de filas, guarda de registro, auditoría atómica, taxonomía de fallos, testigo de retroceso). El núcleo y el servicio siguen siendo únicos.
 - **Fecha:** 2026-12-07
 - **Contexto de origen:** H35 §6.2 (condiciones para comenzar F4) y la observación O-5 de H35.
 - **Alcance:** código local de investigación (`scripts/clinics/`). No toca runtime, Worker, D1 remota, Cloudflare ni producción.

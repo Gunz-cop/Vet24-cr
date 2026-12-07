@@ -7,9 +7,10 @@ import type {AuditRecord,ClockReading,Dossier,DossierActor,DossierRole,DossierWr
  *
  * The service (service.ts) is the only implementation of `DossierStore`; adapters only
  * implement these ports. The simulated adapter (simulated.ts) implements all of them in
- * memory; the D1 adapter (H37, not implemented here) implements `DossierStorage` over D1
- * and takes the clock, integrity key and registry from real authorities. See
- * docs/admin/f4/contrato-dossier-store.md for the normative contract. */
+ * memory; the D1 adapter (d1.ts, H37/F4.1) implements `DossierStorage`, the registry, the
+ * audit sink and a server clock over a LOCAL D1 database (Miniflare only; no binding in the
+ * public Worker). See docs/admin/f4/contrato-dossier-store.md (normative contract) and
+ * docs/admin/f4/adr-f4-002-persistencia-d1.md. */
 
 /** Trusted clock. The store never trusts a caller's `now` by itself: it asks this port. */
 export interface TrustedClock{
