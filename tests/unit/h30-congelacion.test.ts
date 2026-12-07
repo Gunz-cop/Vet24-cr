@@ -57,15 +57,21 @@ test('H30.3 any later change to a reference, stratum or the manifest is detected
  const m=freezeEvaluationSet(candidates,seed);
  // H34: the verifier re-derives the selection, so it needs the revealed seed and the committed pool.
  const evidence={seed,pool:candidates};
- assert.deepEqual(verifyFreeze(m,candidates,undefined,evidence),{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',entropy:'not_demonstrated'});
+ assert.deepEqual(verifyFreeze(m,candidates,undefined,evidence),{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',poolBinding:'catalog',exclusions:0,poolDrift:{added:0,removed:0},entropy:'not_demonstrated'});
  const holdoutSlug=m.entries.find(e=>e.holdout)!.slug,devSlug=m.entries.find(e=>!e.holdout)!.slug;
  const edit=(slug:string,patch:Partial<Candidate>)=>candidates.map(c=>c.slug===slug?{...c,...patch}:c);
  for(const slug of [holdoutSlug,devSlug]){
   const drift=verifyFreeze(m,edit(slug,{reference:{telefono1:'29999999'}}),undefined,evidence);
   assert.equal(drift.ok,false);assert.deepEqual(drift.issues,['reference_drift']);
  }
- const moved=verifyFreeze(m,edit(devSlug,{stratum:m.entries.find(e=>e.slug===devSlug)!.stratum==='control'?'historical_flag':'control'}),undefined,evidence);
- assert.deepEqual(moved.issues,['reference_drift']);
+ const movedCatalog=edit(devSlug,{stratum:m.entries.find(e=>e.slug===devSlug)!.stratum==='control'?'historical_flag':'control'});
+ const moved=verifyFreeze(m,movedCatalog,undefined,evidence);
+ // H36 (H35-01): the catalog no longer equals the committed pool; undeclared, that is an unbound pool.
+ assert.deepEqual(moved.issues,['pool_not_catalog','reference_drift']);
+ assert.equal(moved.poolBinding,'unbound');
+ // Declared exactly (a stratum change is a removal plus an addition), it is explicit drift: reported, never ok.
+ const declared=verifyFreeze(m,movedCatalog,undefined,{...evidence,drift:{added:[devSlug],removed:[devSlug]}});
+ assert.deepEqual([declared.ok,declared.issues,declared.poolBinding,declared.poolDrift],[false,['pool_drift','reference_drift'],'explicit_drift',{added:1,removed:1}]);
  assert.equal(verifyFreeze(m,candidates.filter(c=>c.slug!==devSlug)).drifted,1,'a vanished sede is drift');
  const altered=structuredClone(m);altered.entries[0].holdout=!altered.entries[0].holdout;
  assert.ok(verifyFreeze(altered,candidates).issues.includes('manifest_altered'));

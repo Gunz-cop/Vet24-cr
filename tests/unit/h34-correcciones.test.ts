@@ -248,7 +248,7 @@ test('H33-04 (invertido) una muestra escogida a mano no verifica: el verificador
  assert.equal(integrityOnly.ok,false);assert.deepEqual(integrityOnly.issues,['selection_unverified']);assert.equal(integrityOnly.selection,'unverified');
  assert.ok(F.verifyFreeze(honest,all,key,{seed:'otra-semilla-x',pool:all}).issues.includes('seed_mismatch'));
  const ok=F.verifyFreeze(honest,all,key,{seed,pool:all});
- assert.deepEqual(ok,{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',entropy:'not_demonstrated'});
+ assert.deepEqual(ok,{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',poolBinding:'catalog',exclusions:0,poolDrift:{added:0,removed:0},entropy:'not_demonstrated'});
  assert.equal(honest.selection.seedSource,'caller_supplied_unverified');
  await assert.rejects(async()=>F.freezeEvaluationSet(all,seed,7,key,'0'.repeat(64)),/pool_commitment_mismatch/);
  // The commitment covers the stratum too: moving one sede to the other stratum changes it.
