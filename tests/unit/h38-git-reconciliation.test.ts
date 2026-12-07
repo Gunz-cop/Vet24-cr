@@ -617,3 +617,20 @@ test('H38 a descendant of the planned reference is a conflict before object writ
   assert.equal(f.git(['count-objects', '-v']).toString(), before);
   assert.equal(f.git(['rev-parse', ref + '/another']).toString().trim(), f.base.baseCommit);
 });
+
+test('H38 mutating a projected buffer while a guard waits cannot write a private Git object', async t => {
+  const f = await fixture(t);
+  const target: GitTarget = {...f.repo.target, async stageObjects(plan, guard) {
+    const bytes = Buffer.from(plan.blob.bytes);
+    await f.repo.target.stageObjects({...plan, blob: {...plan.blob, bytes}}, async () => {
+      await guard();
+      bytes.write(MARKERS.raw);
+    });
+  }};
+  assert.equal((await f.run({git: target})).status, 'verified');
+  const all = f.git(['cat-file', '--batch-all-objects', '--batch-check=%(objectname) %(objecttype)']).toString().trim().split('\n');
+  for (const line of all) {
+    const [sha, kind] = line.split(' ');
+    assert.equal(containsMarker(f.git(['cat-file', kind, sha]).toString()), false);
+  }
+});

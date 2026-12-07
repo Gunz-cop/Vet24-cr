@@ -25,6 +25,7 @@ const h38 = [
   ['G38-07', planner, 'objects?.set(sha,bytes);', '', 'parity and privacy'],
   ['G38-08', local, "if (result.status === 0) throw new GitFixtureFault('conflict');", 'if (result.status === 0) continue;', 'dangling symbolic destination'],
   ['G38-09', local, 'initial.tip || initial.receipt || initial.namespaceConflict', 'initial.tip || initial.receipt', 'descendant of the planned reference'],
+  ['G38-10', local, 'bytes: Buffer.from(plan.blob.bytes)', 'bytes: plan.blob.bytes', 'mutating a projected buffer while a guard waits'],
   ['R38-01', service, "if (observation !== 'matching') throw new GitFixtureFault('outcome_unknown');",
     "if (observation === 'absent') throw new GitFixtureFault('outcome_unknown');", 'matching tip without atomic receipt'],
   ['R38-02', service, 'await git.stageObjects(plan, () => preflight(writing))', 'await git.stageObjects(plan, async () => {})', 'revalidates a retirement before each Git object'],

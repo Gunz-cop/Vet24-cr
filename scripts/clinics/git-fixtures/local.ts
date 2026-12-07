@@ -68,9 +68,9 @@ function fixtureTarget(directory: string, fixtureId: string, beforeRefTransactio
 
   function plannedObjects(plan: GitFixturePlan) {
     const objects = [
-      {kind: 'blob', ...plan.blob},
-      ...Array.from(plan.objects.trees, ([sha, bytes]) => ({kind: 'tree', sha, bytes})),
-      {kind: 'commit', sha: plan.objects.commitSha, bytes: plan.objects.commitBytes},
+      {kind: 'blob', sha: plan.blob.sha, bytes: Buffer.from(plan.blob.bytes)},
+      ...Array.from(plan.objects.trees, ([sha, bytes]) => ({kind: 'tree', sha, bytes: Buffer.from(bytes)})),
+      {kind: 'commit', sha: plan.objects.commitSha, bytes: Buffer.from(plan.objects.commitBytes)},
     ];
     // Prevalidate the entire batch before handing any bytes to Git.
     if (objects.some(o => !oid.test(o.sha) || privateMarker.test(Buffer.from(o.bytes).toString('utf8')) ||
