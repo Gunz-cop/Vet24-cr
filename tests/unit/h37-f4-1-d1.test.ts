@@ -210,8 +210,9 @@ test('H37 registro persistente: los retiros de 0003 (href y host) se respetan po
  assert.ok(D.registryRetires(rec,'web',url));
  assert.equal(D.registryRetires(rec,'web','https://sede.example.org/otra'),true,'H38: without the original href, equivalence cannot be ruled out');
  assert.equal(t>0,true);
- await recordLinkRetirement(db,{slug:'sede',field:'web',href:'https://www.vieja.example.org/x',scope:'host',reason:'expired_domain',...refs,reviewRef:'review-hostwide'},now);
- const host=await registry.lookup('sede');
+ // H38: isolate host-only behavior from the conservative exact-href hold.
+ await recordLinkRetirement(db,{slug:'sede-host',field:'web',href:'https://www.vieja.example.org/x',scope:'host',reason:'expired_domain',...refs,reviewRef:'review-hostwide'},now);
+ const host=await registry.lookup('sede-host');
  assert.ok(D.registryRetires(host,'web','https://vieja.example.org/cualquier/pagina'),'host scope retires every link on the host, www alias included');
  // Own registry events store marks only.
  await registry.set('sede',{web:{protected:true,retired:['http://Retirado.example.org']},telefono1:{protected:false,retired:['2222-0000']}});

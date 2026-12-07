@@ -71,7 +71,8 @@ const campaign = [
 ];
 export const reused = h37.filter(m => !campaign.some(x => x.id === m[0])).map(m => m[0]);
 
-const equivalenceProbes = {
+const probes = {
+  'C37-02': ['H37 registro persistente: los retiros de 0003'],
   B08: ['H33-01 la derivación exige', 'H33-01 (invertido) una línea base obsoleta o vacía'],
   K02: ['H35-02 irreversibilidad conservada'],
   D02: ['H37 2.1/2.2 CAS en el puerto'],
@@ -141,13 +142,13 @@ if (import.meta.main) {
     if (matches === 1 && m.find !== m.replace) {
       writeFileSync(path, original.replace(m.find, () => m.replace));
       try {
-        const sim = m.name ? null : replay(root, m.tests, equivalenceProbes[m.id] ?? m.archived.killedBy,
+        const sim = m.name ? null : replay(root, m.tests, probes[m.id] ?? m.archived.killedBy,
           false, m.archived.simulated === 'killed');
         let real = m.name ? run(root, ['h38-git-reconciliation'], [m.name], false) : null;
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
           (m.archived.d1 === 'killed' || sim.outcome !== 'killed')) {
           const files = [...new Set([...m.tests, 'h37-f4-1-d1'])];
-          const names = equivalenceProbes[m.id] ??
+          const names = probes[m.id] ??
             (m.archived.d1KilledBy?.length ? m.archived.d1KilledBy : m.archived.killedBy);
           real = replay(root, files, names, true, m.archived.d1 === 'killed');
         }
