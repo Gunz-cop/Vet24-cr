@@ -1,0 +1,2982 @@
+{
+ "node": "v24.22.3",
+ "git": "git version 2.56.1",
+ "h37Base": "cc1c76d159c56503b37aace8358df866daa91941",
+ "h38Code": "26932859885556117cebbcb678ad7e6b078b366e",
+ "archivedH37": {
+  "file": "docs/admin/auditorias/h37-mutacion-resultado.json",
+  "sha256": "5aea09a4dbb49cb8d9a70fa1b983cdf0b9567a883d373260cc57970293b9342b"
+ },
+ "summary": {
+  "h37Reused": 48,
+  "h37Reexecuted": 123,
+  "h38New": 28,
+  "missing": [],
+  "inconclusive": [],
+  "total": 199,
+  "killed": 195,
+  "equivalent": [
+   "B08",
+   "K02",
+   "D02",
+   "D15"
+  ],
+  "nonEquivalentSurvivors": 0
+ },
+ "results": [
+  {
+   "id": "M07",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "M11",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "M15",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "M15b",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "B01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B05",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B06",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B07",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B08",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "equivalent",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "equivalence": "canonicalFieldValue(f,'')===null y ''.split(',') tiene longitud 1: sameValue ya devuelve false",
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "B09",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I05",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I06",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+     "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "I07",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "C01",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "C02",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F02",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F03",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F05",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F06",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F07",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F08",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F09",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F10",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "F11",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "S01",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S02",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S03",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S04",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S06",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S07",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S08",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S09",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S10",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "S11",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "H01",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "H02",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "H03",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "H04",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "SC01",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "SC02",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "SC03",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "SC04",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "P01",
+   "file": "scripts/clinics/field-values.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "K01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "equivalent",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "equivalence": "admitClock exige t>=head.lastTime antes de assertLive, así que retentionUntil<=lastTime implica retentionUntil<=t y la comprobación siguiente lanza el mismo dossier_expired; la irreversibilidad la garantiza la monotonía (K04 la mata)",
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 retention is explicit: expired dossiers refuse every operation and are purged whole"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 retention is explicit: expired dossiers refuse every operation and are purged whole"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+     "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos",
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+     "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos",
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K05",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K06",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+     "H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused",
+     "H32 exportación y purga requieren editor, y el reloj no revive expedientes"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+     "H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused",
+     "H32 exportación y purga requieren editor, y el reloj no revive expedientes"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "K07",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X02",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X04",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X05",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X06",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X07",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X08",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "X09",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan",
+     "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V01",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+     "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan",
+     "[simulated] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+     "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan",
+     "[d1] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V02",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+     "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan",
+     "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V03",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+     "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+     "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+     "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+     "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V05",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V06",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V07",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "V08",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+     "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+     "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+     "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+     "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+     "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+     "[d1] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)",
+     "[simulated] H37 2.2 un CAS perdido no es un fallo: N escritores concurrentes, una confirmación cada uno, sin conflicto visible"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R05",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Atomicidad: una transición que falla una precondición no aplica nada"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R06",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Atomicidad: una transición que falla una precondición no aplica nada"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R07",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "R08",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable",
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+     "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+     "AUD-02 an interrupted engine run appends no candidates to the dossier",
+     "H31.1 roles: engine writes candidates and evidence but cannot read; viewer reads only; editor decides"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+     "[simulated] H37 2.5 carrera: un cambio del registro durante una vista sin efectos obliga a releer (una vista, un estado del registro)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+     "[d1] H37 2.5 carrera: un cambio del registro durante una vista sin efectos obliga a releer (una vista, un estado del registro)"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O05",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+     "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+     "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)",
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "O06",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)",
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "PB01",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB02",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB03",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB05",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB06",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB07",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "PB08",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "G01",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "G02",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "G03",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "G04",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "G05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "G06",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+     "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "BD01",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD02",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD03",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD04",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD05",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD06",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD07",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD08",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD09",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD10",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD11",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD12",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD13",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD14",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "BD15",
+   "verdict": "killed",
+   "source": "h37_reused"
+  },
+  {
+   "id": "C37-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "C37-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "C37-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor",
+     "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "C37-04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N01",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad estructural: una versión anterior auténtica de una fila (restauración parcial) se detecta"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad estructural: una versión anterior auténtica de una fila (restauración parcial) se detecta"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N02",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N03",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N05",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N06",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N07",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6/2.8 retroceso completo: sin referencia externa pasa (límite declarado); con testigo, rollback_detected"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.7 reinicio: el estado, la versión, el reloj y el testigo sobreviven a un reinicio con persistencia local"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N08",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N09",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.4 una vista sin efectos que consulta el registro refleja el expediente vigente en el instante de esa consulta"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.4 una vista sin efectos que consulta el registro refleja el expediente vigente en el instante de esa consulta"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "N10",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 defensa en profundidad: una fila auténtica bajo otro id, con la cabecera re-sellada con la clave, sigue siendo integrity_failure"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T01",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T02",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T03",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T05",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T06",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T07",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T08",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T09",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T10",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T11",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "T12",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar"
+    ]
+   },
+   "real": null,
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D01",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D02",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "equivalent",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "equivalence": "equivalente: la guarda de versión (D01) ya aborta el lote si la versión cambió; la condición del UPDATE es redundante dentro de la misma transacción",
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D03",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Atomicidad: una transición que falla una precondición no aplica nada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D04",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D05",
+   "file": "scripts/clinics/dossier/migrations/0009_private_dossier.sql",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Atomicidad: una transición que falla una precondición no aplica nada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D06",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D07",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D08",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D09",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "[simulated] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "[d1] H37 2.6 integridad: una fila con un keyId desconocido o una cabecera con otro keyId se rechazan"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D10",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D11",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Atomicidad: una transición que falla una precondición no aplica nada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D12",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1 atomicidad: un fallo en CUALQUIER sentencia del lote no deja estado parcial (restricción o error de infraestructura)"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D13",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D14",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 the audit trail and every error hold fixed codes only, never values, slugs or identifiers"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D15",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "equivalent",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "equivalence": "equivalente: con la guarda de versión en el mismo lote, un lote confirmado siempre actualiza exactamente una cabecera",
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D16",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D17",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D18",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D19",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D20",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D21",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D22",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H31.1 roles: engine writes candidates and evidence but cannot read; viewer reads only; editor decides"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D23",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H37 registro persistente: los retiros de 0003 (href y host) se respetan por hash, sin valores en claro, y protected queda desconocido"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D24",
+   "file": "scripts/clinics/dossier/d1.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "survived",
+    "failures": []
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D25",
+   "file": "scripts/clinics/dossier/migrations/0009_private_dossier.sql",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": {
+    "outcome": "killed",
+    "failures": [
+     "H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera"
+    ]
+   },
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+    ]
+   },
+   "source": "h38_reexecuted"
+  },
+  {
+   "id": "D38-01",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 expired generation guard remains effective before takeover"
+    ]
+   }
+  },
+  {
+   "id": "D38-04",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 journal guards enforce the dossier revision and one-way transitions"
+    ]
+   }
+  },
+  {
+   "id": "P38-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 oversized negative evidence seals a sticky capacity hold under the SQLite byte limit"
+    ]
+   }
+  },
+  {
+   "id": "D38-02",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 final D1 SQL CAS rejects a registry change during confirmation, even with matching Git"
+    ]
+   }
+  },
+  {
+   "id": "D38-05",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 journal guards enforce the dossier revision and one-way transitions"
+    ]
+   }
+  },
+  {
+   "id": "P38-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 oversized negative evidence seals a sticky capacity hold under the SQLite byte limit"
+    ]
+   }
+  },
+  {
+   "id": "D38-03",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 journal guards enforce the dossier revision and one-way transitions"
+    ]
+   }
+  },
+  {
+   "id": "P38-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 exact 0003 retirement blocks an equivalent differently spelled approval"
+    ]
+   }
+  },
+  {
+   "id": "P38-04",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 oversized negative evidence seals a sticky capacity hold under the SQLite byte limit"
+    ]
+   }
+  },
+  {
+   "id": "P38-05",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 an authentic legacy D1 row at the byte ceiling is already closed to projection"
+    ]
+   }
+  },
+  {
+   "id": "G38-01",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 native CAS detects a base move after adapter observation and creates neither ref"
+    ]
+   }
+  },
+  {
+   "id": "G38-02",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 native CAS preserves a concurrently created target, without writing a receipt"
+    ]
+   }
+  },
+  {
+   "id": "G38-03",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 parity and privacy: inspect every actual object, ref, commit message and draft metadata"
+    ]
+   }
+  },
+  {
+   "id": "G38-06",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 adapter rejects a noncanonical base tree that a flat listing would hide"
+    ]
+   }
+  },
+  {
+   "id": "G38-08",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 a dangling symbolic destination blocks object writes and remains untouched"
+    ]
+   }
+  },
+  {
+   "id": "G38-09",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 a descendant of the planned reference is a conflict before object writes"
+    ]
+   }
+  },
+  {
+   "id": "R38-01",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 a matching tip without atomic receipt is insufficient"
+    ]
+   }
+  },
+  {
+   "id": "R38-02",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 revalidates a retirement before each Git object, leaving only previously written objects"
+    ]
+   }
+  },
+  {
+   "id": "R38-03",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 lost reply before Git effect leaves an ambiguous ref and objects outside any ref"
+    ]
+   }
+  },
+  {
+   "id": "R38-04",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 recovery binds the full reprojected plan to the reserved intention"
+    ]
+   }
+  },
+  {
+   "id": "R38-05",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 a later foreign update or deletion is not undone and the receipt proves an earlier effect"
+    ]
+   }
+  },
+  {
+   "id": "R38-06",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch"
+    ]
+   }
+  },
+  {
+   "id": "R38-07",
+   "file": "scripts/clinics/dossier/git-journal.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 concurrent executors and an expired generation cannot dispatch a second ref write"
+    ]
+   }
+  },
+  {
+   "id": "R38-08",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 reference changes during final observation block confirmation"
+    ]
+   }
+  },
+  {
+   "id": "G38-04",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 refuses an injected canary before creating even an unreachable blob"
+    ]
+   }
+  },
+  {
+   "id": "G38-05",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 adapter prevalidates hashes before invoking Git for any object"
+    ]
+   }
+  },
+  {
+   "id": "G38-07",
+   "file": "scripts/clinics/plan-simulated-git-objects.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 parity and privacy: inspect every actual object, ref, commit message and draft metadata"
+    ]
+   }
+  },
+  {
+   "id": "G38-10",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "verdict": "killed",
+   "matches": 1,
+   "sim": null,
+   "real": {
+    "outcome": "killed",
+    "failures": [
+     "H38 mutating a projected buffer while a guard waits cannot write a private Git object"
+    ]
+   }
+  }
+ ]
+}

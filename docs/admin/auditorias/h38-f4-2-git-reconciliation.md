@@ -37,11 +37,22 @@ Las pruebas siembran contactos de informante, notas, evidencia y marcas privadas
 - Campaña. Crear tres worktrees aislados en el mismo SHA, instalar dependencias con `npm ci` o enlazar las dependencias idénticas ya instaladas y ejecutar `node docs/admin/auditorias/h38-mutacion.mjs WORKTREE PARTE 3 RESULTADO.jsonl` con partes 0, 1 y 2. Se puede limitar la ejecución a `h37` o `h38` como último argumento. Una ejecución interrumpida conserva las filas cerradas en JSONL. Restaurar el archivo mutado al SHA de trabajo antes de reanudar un proceso abortado. El runner identifica sustituciones ambiguas, fallos del arnés y falta de pruebas seleccionadas.
 - La [evidencia original H37](h37-mutacion-resultado.json) conserva sus 171 mutantes sin cambios. El runner reejecuta los sujetos relacionados con el contrato modificado y los adaptadores y validadores que lo ejercen. Para los mutantes restantes reutiliza la evidencia del SHA de H37. Esos sujetos pertenecen a adquisición, congelación, cobertura, horarios, provincias y controles de frontera sin cambio en su implementación. Las pruebas de frontera base se ejecutan de nuevo y H38 añade una prueba transitiva desde el adaptador.
 
+## Resultado de la campaña
+
+| Universo | Evaluación | Muertos | Equivalentes | Supervivientes no equivalentes |
+| --- | --- | ---: | ---: | ---: |
+| H37 | 123 reejecutados y 48 reutilizados | 167 | 4 | 0 |
+| H38 | 28 mutantes nuevos | 28 | 0 | 0 |
+| Total | 199 mutantes | 195 | 4 | 0 |
+
+Los equivalentes son B08, K02, D02 y D15, con las justificaciones de H37 y las sondas focalizadas del mismo invariante. Se reajustaron X07 y X08 a la reserva y bandera de saturación compartidas. Se aisló la aserción de retiro por host de C37-02 del bloqueo conservador de retiros exactos por `href`. La campaña volvió a usar las pruebas concretas que mataban cada mutante y conservó el conjunto de pruebas objetivo como respaldo. Los mutantes H38 incluyen CAS Git, testigo, namespace ocupado, mutación de bytes durante una espera, preflight por objeto, CAS D1, retención de cuarentena y presupuesto del expediente. La [evidencia por mutante](h38-mutacion-resultado.json) conserva el SHA del código H38 y la huella del JSON histórico.
+
 ## Validación local
 
 | Comprobación | Resultado |
 | --- | --- |
 | `npm run check` y TypeScript | Correctos. Astro informó 0 errores y 0 advertencias. |
+| Unitarias | 754/754 en la pasada completa. Pasada focalizada H38 de 35/35 sobre el código de reconciliación con control de refs ocupadas. La comprobación posterior del búfer de objetos y tres regresiones relacionadas pasó 4/4. |
 | Build y tipos | `npm run build:no-shorten` completado. `npm run types:worker` conservó `worker-configuration.d.ts`. |
 | Cuatro controles de frontera | PASS en fuentes de runtime, bundle de runtime, fuentes del motor y bundle del motor. |
 | Worker compilado | 5/5. |
