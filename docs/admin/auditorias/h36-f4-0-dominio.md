@@ -16,7 +16,8 @@ Implementador, 2026-12-07. **No es una auditoría independiente.** No se fusion�
 | Gate de frontera motor→runtime | `ea6991e` |
 | Documentación, campaña y registro | `caff52d` |
 | Supervivientes de la campaña: pruebas y correcciones (ingesta sin espacio, registro sin base) | `9a64241`, `240cc3c`, `f94c01f`, `4c5e2a7`, `228d782` (último SHA de código) |
-| **SHA final** | el commit de este informe; ver §7 |
+| Informe y resultado de la campaña | `5de7cfd`: **CI [47760980532](https://github.com/Gunz-cop/Vet24-cr/actions/runs/47760980532) en verde** (Node 24.22.3 de CI; 694/694 unitarias, 5/5 Worker, gates de motor PASS, E2E 114 pasan + 1 *flaky* que pasa al reintento, la conocida de proximidad, y 11 omitidas; dry-run correcto) |
+| **SHA final** | el commit que registra esta CI (solo documentación sobre `5de7cfd`); su CI se informa al entregar |
 
 Ramas: `feat/f4-0-dossier-domain`, la pedida, y `claude/f4-0-dossier-domain-6yvauv`, el espejo que exige el entorno. Ambas apuntan al mismo SHA. El `push` de `feat/f4-0-dossier-domain` dispara CI, porque se añadió a `on.push.branches`. **No hay PR.**
 
@@ -132,7 +133,7 @@ Registros de las pasadas: no se versionan, solo el resultado final.
 | E2E local (Playwright 1.60 con el Chromium preinstalado vía `executablePath`, configuración temporal fuera del repo) | **104 pasan, 11 omitidas, 11 fallan.** Las 11 son pruebas del mapa: Leaflet se carga de `cdn.jsdelivr.net` y el proxy de este entorno lo rechaza (403, comprobado). El runtime no tiene cambios respecto de `3408fe2`. **CI cubre E2E con red** (§1). |
 | Campaña de mutación | 120 / 118 muertos / 2 equivalentes / **0 supervivientes** |
 | Sondas H35 originales contra el árbol final | 3/15 (ver §2) |
-| **CI oficial** | ver §1 (SHA final) |
+| **CI oficial** | [47760980532](https://github.com/Gunz-cop/Vet24-cr/actions/runs/47760980532) en `5de7cfd`: **success**, todos los pasos incluidos E2E con red. CI previas: `caff52d` y `f94c01f`, ambas success |
 
 ## 7. Garantías simuladas frente a garantías reales
 
@@ -157,7 +158,7 @@ Registros de las pasadas: no se versionan, solo el resultado final.
 
 ## 9. Sin verificar
 
-- La ejecución E2E en local queda como se indica en §6. CI la cubre en el SHA final.
+- E2E local sin red externa: 11 pruebas del mapa fallan por el proxy del entorno. En CI pasan (§1).
 - D1 remota, Cloudflare y producción: no se tocaron.
 - El comportamiento de `db.batch` en D1 real.
 - Que la lista de denegación de enlaces sea exhaustiva (no lo pretende).
