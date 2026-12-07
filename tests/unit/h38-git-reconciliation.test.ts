@@ -2,9 +2,12 @@ import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Miniflare} from 'miniflare';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
-import {d1Registry, createD1DossierStore, d1DatabaseClock, d1Storage, D1_COMMIT_LOG_WINDOW} from '../../scripts/clinics/dossier/d1.ts';
+import {applyPrivateDossierSchema, d1Registry, createD1DossierStore, d1DatabaseClock, d1Storage, D1_COMMIT_LOG_WINDOW} from '../../scripts/clinics/dossier/d1.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
 import {fixtureGitJournal} from '../../scripts/clinics/dossier/git-journal.ts';
 import {createLocalGitFixture, reopenLocalGitFixture} from '../../scripts/clinics/git-fixtures/local.ts';
@@ -26,13 +29,13 @@ const receipt = ref.replace('refs/heads/', 'refs/vet24-fixture-receipts/');
 const schema = readFileSync(new URL('../../scripts/clinics/dossier/migrations/0010_fixture_git_journal.sql', import.meta.url), 'utf8');
 const failure = new GitFixtureFault('outcome_unknown', 'ref_possible');
 
-async function fixture(t: TestContext, beforeRefTransaction?: () => Promise<void>) {
+async function fixture(t: TestContext, beforeRefTransaction?: () => Promise<void>, database?: D1Database) {
   const repo = createLocalGitFixture(slug, clinicBytes, beforeRefTransaction);
   t.after(repo.dispose);
   const git = (args: string[], input?: string | Uint8Array) => execFileSync('git', args, {cwd: repo.directory, input});
   const base = await repo.target.readBase(slug);
   const snapshot = {slug, baseCommit: base.baseCommit, blobSha: base.blobSha};
-  const db = await freshD1();
+  const db = database ?? await freshD1();
   for (const sql of schema.split(';').map(x => x.trim()).filter(Boolean)) await db.prepare(sql).run();
   const store = await createD1DossierStore(db, {clock: d1DatabaseClock(db)});
   const now = new Date();
@@ -538,4 +541,34 @@ test('H38 recovery binds the full reprojected plan to the reserved intention', a
   }};
   const outcome = await f.run({store});
   assert.deepEqual([outcome.status, outcome.reason, outcome.observation], ['reconcile_required', 'dossier_or_registry_changed', 'matching']);
+});
+
+test('H38 reopens persisted Miniflare and Git after interruption without dispatching again', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'vet24-h38-d1-'));
+  const open = () => new Miniflare({
+    modules: true,
+    script: "export default {fetch() {return new Response('fixture')}}",
+    d1Databases: {DB: 'h38-persisted'},
+    d1Persist: directory,
+  });
+  let instance = open();
+  t.after(async () => { await instance.dispose(); rmSync(directory, {recursive: true, force: true}); });
+  const initial = await instance.getD1Database('DB') as unknown as D1Database;
+  const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  await applyPrivateDossierSchema(initial, {
+    m0003: read('../../migrations/0003_private_link_reviews.sql'),
+    m0009: read('../../scripts/clinics/dossier/migrations/0009_private_dossier.sql'),
+  });
+  const f = await fixture(t, undefined, initial);
+  await f.run({checkpoint: async step => {if (step === 'after_ref') throw Error('exit');}});
+  assert.equal((await f.journal())!.state, 'ref_pending');
+  await f.expire();
+  await instance.dispose();
+  instance = open();
+  const db = await instance.getD1Database('DB') as unknown as D1Database;
+  const store = await createD1DossierStore(db, {clock: d1DatabaseClock(db)});
+  const reopened = reopenLocalGitFixture(f.repo.directory);
+  const git = {...reopened, async stageRef() { assert.fail('duplicate dispatch across restart'); }};
+  assert.equal((await f.run({db, store, git})).status, 'verified');
+  assert.equal((await fixtureGitJournal(db).get(reopened.fixtureId))!.generation, 2);
 });
