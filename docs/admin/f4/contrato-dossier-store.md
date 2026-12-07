@@ -25,7 +25,7 @@ Todas devuelven `Promise`. Todas reciben un `actor {role, id}` y un `now` **soli
 | --- | --- | --- | --- |
 | `open(actor, slug, now, retentionDays?, snapshot?)` | editor | crea un expediente con `revision: 1` | versión de cabecera; el expediente no existe y el `slug` está libre |
 | `append(actor, id, entry, now, precondition?)` | engine (`observation`), editor (todo), viewer (nada) | añade una entrada; `revision + 1` | versión de cabecera y `revision` del expediente; `expectedRevision` del llamador si lo da |
-| `ingest(actor, id, slug, snapshot, entries, interrupted, now, verification?)` | engine | añade todos los hallazgos y candidatos de una corrida o ninguno | versión de cabecera y `revision` |
+| `ingest(actor, id, slug, snapshot, entries, interrupted, now, verification?)` | engine | añade los hallazgos (siempre, primero) y los candidatos que caben, en **una** transición; devuelve `{appended, skippedNotAllowed, skippedCapacity}` | versión de cabecera y `revision` |
 | `read(actor, id, now)` | editor, viewer | ninguno salvo avanzar el reloj si el rol atestigua | versión de cabecera |
 | `editorialView(actor, id, now)` | editor | ninguno salvo reloj | versión de cabecera |
 | `approvedLinkPatch(actor, id, now)` | editor | ninguno salvo reloj | versión de cabecera |
@@ -47,6 +47,8 @@ Todas devuelven `Promise`. Todas reciben un `actor {role, id}` y un `now` **soli
 5. **Sin truncado (H35-03).** Un hallazgo conserva todos sus valores válidos, hasta `maxFindingValues = 64`. Si no puede representarlos todos, se registra con `complete: false` y cubre **todo el campo**, de modo que invalida cualquier aprobación de ese campo. La ingesta procesa los hallazgos antes que los candidatos. Además hay una reserva de `findingReserve = 64` entradas solo para hallazgos. Un expediente que agotó la reserva está **saturado**:
    - `approvedLinkPatch` devuelve vacío;
    - `proposeLinkChange` devuelve `blocked: dossier_saturated`.
+
+   Una corrida que no cabe **no** se rechaza entera, porque eso descartaría también su evidencia negativa. Los candidatos que no caben se omiten y se cuentan en `skippedCapacity`.
 6. **Integridad en reposo.** La cabecera y cada fila se guardan selladas (`Sealed<T>`) y se verifican al cargar; un fallo responde `integrity_failure`. Una fila guardada bajo otro id (un intercambio de filas) también responde `integrity_failure`.
 7. **Exportación y restauración (H35-04).** `serialize` produce el cuerpo `STORE_EXPORT_SCHEMA = 3` con `keyId` y `mac` (dominio `vet24:dossier:export:v1`). La restauración simulada:
    - rechaza cualquier formato antiguo, sin `mac`, con otro `keyId` o con un `mac` inválido (`invalid_snapshot`);

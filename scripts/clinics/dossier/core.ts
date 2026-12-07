@@ -405,9 +405,10 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   for(const field of runFields)if(!Object.hasOwn(verification.baseline,field))throw new DossierError('baseline_unverified');
  }
  if(verification!==undefined&&(!plain(verification)||!plain(verification.baseline)))throw new DossierError('baseline_unverified');
+ // Protections and retirements come from the registry, not from the run (H35 O-1). A run without a
+ // baseline cannot touch a field the registry protects or retires: fail closed.
+ checkRunAgainstRegistry(verification?.baseline??{},i.registry,runFields);
  if(verification?.baseline){
-  // Protections and retirements come from the registry, not from the run (H35 O-1).
-  checkRunAgainstRegistry(verification.baseline,i.registry,runFields);
   // And from the dossier's own decisions: an approved current value is a protected human decision.
   for(const [candidateId,state] of candidateStates(d.entries)){
    const c=d.entries.find(e=>e.kind==='candidate'&&e.id===candidateId);

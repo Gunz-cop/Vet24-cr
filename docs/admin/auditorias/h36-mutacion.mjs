@@ -148,7 +148,7 @@ const mutants=[
  ['O02','H35 O-1',CO,"  if(known.retired.some(v=>!declared.retired.some(r=>typeof r==='string'&&equivalentValue(field,r,v))))throw new DossierError('retirement_mismatch');\n","",T.dossier],
  ['O03','H35 O-1',CO,"   if(registryRetires(i.registry,target.field,target.value))throw new DossierError('value_retired');\n","",T.dossier],
  ['O04','H35 O-1',CO,"  if(current==='approve'&&c&&registryRetires(registry,c.field,c.value))state.set(candidateId,'invalidated');\n","",T.dossier],
- ['O05','H35 O-1',CO,"  checkRunAgainstRegistry(verification.baseline,i.registry,runFields);\n","",T.dossier],
+ ['O05','H35 O-1',CO," checkRunAgainstRegistry(verification?.baseline??{},i.registry,runFields);\n","",T.dossier],
  ['O06','H35 O-1',CO,"if(runFields.has(field)&&(known.protected||known.retired.length))throw","if(false)throw",T.dossier],
  // H35-01: el pool comprometido es el catálogo elegible; deriva explícita, exclusiones autorizadas, manipulación.
  ['PB01','H35-01',EF,"     issues.add(exact?'pool_drift':'pool_not_catalog');\n","",T.freeze],

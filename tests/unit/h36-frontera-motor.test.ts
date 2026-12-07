@@ -53,6 +53,8 @@ const violations:[string,Record<string,string>,RegExp][]=[
  ['ruta absoluta desde la raíz',{'src/lib/abs.ts':"import '/scripts/clinics/private-dossier.ts';"},REACH],
  ['importación relativa sin resolver',{'src/lib/miss.ts':"import './no-existe.ts';"},MISS],
  ['astro.config.mjs',{'astro.config.mjs':"import {marker} from './scripts/clinics/private-dossier.ts';export default {marker};"},REACH],
+ ['salto transitivo por un módulo fuera de src/',{'src/lib/a.ts':"import {s} from '../../shared/puente.ts';export const a=s;",
+  'shared/puente.ts':"import '../scripts/clinics/dossier/core.ts';export const s=1;"},REACH],
  ['pruebas o documentación',{'src/lib/t.ts':"import '../../tests/unit/h31-fixture.ts';",'tests/unit/h31-fixture.ts':"export {};"},REACH],
 ];
 for(const [name,files,reason] of violations)test('H36 frontera (control negativo): '+name+' hace fallar el gate',()=>withFixture(files,dir=>{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {anchor,other,now,clinicBytes} from './h31-fixture.ts';
 import {simulateClinic} from '../../scripts/clinics/simulate-clinic.ts';
@@ -97,6 +97,21 @@ test('H35-01 las sedes de ajuste (tuning) no forman parte del pool ni del catál
   const v=F.verifyFreeze(m,withTuning,key,{seed,pool});
   assert.deepEqual([v.ok,v.issues,v.poolBinding],[true,[],'catalog']);
  }
+});
+
+test('H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica',()=>{
+ const exclusions:F.FreezeExclusion[]=all.slice(0,5).map(c=>({slug:c.slug,stratum:c.stratum,reason:'closed'}));
+ const pool=all.slice(5);
+ const m=F.freezeEvaluationSet(all,seed,7,key,undefined,exclusions);
+ assert.equal(F.verifyFreeze(m,all,key,{seed,pool}).ok,true,'control');
+ const forged=structuredClone(m);
+ forged.selection.catalogCommitment=F.poolCommitment(pool);
+ const {manifestFingerprint:_,...body}=forged;
+ forged.manifestFingerprint=createHmac('sha256',key).update(F.FREEZE_DOMAINS.manifest+'\0').update(F.canonical(body)).digest('hex');
+ const v=F.verifyFreeze(forged,all,key,{seed,pool});
+ assert.equal(v.issues.includes('manifest_altered'),false,'re-sealed with the key');
+ assert.ok(v.issues.includes('selection'));
+ assert.equal(v.ok,false);
 });
 
 // ================================================================ H35-02
@@ -325,6 +340,20 @@ test('O-1 las protecciones y retiros salen del registro, no solo de la corrida',
  assert.equal((await s2.read(editor,id2,now)).entries.length>0,true);
 });
 
+test('O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)',async()=>{
+ const sources=[{id:'s1',provenanceId:'p1'}];
+ const cand=[{kind:'candidate' as const,field:'web' as const,value:url,sourceRef:'s1',sources}];
+ for(const fields of [{web:{protected:true,retired:[]}},{web:{protected:false,retired:[OLD]}}]){
+  const s=await D.createSimulatedDossierStore({registry:D.simulatedRegistry({sede:fields})}),id=await s.open(editor,'sede',now);
+  assert.equal(await code(()=>s.ingest(engine,id,'sede',undefined,cand,false,now)),'baseline_unverified',JSON.stringify(fields));
+  assert.equal(await code(()=>s.ingest(engine,id,'sede',undefined,cand,false,now,{source:new Uint8Array(),baseline:{}})),'baseline_unverified');
+  assert.equal((await s.read(editor,id,now)).entries.length,0);
+ }
+ // Control: a field the registry says nothing about is unaffected.
+ const s=await D.createSimulatedDossierStore({registry:D.simulatedRegistry({sede:{facebook:{protected:true,retired:[]}}})}),id=await s.open(editor,'sede',now);
+ assert.equal((await s.ingest(engine,id,'sede',undefined,cand,false,now)).appended,1);
+});
+
 test('O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor',async()=>{
  const registry=D.simulatedRegistry();
  const {s,id,item}=await approved({registry});
@@ -379,6 +408,19 @@ test('Concurrencia simulada: operaciones intercaladas en sus await se serializan
  const results=await Promise.all([a,b].map(candidateId=>code(()=>t.append(editor,it,{kind:'decision',candidateId,outcome:'approve',reviewRef:'review-aaa'},now,r))));
  assert.deepEqual(results.sort(),[null,'revision_conflict']);
  assert.equal(Object.keys(await t.approvedLinkPatch(editor,it,now)).length,1);
+});
+
+test('Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)',async()=>{
+ let storage!:D.MemoryStorage;
+ const s=await D.createSimulatedDossierStore({onStorage:x=>{storage=x;}});
+ const a=await s.open(editor,'sede',now),b=await s.open(editor,'otra-sede',now);
+ storage.beforeCommit=()=>new Promise(r=>setImmediate(r));
+ const ids=await Promise.all([a,b,a,b,a,b].map((id,i)=>s.append(engine,id,{kind:'observation',text:'n'+i},now)));
+ assert.equal(new Set(ids).size,6,'entry ids are global: no two dossiers get the same id');
+ storage.beforeCommit=undefined;
+ assert.equal(storage.headRow().value.counters.entry,6);
+ const restored=await D.restoreSimulatedDossierStore(await s.serialize(editor,now));
+ assert.equal((await restored.read(editor,a,now)).entries.length+(await restored.read(editor,b,now)).entries.length,6);
 });
 
 test('Atomicidad: una transición que falla una precondición no aplica nada',async()=>{
