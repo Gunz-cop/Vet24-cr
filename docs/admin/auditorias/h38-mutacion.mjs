@@ -92,7 +92,10 @@ if (import.meta.main) {
     throw Error('usage: h38-mutacion.mjs WORKTREE PART TOTAL OUTPUT.jsonl');
   }
   const root = resolve(worktree);
-  const selected = campaign.filter((_, index) => index % +total === +part);
+  const family = process.argv[6];
+  if (family && !['h37', 'h38'].includes(family)) throw Error('unknown mutation family');
+  const selected = campaign.filter((m) => !family || Boolean(m.archived) === (family === 'h37'))
+    .filter((_, index) => index % +total === +part);
   const completed = new Map();
   try { for (const line of readFileSync(outfile, 'utf8').trim().split('\n').filter(Boolean)) {
     const row = JSON.parse(line);

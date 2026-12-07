@@ -187,11 +187,12 @@ test('H38 concurrent executors and an expired generation cannot dispatch a secon
     if (step === 'before_ref') { entered.resolve(); await release.promise; }
   }});
   await Promise.race([entered.promise, first.then(outcome => assert.fail('executor did not pause: ' + outcome.reason))]);
-  assert.equal((await f.run()).status, 'busy');
-  await f.expire();
-  const successor = await f.run();
-  assert.deepEqual([successor.status, successor.observation], ['reconcile_required', 'absent']);
-  release.resolve();
+  try {
+    assert.equal((await f.run()).status, 'busy');
+    await f.expire();
+    const successor = await f.run();
+    assert.deepEqual([successor.status, successor.observation], ['reconcile_required', 'absent']);
+  } finally { release.resolve(); }
   assert.equal((await first).status, 'reconcile_required', 'stale D1 generation cannot confirm');
   assert.equal((await f.observation()).receipt, (await f.journal())!.commit_sha, 'D1 did not fence the paused Git call');
   assert.equal((await f.run()).status, 'verified');
@@ -209,9 +210,10 @@ test('H38 expiry before dispatcher checkpoint blocks the stale object writer', a
   }};
   const first = f.run({git: target});
   await Promise.race([entered.promise, first.then(outcome => assert.fail('executor did not pause: ' + outcome.reason))]);
-  await f.expire();
-  assert.equal((await f.run()).status, 'reconcile_required');
-  release.resolve();
+  try {
+    await f.expire();
+    assert.equal((await f.run()).status, 'reconcile_required');
+  } finally { release.resolve(); }
   assert.equal((await first).status, 'reconcile_required');
   assert.equal((await f.observation()).tip, null);
   assert.equal(f.git(['count-objects', '-v']).toString(), before);
@@ -475,7 +477,9 @@ test('H38 adapter rejects a noncanonical base tree that a flat listing would hid
 
 test('H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch', async t => {
   const f = await fixture(t);
-  const target: GitTarget = {...f.repo.target, async observeObjects() { return 'incomplete'; }};
+  const target: GitTarget = {...f.repo.target, async observeObjects(plan) {
+    return (await f.observation()).receipt ? 'incomplete' : f.repo.target.observeObjects(plan);
+  }};
   const outcome = await f.run({git: target});
   assert.deepEqual([outcome.status, outcome.reason, outcome.observation], ['reconcile_required', 'integrity', 'matching']);
 });
