@@ -5,42 +5,40 @@ import {reconcileSchedule,type ScheduleObservation} from '../../scripts/clinics/
 import {reconcileLocation} from '../../scripts/clinics/location-candidate-review.ts';
 import {createSimulatedDossierStore,restoreSimulatedDossierStore,DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates} from '../../scripts/clinics/editorial-bridge.ts';
-import {engineResult,legacyDossierSnapshot,now as dossierNow} from './h31-fixture.ts';
+import {engineResult,resealedExport,now as dossierNow} from './h31-fixture.ts';
 
 // Regressions for findings of the post-H31 audit (own code, synthetic data only).
-const code=(fn:()=>unknown)=>{try{fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
+const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
 const editor:DossierActor={role:'editor',id:'editor-one'},engine:DossierActor={role:'engine',id:'engine-bot'};
 
-test('AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)',()=>{
- const store=createSimulatedDossierStore();
- const id=store.open(editor,'sede-uno',dossierNow);
+test('AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)',async()=>{
+ const store=await createSimulatedDossierStore();
+ const id=await store.open(editor,'sede-uno',dossierNow);
  for(const v of ['https://a.example.org/','https://b.example.org/','https://c.example.org/'])
-  store.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},dossierNow);
- const snapshot=legacyDossierSnapshot(store.serialize(editor,dossierNow));
+  await store.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},dossierNow);
+ const snapshot=await store.serialize(editor,dossierNow);
  for(const counters of [{dossier:0,entry:0},{dossier:1,entry:2},{dossier:-1,entry:3},{dossier:1,entry:-4}])
-  assert.equal(code(()=>restoreSimulatedDossierStore(JSON.stringify({...snapshot,counters}))),'invalid_snapshot',JSON.stringify(counters));
+  assert.equal(await code(async()=>await restoreSimulatedDossierStore(await resealedExport(snapshot,x=>{x.counters=counters;}))),'invalid_snapshot',JSON.stringify(counters));
  // A faithful snapshot still restores, and new ids continue after the existing ones.
- const again=restoreSimulatedDossierStore(store.serialize(editor,dossierNow));
- const second=again.open(editor,'sede-dos',dossierNow);
+ const again=await restoreSimulatedDossierStore(await store.serialize(editor,dossierNow));
+ const second=await again.open(editor,'sede-dos',dossierNow);
  assert.notEqual(second,id);
- assert.equal(again.read(editor,id,dossierNow).entries.length,3);
+ assert.equal((await again.read(editor,id,dossierNow)).entries.length,3);
  // Exhaustion must fail without allocating an out-of-range identifier.
- const exhausted=legacyDossierSnapshot(store.serialize(editor,dossierNow));
- exhausted.counters.entry=0xffffffff;
- exhausted.counters.dossier=0xffffffff;
- const stale=restoreSimulatedDossierStore(JSON.stringify(exhausted));
- assert.throws(()=>stale.open(editor,'otra',dossierNow),{code:'invalid_snapshot'});
- assert.throws(()=>stale.append(engine,id,{kind:'observation',text:'prueba'},dossierNow),{code:'invalid_snapshot'});
- assert.deepEqual(legacyDossierSnapshot(stale.serialize(editor,dossierNow)),exhausted);
+ const exhausted=await resealedExport(await store.serialize(editor,dossierNow),x=>{x.counters.entry=0xffffffff;x.counters.dossier=0xffffffff;});
+ const stale=await restoreSimulatedDossierStore(exhausted);
+ await assert.rejects(async()=>await stale.open(editor,'otra',dossierNow),{code:'invalid_snapshot'});
+ await assert.rejects(async()=>await stale.append(engine,id,{kind:'observation',text:'prueba'},dossierNow),{code:'invalid_snapshot'});
+ assert.deepEqual(JSON.parse(await stale.serialize(editor,dossierNow)),JSON.parse(exhausted));
 });
 
 test('AUD-02 an interrupted engine run appends no candidates to the dossier',async()=>{
  const result=await engineResult();
- const store=createSimulatedDossierStore();
- const id=store.open(editor,'sede',dossierNow);
- const summary=ingestEngineCandidates(store,engine,id,{...result,runStatus:'transport_stalled'},dossierNow);
+ const store=await createSimulatedDossierStore();
+ const id=await store.open(editor,'sede',dossierNow);
+ const summary=await ingestEngineCandidates(store,engine,id,{...result,runStatus:'transport_stalled'},dossierNow);
  assert.deepEqual(summary,{appended:0,skippedNotAllowed:0,skippedNoCandidate:0,interrupted:true});
- assert.equal(editorQueue(store,editor,id,dossierNow).length,0);
+ assert.equal((await editorQueue(store,editor,id,dossierNow)).length,0);
 });
 
 const now=new Date('2026-12-05T12:00:00Z');
@@ -48,7 +46,7 @@ const t=(h:number)=>h*60;
 const obs=(patch:Partial<ScheduleObservation>):ScheduleObservation=>({sourceId:'o1',observedAt:'2026-12-01T12:00:00Z',identity:'matched',...patch});
 const base=():ScheduleV1=>scheduleSchema.parse(emptySchedule());
 
-test('AUD-03 midnight spill-over from one source is never hidden by another source or by an explicit unknown',()=>{
+test('AUD-03 midnight spill-over from one source is never hidden by another source or by an explicit unknown',async()=>{
  // Source A: Friday 22:00-02:00 (spills into Saturday 00:00-02:00). Source B: Saturday 08:00-18:00.
  const split=reconcileSchedule('s',{current:base()},[
   obs({sourceId:'a',weekdays:[{day:5,kind:'open',intervals:[{start:t(22),end:t(2)}]}]}),
@@ -68,7 +66,7 @@ const b={slug:'aud-b',name:'Veterinaria AUD B',zone:'Zona B',address:'Calle B',p
 const identity=(ids:string[])=>({catalog:[a,b],bySource:new Map(ids.map(id=>[id,{name:a.name,address:a.address}]))});
 const pt=(sourceId:string,lat:number,lng=-84.0877)=>({sourceId,lat,lng});
 
-test('AUD-04 location grouping does not depend on observation order',()=>{
+test('AUD-04 location grouping does not depend on observation order',async()=>{
  const pts=[pt('s1',9.9),pt('s2',9.9004),pt('s3',9.9008)];
  const orders=[[0,1,2],[1,0,2],[2,1,0],[1,2,0],[0,2,1],[2,0,1]];
  const results=orders.map(o=>reconcileLocation(a.slug,{current:null},o.map(i=>pts[i]),identity(['s1','s2','s3'])));
@@ -76,7 +74,7 @@ test('AUD-04 location grouping does not depend on observation order',()=>{
  assert.equal(new Set(results.map(r=>JSON.stringify(r))).size,1,'identical result for every order');
 });
 
-test('AUD-05 a point outside the territory contradicts an inside point and is never silently dropped',()=>{
+test('AUD-05 a point outside the territory contradicts an inside point and is never silently dropped',async()=>{
  const r=reconcileLocation(a.slug,{current:{lat:9.9,lng:-84.0877}},[pt('s1',9.9),pt('s2',40.7,-74)],identity(['s1','s2']));
  assert.deepEqual([r.action,r.reason],['review','conflict']);
  // All points outside stays a plain keep, as before.

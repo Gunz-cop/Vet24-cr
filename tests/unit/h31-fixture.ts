@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {simulateClinic} from '../../scripts/clinics/simulate-clinic.ts';
+import {resealSimulatedExport} from '../../scripts/clinics/private-dossier.ts';
 import type {BranchAnchor} from '../../scripts/clinics/branch-identity.ts';
 import type {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
 
@@ -52,6 +53,7 @@ export type GitInput=Parameters<typeof planSimulatedGitObjects>[0];
 export function withGit<T>(fn:(base:{snapshot:GitInput['snapshot'];baseCommitBytes:Buffer;baseEntries:GitInput['baseEntries'];hash:(bytes:Uint8Array)=>string;git:(args:string[],input?:string|Uint8Array)=>string})=>T):T{
  const dir=mkdtempSync(join(tmpdir(),'vet24-h31-'));
  const git=(args:string[],input?:string|Uint8Array)=>execFileSync('git',['-C',dir,...args],{input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+ let async=false;
  try{
   git(['init','--quiet','--object-format=sha1']);
   const leaf=(bytes:string|Uint8Array)=>git(['hash-object','-w','--stdin'],bytes);
@@ -64,13 +66,18 @@ export function withGit<T>(fn:(base:{snapshot:GitInput['snapshot'];baseCommitByt
   const baseCommitBytes=Buffer.from('tree '+root+'\nauthor Fixture <fixture@example.invalid> 0 +0000\ncommitter Fixture <fixture@example.invalid> 0 +0000\n\nFixture\n');
   const baseCommit=git(['hash-object','-t','commit','-w','--stdin'],baseCommitBytes);
   const hash=(bytes:Uint8Array)=>createHash('sha1').update('blob '+bytes.byteLength+'\0').update(bytes).digest('hex');
-  return fn({snapshot:{slug:'sede',baseCommit,blobSha:entries[0].sha},baseCommitBytes,baseEntries:entries,hash,git});
- }finally{rmSync(dir,{recursive:true,force:true});}
+  const result=fn({snapshot:{slug:'sede',baseCommit,blobSha:entries[0].sha},baseCommitBytes,baseEntries:entries,hash,git});
+  // H36: an async callback keeps the repository until it settles.
+  if(result instanceof Promise){async=true;return result.finally(()=>rmSync(dir,{recursive:true,force:true})) as T;}
+  return result;
+ }finally{if(!async)rmSync(dir,{recursive:true,force:true});}
 }
 
 
-// The old envelope is used to exercise semantic validation without a v2 checksum.
-export function legacyDossierSnapshot(serialized:string){
- const {dossiers,counters}=JSON.parse(serialized);
- return {schemaVersion:1,dossiers,counters};
+/** H36: edits a keyed export and re-signs it with the FIXTURE key, so a test reaches the semantic
+ * validation behind the MAC. (The legacy unsigned envelope is no longer restorable: H35-04.) */
+export async function resealedExport(serialized:string,edit:(x:any)=>void=()=>{}):Promise<string>{
+ const x=JSON.parse(serialized);
+ edit(x);
+ return resealSimulatedExport(x);
 }

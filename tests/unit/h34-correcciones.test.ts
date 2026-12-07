@@ -30,42 +30,44 @@ const entity={'@type':'VeterinaryCare',name:anchor.name,address:{addressLocality
 const transport=async(u:string)=>({status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(entity))});
 const run=(currentWeb:Record<string,unknown>,t:Date=now)=>simulateClinic({target:'sede',catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],
  allowedUrls:new Set([url]),currentPhone:{current:'2222-1111'},currentWeb:currentWeb as never,editorialSnapshot:snapshot,now:t},transport);
-const bound=()=>{const store=D.createSimulatedDossierStore();return {store,id:store.open(editor,'sede',now,90,snapshot)};};
-const code=(fn:()=>unknown)=>{try{fn();return null;}catch(e){return (e as {code?:string}).code??'other';}};
+const bound=async()=>{const store=await D.createSimulatedDossierStore();return {store,id:await store.open(editor,'sede',now,90,snapshot)};};
+// H36: an approval in a bound dossier names the revision it was decided on.
+const rev=async(store:D.DossierStore,id:string,t:Date=now)=>({expectedRevision:(await store.read(editor,id,t)).revision});
+const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return (e as {code?:string}).code??'other';}};
 const later=(days:number)=>new Date(now.getTime()+days*86_400_000);
 
 // ---------------------------------------------------------------- H33-01
 test('H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot',async()=>{
  for(const currentWeb of [{current:url,candidateSourceIds:['s1']},{current:'',candidateSourceIds:['s1'],protectedDecision:false}]){
-  const {store,id}=bound();
-  assert.equal(code(()=>ingestEngineCandidates(store,engine,id,undefined as never,now)),'other');
+  const {store,id}=await bound();
+  assert.equal(await code(async()=>await ingestEngineCandidates(store,engine,id,undefined as never,now)),'invalid_entry');
   const r=await run(currentWeb);
-  assert.equal(code(()=>ingestEngineCandidates(store,engine,id,r,now,clinicBytes)),'baseline_mismatch');
-  assert.equal(store.read(editor,id,now).entries.length,0,'nothing was ingested');
-  assert.deepEqual(proposeLinkChange(store,editor,id,snapshot,clinicBytes,now),{status:'nothing_approved'});
+  assert.equal(await code(async()=>await ingestEngineCandidates(store,engine,id,r,now,clinicBytes)),'baseline_mismatch');
+  assert.equal((await store.read(editor,id,now)).entries.length,0,'nothing was ingested');
+  assert.deepEqual(await proposeLinkChange(store,editor,id,snapshot,clinicBytes,now),{status:'nothing_approved'});
  }
 });
 
 test('H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere',async()=>{
  const r=await run({current:OLD,candidateSourceIds:['s1']});
  assert.deepEqual(r.baseline?.web,{current:OLD,protected:false,retired:[]});
- const a=bound();
- assert.equal(code(()=>ingestEngineCandidates(a.store,engine,a.id,r,now)),'baseline_unverified');
- assert.equal(code(()=>ingestEngineCandidates(a.store,engine,a.id,r,now,new TextEncoder().encode(clinicText+' '))),'baseline_unverified');
+ const a=await bound();
+ assert.equal(await code(async()=>await ingestEngineCandidates(a.store,engine,a.id,r,now)),'baseline_unverified');
+ assert.equal(await code(async()=>await ingestEngineCandidates(a.store,engine,a.id,r,now,new TextEncoder().encode(clinicText+' '))),'baseline_unverified');
  // A run that leaves a candidate's field out of its baseline cannot skip the comparison.
- assert.equal(code(()=>a.store.ingest(engine,a.id,'sede',snapshot,[{kind:'candidate',field:'web',value:url,sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now,
+ assert.equal(await code(async()=>await a.store.ingest(engine,a.id,'sede',snapshot,[{kind:'candidate',field:'web',value:url,sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now,
   {source:clinicBytes,baseline:{}})),'baseline_unverified');
- const s=ingestEngineCandidates(a.store,engine,a.id,r,now,clinicBytes);
+ const s=await ingestEngineCandidates(a.store,engine,a.id,r,now,clinicBytes);
  assert.equal(s.appended,1);
- const item=editorQueue(a.store,editor,a.id,now).find(i=>i.field==='web')!;
+ const item=(await editorQueue(a.store,editor,a.id,now)).find(i=>i.field==='web')!;
  assert.equal(item.value,url);
- a.store.append(editor,a.id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-h34'},now);
- const p=proposeLinkChange(a.store,editor,a.id,snapshot,clinicBytes,now);
+ await a.store.append(editor,a.id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-h34'},now,await rev(a.store,a.id));
+ const p=await proposeLinkChange(a.store,editor,a.id,snapshot,clinicBytes,now);
  assert.equal(p.status,'ready_for_authorization');
  assert.equal(p.status==='ready_for_authorization'&&p.authorization,'not_granted');
 });
 
-test('H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas',()=>{
+test('H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas',async()=>{
  const sha=(b:Uint8Array)=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
  // Authentic bytes of ANOTHER sede under this sede's slug: the blob SHA matches the bytes, but the record is not this sede.
  assert.deepEqual(B.deriveSnapshotValues({slug:'sede',baseCommit:'b'.repeat(40),blobSha:sha(otherBytes)},otherBytes),{status:'unverified',reason:'invalid_source'});
@@ -81,44 +83,44 @@ test('H33-01 la derivación exige que los bytes sean de la sede del snapshot y c
  assert.deepEqual(at(''),['ubicacion'],'an empty declared value never matches a real one');
 });
 
-test('H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza',()=>{
- const {store,id}=bound();
+test('H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza',async()=>{
+ const {store,id}=await bound();
  const entries=[{kind:'candidate',field:'web',value:url,sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}] as never;
  const baseline={web:{current:OLD,protected:false,retired:[]}};
  for(const verification of [undefined,[clinicBytes,baseline],{source:clinicBytes,baseline:[baseline]},{source:clinicBytes,baseline:new Map()}])
-  assert.equal(code(()=>store.ingest(engine,id,'sede',snapshot,entries,false,now,verification as never)),'baseline_unverified');
- assert.equal(store.read(editor,id,now).entries.length,0);
- assert.equal(store.ingest(engine,id,'sede',snapshot,entries,false,now,{source:clinicBytes,baseline}).appended,1);
+  assert.equal(await code(async()=>await store.ingest(engine,id,'sede',snapshot,entries,false,now,verification as never)),'baseline_unverified');
+ assert.equal((await store.read(editor,id,now)).entries.length,0);
+ assert.equal((await store.ingest(engine,id,'sede',snapshot,entries,false,now,{source:clinicBytes,baseline})).appended,1);
 });
 
 test('H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision',async()=>{
  // Dossier not bound to a snapshot: only the protection rule applies.
- const store=D.createSimulatedDossierStore(),id=store.open(editor,'sede',now);
+ const store=await D.createSimulatedDossierStore(),id=await store.open(editor,'sede',now);
  const first=await simulateClinic({target:'sede',catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
   currentPhone:{current:'2222-1111'},currentWeb:{current:OLD,candidateSourceIds:['s1']},now},transport);
- ingestEngineCandidates(store,engine,id,first,now);
- const item=editorQueue(store,editor,id,now).find(i=>i.field==='web')!;
- store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-h34'},now);
+ await ingestEngineCandidates(store,engine,id,first,now);
+ const item=(await editorQueue(store,editor,id,now)).find(i=>i.field==='web')!;
+ await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-h34'},now);
  // Later the approved value is the current one. A run that does not protect it is refused.
  const again=(protectedDecision:boolean)=>simulateClinic({target:'sede',catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
   currentPhone:{current:'2222-1111'},currentWeb:{current:url,candidateSourceIds:['s1'],protectedDecision},now:later(1)},transport);
- assert.equal(code(()=>ingestEngineCandidates(store,engine,id,undefined as never,later(1))),'other');
+ assert.equal(await code(async()=>await ingestEngineCandidates(store,engine,id,undefined as never,later(1))),'invalid_entry');
  const unprotected=await again(false);
- assert.equal(code(()=>ingestEngineCandidates(store,engine,id,unprotected,later(1))),'baseline_mismatch');
- assert.doesNotThrow(()=>ingestEngineCandidates(store,engine,id,{...unprotected,baseline:{...unprotected.baseline,web:{...unprotected.baseline!.web!,protected:true}}},later(1)));
+ assert.equal(await code(async()=>await ingestEngineCandidates(store,engine,id,unprotected,later(1))),'baseline_mismatch');
+ await assert.doesNotReject(async()=>await ingestEngineCandidates(store,engine,id,{...unprotected,baseline:{...unprotected.baseline,web:{...unprotected.baseline!.web!,protected:true}}},later(1)));
 });
 
 // ---------------------------------------------------------------- H33-02a
 test('H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra',async()=>{
  const r=await run({current:OLD,retiredHrefs:[OLD],candidateSourceIds:['s1']});
  assert.equal(r.websiteReview?.reason,'retired_link');
- const {store,id}=bound();
- const s=ingestEngineCandidates(store,engine,id,r,now,clinicBytes);
+ const {store,id}=await bound();
+ const s=await ingestEngineCandidates(store,engine,id,r,now,clinicBytes);
  assert.equal(s.appended,1,'the finding is the appended entry');
- assert.deepEqual(editorFindings(store,editor,id,now).map(f=>[f.field,f.reason,f.values]),[['web','retired_link',[OLD]]]);
- assert.equal(editorQueue(store,editor,id,now).filter(i=>i.field==='web').length,0,'still no candidate');
+ assert.deepEqual((await editorFindings(store,editor,id,now)).map(f=>[f.field,f.reason,f.values]),[['web','retired_link',[OLD]]]);
+ assert.equal((await editorQueue(store,editor,id,now)).filter(i=>i.field==='web').length,0,'still no candidate');
  // A repeated identical run does not pile up the same finding.
- assert.equal(ingestEngineCandidates(store,engine,id,r,now,clinicBytes).appended,0);
+ assert.equal((await ingestEngineCandidates(store,engine,id,r,now,clinicBytes)).appended,0);
  const input={target:'sede',now,requests:[],allowedUrls:new Set<string>(),currentPhone:{current:'x'},currentWeb:{current:OLD,candidateSourceIds:['s1']}};
  const cov=consolidateCoverage([input],[r]).fields.web;
  assert.equal(cov.outcomes.abstentions,0);
@@ -126,53 +128,53 @@ test('H33-02a (invertido) un retiro sin candidato llega al expediente como halla
  assert.equal(cov.outcomes.negativeFindings,1);
  assert.equal(cov.negativeFindingReasons.retired_link,1);
  // Only the viewer of findings is an editor.
- for(const actor of [engine,viewer])assert.equal(code(()=>editorFindings(store,actor as never,id,now)),'not_permitted');
+ for(const actor of [engine,viewer])assert.equal(await code(async()=>await editorFindings(store,actor as never,id,now)),'not_permitted');
 });
 
 // ---------------------------------------------------------------- H33-02b
 test('H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones',async()=>{
- const {store,id}=bound();
- ingestEngineCandidates(store,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
- const item=editorQueue(store,editor,id,now).find(i=>i.field==='web')!;
- store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now);
- assert.equal(proposeLinkChange(store,editor,id,snapshot,clinicBytes,now).status,'ready_for_authorization');
+ const {store,id}=await bound();
+ await ingestEngineCandidates(store,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
+ const item=(await editorQueue(store,editor,id,now)).find(i=>i.field==='web')!;
+ await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now,await rev(store,id,now));
+ assert.equal((await proposeLinkChange(store,editor,id,snapshot,clinicBytes,now)).status,'ready_for_authorization');
  const t2=later(1);
  const r2=await run({current:OLD,retiredHrefs:[url],candidateSourceIds:['s1']},t2);
  assert.equal(r2.websiteReview?.reason,'retired_value');
- const before=store.read(editor,id,t2).entries;
- ingestEngineCandidates(store,engine,id,r2,t2,clinicBytes);
- const after=store.read(editor,id,t2).entries;
+ const before=(await store.read(editor,id,t2)).entries;
+ await ingestEngineCandidates(store,engine,id,r2,t2,clinicBytes);
+ const after=(await store.read(editor,id,t2)).entries;
  assert.deepEqual(after.slice(0,before.length),before,'the history is append-only');
  assert.equal(after.filter(e=>e.kind==='decision').length,1,'no decision was written by the engine');
- assert.equal(editorQueue(store,editor,id,t2).find(i=>i.field==='web')!.state,'invalidated');
- assert.deepEqual(proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2),{status:'blocked',reason:'approval_invalidated',privateOnlyApproved:0});
- assert.deepEqual(store.approvedLinkPatch(editor,id,t2),{});
+ assert.equal((await editorQueue(store,editor,id,t2)).find(i=>i.field==='web')!.state,'invalidated');
+ assert.deepEqual(await proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2),{status:'blocked',reason:'approval_invalidated',privateOnlyApproved:0});
+ assert.deepEqual(await store.approvedLinkPatch(editor,id,t2),{});
  // The state survives serialization and the strict restore.
- const restored=D.restoreSimulatedDossierStore(store.serialize(editor,t2));
- assert.equal(editorQueue(restored,editor,id,t2).find(i=>i.field==='web')!.state,'invalidated');
+ const restored=await D.restoreSimulatedDossierStore(await store.serialize(editor,t2));
+ assert.equal((await editorQueue(restored,editor,id,t2)).find(i=>i.field==='web')!.state,'invalidated');
  // Only a LATER human decision approves it again; a later rejection still revokes it.
- store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-bbb'},t2);
- assert.equal(proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2).status,'ready_for_authorization');
- store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'reject',reviewRef:'review-ccc'},t2);
- assert.equal(editorQueue(store,editor,id,t2).find(i=>i.field==='web')!.state,'rejected');
+ await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-bbb'},t2,await rev(store,id,t2));
+ assert.equal((await proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2)).status,'ready_for_authorization');
+ await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'reject',reviewRef:'review-ccc'},t2);
+ assert.equal((await editorQueue(store,editor,id,t2)).find(i=>i.field==='web')!.state,'rejected');
  // A later finding never turns a rejection into anything else.
- ingestEngineCandidates(store,engine,id,r2,later(2),clinicBytes);
- assert.equal(editorQueue(store,editor,id,later(2)).find(i=>i.field==='web')!.state,'rejected');
+ await ingestEngineCandidates(store,engine,id,r2,later(2),clinicBytes);
+ assert.equal((await editorQueue(store,editor,id,later(2))).find(i=>i.field==='web')!.state,'rejected');
 });
 
 test('H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación',async()=>{
- const {store,id}=bound();
- ingestEngineCandidates(store,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
- const item=editorQueue(store,editor,id,now).find(i=>i.field==='web')!;
- store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now);
- const unbound=D.createSimulatedDossierStore(),u=unbound.open(editor,'otra',now);
- unbound.append(engine,u,{kind:'finding',field:'facebook',reason:'retired_value',values:[url]},now);
- const states=D.candidateStates([...store.read(editor,id,now).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://otro.example.org/']}]);
+ const {store,id}=await bound();
+ await ingestEngineCandidates(store,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
+ const item=(await editorQueue(store,editor,id,now)).find(i=>i.field==='web')!;
+ await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now,await rev(store,id,now));
+ const unbound=await D.createSimulatedDossierStore(),u=await unbound.open(editor,'otra',now);
+ await unbound.append(engine,u,{kind:'finding',field:'facebook',reason:'retired_value',values:[url]},now);
+ const states=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://otro.example.org/']}]);
  assert.equal(states.get(item.candidateId),'approve');
- const equivalent=D.candidateStates([...store.read(editor,id,now).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://www.sede.example.org']}]);
+ const equivalent=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://www.sede.example.org']}]);
  assert.equal(equivalent.get(item.candidateId),'invalidated','an equivalent retired form (www, no trailing slash) counts');
  // The same text retired under ANOTHER field is not evidence about this field.
- const otherField=D.candidateStates([...store.read(editor,id,now).entries,{kind:'finding',id:'e-ffff',field:'facebook',reason:'retired_value',values:[url]}]);
+ const otherField=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'facebook',reason:'retired_value',values:[url]}]);
  assert.equal(otherField.get(item.candidateId),'approve');
 });
 
@@ -188,40 +190,47 @@ test('H33-02a un acortador vigente sin candidato es un hallazgo negativo con su 
 });
 
 // ---------------------------------------------------------------- H33-03
-test('H33-03 (invertido) las operaciones rechazadas no envenenan el reloj',()=>{
+test('H33-03 (invertido) las operaciones rechazadas no envenenan el reloj',async()=>{
  const future=later(3650);
- const a=D.createSimulatedDossierStore(),ida=a.open(editor,'sede',now);
- assert.equal(code(()=>a.append(viewer,ida,{kind:'observation',text:'x'},future)),'not_permitted');
- assert.doesNotThrow(()=>a.append(editor,ida,{kind:'observation',text:'ok'},now));
- const b=D.createSimulatedDossierStore();
- assert.equal(code(()=>b.open(editor,'BAD SLUG',future)),'invalid_slug');
- assert.doesNotThrow(()=>b.open(editor,'sede',now));
- assert.equal(code(()=>b.open(viewer,'otra',future)),'not_permitted');
- assert.equal(code(()=>b.append(editor,'dos-9999',{kind:'observation',text:'x'},future)),'unknown_dossier');
- assert.equal(code(()=>b.append(editor,b.open(editor,'otra',now),{kind:'bogus'} as never,future)),'invalid_entry');
- assert.doesNotThrow(()=>b.serialize(editor,now));
+ const a=await D.createSimulatedDossierStore(),ida=await a.open(editor,'sede',now);
+ assert.equal(await code(async()=>await a.append(viewer,ida,{kind:'observation',text:'x'},future)),'not_permitted');
+ await assert.doesNotReject(async()=>await a.append(editor,ida,{kind:'observation',text:'ok'},now));
+ const b=await D.createSimulatedDossierStore();
+ assert.equal(await code(async()=>await b.open(editor,'BAD SLUG',future)),'invalid_slug');
+ await assert.doesNotReject(async()=>await b.open(editor,'sede',now));
+ assert.equal(await code(async()=>await b.open(viewer,'otra',future)),'not_permitted');
+ assert.equal(await code(async()=>await b.append(editor,'dos-9999',{kind:'observation',text:'x'},future)),'unknown_dossier');
+ assert.equal(await code(async()=>await b.append(editor,await b.open(editor,'otra',now),{kind:'bogus'} as never,future)),'invalid_entry');
+ await assert.doesNotReject(async()=>await b.serialize(editor,now));
 });
 
-test('H33-03 un vencimiento observado no revive con un reloj anterior, y no bloquea otros expedientes',()=>{
- const c=D.createSimulatedDossierStore(),idc=c.open(editor,'sede',now),other=c.open(editor,'otra',now);
+// H36 (H35-02): this test used to assert that a REJECTED read fixed the expiry for good
+// (`expiredSeen`). That was the H35-02 defect. The irreversibility is now bound to the ACCEPTED
+// clock: a refusal leaves no effect, and an accepted operation past the retention fixes it.
+test('H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos',async()=>{
+ const c=await D.createSimulatedDossierStore(),idc=await c.open(editor,'sede',now),other=await c.open(editor,'otra',now);
  const future=later(3650);
- assert.equal(code(()=>c.read(viewer,idc,future)),'dossier_expired');
- assert.equal(code(()=>c.read(viewer,idc,now)),'dossier_expired','no resurrection');
- assert.equal(code(()=>c.read(editor,idc,now)),'dossier_expired');
+ assert.equal(await code(async()=>await c.read(viewer,idc,future)),'dossier_expired');
+ assert.equal(await code(async()=>await c.read(viewer,idc,now)),null,'a refusal is not an observation: nothing to resurrect');
+ assert.equal(await code(async()=>await c.read(editor,idc,now)),null);
  // The clock did not move: the other dossier is still usable at the legitimate time.
- assert.doesNotThrow(()=>c.read(viewer,other,now));
- const exported=JSON.parse(c.serialize(editor,now));
- assert.deepEqual(exported.dossiers.map((d:{slug:string})=>d.slug),['otra'],'an observed expiry is never exported');
- assert.equal(c.purgeExpired(editor,now),1);
- // An accepted operation still advances the clock as before.
- const d=D.createSimulatedDossierStore(),idd=d.open(editor,'sede',now);
- d.read(editor,idd,later(1));
- assert.equal(code(()=>d.read(editor,idd,now)),'invalid_clock');
+ await assert.doesNotReject(async()=>await c.read(viewer,other,now));
+ const exported=JSON.parse(await c.serialize(editor,now));
+ assert.deepEqual(exported.dossiers.map((d:{slug:string})=>d.slug),['sede','otra'],'nothing was hidden from the export');
+ assert.equal(await c.purgeExpired(editor,now),0,'and nothing is purged before its retention');
+ // An accepted operation still advances the clock, and an expiry it carries is irreversible.
+ const d=await D.createSimulatedDossierStore(),idd=await d.open(editor,'sede',now,1),keep=await d.open(editor,'otra',now,365);
+ await d.read(editor,keep,later(2));
+ assert.equal(await code(async()=>await d.read(editor,idd,later(2))),'dossier_expired');
+ assert.equal(await code(async()=>await d.read(editor,idd,now)),'invalid_clock','no earlier clock revives it');
+ assert.equal(await code(async()=>await d.read(editor,keep,now)),'invalid_clock');
+ assert.deepEqual(JSON.parse(await d.serialize(editor,later(2))).dossiers.map((x:{slug:string})=>x.slug),['otra']);
+ assert.equal(await d.purgeExpired(editor,later(2)),1);
 });
 
 // ---------------------------------------------------------------- H33-04
 const freezeKey=(label:string)=>new Uint8Array(createHash('sha256').update(label).digest());
-test('H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección',()=>{
+test('H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección',async()=>{
  const all=F.syntheticCandidates(112),key=freezeKey('h34 key'),seed='semilla-honesta';
  const committed=F.poolCommitment(all);
  const honest=F.freezeEvaluationSet(all,seed,7,key,committed);
@@ -241,26 +250,26 @@ test('H33-04 (invertido) una muestra escogida a mano no verifica: el verificador
  const ok=F.verifyFreeze(honest,all,key,{seed,pool:all});
  assert.deepEqual(ok,{ok:true,issues:[],drifted:0,unsealedHoldout:false,selection:'derived',entropy:'not_demonstrated'});
  assert.equal(honest.selection.seedSource,'caller_supplied_unverified');
- assert.throws(()=>F.freezeEvaluationSet(all,seed,7,key,'0'.repeat(64)),/pool_commitment_mismatch/);
+ await assert.rejects(async()=>F.freezeEvaluationSet(all,seed,7,key,'0'.repeat(64)),/pool_commitment_mismatch/);
  // The commitment covers the stratum too: moving one sede to the other stratum changes it.
  const moved=all.map((c,i)=>i===0?{...c,stratum:c.stratum==='control'?'historical_flag' as const:'control' as const}:c);
  assert.notEqual(F.poolCommitment(moved),committed);
  assert.ok(F.verifyFreeze(honest,all,key,{seed,pool:moved}).issues.includes('pool_mismatch'));
 });
 
-test('H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan',()=>{
+test('H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan',async()=>{
  const all=F.syntheticCandidates(112);
  const constant=new Uint8Array(32).fill(7),zeros=new Uint8Array(32),long=new Uint8Array(64).map((_,i)=>i),short=freezeKey('x').slice(0,31);
  const lowDiversity=new Uint8Array(32).map((_,i)=>i%8);
  for(const bad of [constant,zeros,long,short,lowDiversity]){
   assert.equal(F.validKey(bad),false);
-  assert.throws(()=>F.freezeEvaluationSet(all,'semilla-x-123',7,bad),/invalid_key/);
+  await assert.rejects(async()=>F.freezeEvaluationSet(all,'semilla-x-123',7,bad),/invalid_key/);
  }
  const good=F.freezeEvaluationSet(all,'semilla-x-123',7,freezeKey('h34 key'));
  for(const bad of [zeros,long])assert.ok(F.verifyFreeze(good,all,bad,{seed:'semilla-x-123',pool:all}).issues.includes('commitment_mode'));
 });
 
-test('H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables',()=>{
+test('H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables',async()=>{
  const all=F.syntheticCandidates(112),key=freezeKey('h34 kat key'),seed='semilla-kat-001';
  assert.deepEqual(F.FREEZE_DOMAINS,{seed:'vet24:freeze:seed:v3',pool:'vet24:freeze:pool:v3',rank:'vet24:freeze:rank:v3',
   reference:'vet24:freeze:reference:v3',publicReference:'vet24:freeze:public-reference:v3',manifest:'vet24:freeze:manifest:v3'});
@@ -283,12 +292,12 @@ test('H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conoc
 });
 
 // ---------------------------------------------------------------- H33-05
-test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo',()=>{
+test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo',async()=>{
  const rejected=['https://wa.me/50688881111','https://t.me/juan_perez_vet','https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit',
   'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view','https://www.google.com/maps/place/Clinica+Perez','https://example.org/contacto/maria-perez-88881111'];
  for(const v of rejected){
-  const s=D.createSimulatedDossierStore(),id=s.open(editor,'sede',now);
-  assert.equal(code(()=>s.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},now)),'value_not_allowed',v);
+  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+  assert.equal(await code(async()=>await s.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},now)),'value_not_allowed',v);
  }
  const cases:[('web'|'facebook'|'instagram'),string,string|null][]=[
   ['web','https://sede.example.org/',null],['web','https://sede.example.org/contacto',null],
@@ -303,15 +312,15 @@ test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente a
  for(const [field,value,expected] of cases)assert.equal(linkSemanticIssue(field,value),expected,field+' '+value);
 });
 
-test('H33-05 una URL que pasa la puerta sigue exigiendo la decisión humana',()=>{
- const s=D.createSimulatedDossierStore(),id=s.open(editor,'sede',now);
- s.append(engine,id,{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1'},now);
- assert.deepEqual(editorQueue(s,editor,id,now).map(i=>i.state),['pending']);
- assert.deepEqual(s.approvedLinkPatch(editor,id,now),{});
+test('H33-05 una URL que pasa la puerta sigue exigiendo la decisión humana',async()=>{
+ const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ await s.append(engine,id,{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1'},now);
+ assert.deepEqual((await editorQueue(s,editor,id,now)).map(i=>i.state),['pending']);
+ assert.deepEqual(await s.approvedLinkPatch(editor,id,now),{});
  // Stored values that the stricter gate now refuses invalidate a restored snapshot (strict restore).
- const raw=JSON.parse(s.serialize(editor,now));
+ const raw=JSON.parse(await s.serialize(editor,now));
  const legacy={schemaVersion:1,counters:raw.counters,dossiers:raw.dossiers.map((d:{entries:{value?:string}[]})=>({...d,entries:d.entries.map(e=>({...e,value:'https://wa.me/50688881111'}))}))};
- assert.equal(code(()=>D.restoreSimulatedDossierStore(JSON.stringify(legacy))),'invalid_snapshot');
+ assert.equal(await code(async()=>await D.restoreSimulatedDossierStore(JSON.stringify(legacy))),'invalid_snapshot');
 });
 
 // ---------------------------------------------------------------- H33-06
@@ -342,7 +351,7 @@ test('H33-06 control: páginas multi-sede con señales propias siguen resolviend
 // ---------------------------------------------------------------- H33-07 / H33-08
 const clock=new Date('2026-12-06T18:00:00Z');
 const obs=[{sourceId:'s1',observedAt:'2026-12-05T10:00:00-06:00',identity:'matched' as const,weekdays:[{day:1,kind:'open' as const,intervals:[{start:480,end:1020}]}]}];
-test('H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalente normalizado',()=>{
+test('H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalente normalizado',async()=>{
  const cur=scheduleSchema.parse(emptySchedule('unknown'));
  for(const raw of [[{start:720,end:1020},{start:480,end:720}],[{start:480,end:720},{start:720,end:1020}],[{start:480,end:1020}]])
   assert.equal(S.reconcileSchedule('t',{current:cur,retiredDays:{1:[{kind:'open',intervals:raw} as never]}},obs,clock).weekdays[1].reason,'retired_value');
@@ -353,24 +362,24 @@ test('H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalen
  assert.equal(dated.exceptions[0].decision.reason,'retired_value');
 });
 
-test('H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó',()=>{
+test('H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó',async()=>{
  const old=scheduleSchema.parse(emptySchedule('unknown'));
  const rev=S.reconcileSchedule('t',{current:old},obs,clock);
  assert.equal(rev.baselineDigest,S.scheduleBaselineDigest(old));
  const newer=scheduleSchema.parse({...old,days:old.days.map((d,i)=>i===1?{kind:'closed'}:d)});
- assert.throws(()=>S.previewAcceptedCandidates(newer,rev,{weekdays:[1]}),/baseline_mismatch/);
- assert.throws(()=>S.previewAcceptedCandidates(newer,rev,{}),/baseline_mismatch/);
- assert.throws(()=>S.previewAcceptedCandidates(old,{...rev,baselineDigest:undefined} as never,{}),/baseline_mismatch/);
+ await assert.rejects(async()=>S.previewAcceptedCandidates(newer,rev,{weekdays:[1]}),/baseline_mismatch/);
+ await assert.rejects(async()=>S.previewAcceptedCandidates(newer,rev,{}),/baseline_mismatch/);
+ await assert.rejects(async()=>S.previewAcceptedCandidates(old,{...rev,baselineDigest:undefined} as never,{}),/baseline_mismatch/);
  // A tampered per-day `current` is refused even with the right digest.
  const forged={...rev,weekdays:rev.weekdays.map((d,i)=>i===1?{...d,current:{kind:'closed' as const}}:d)};
- assert.throws(()=>S.previewAcceptedCandidates(old,forged,{weekdays:[1]}),/baseline_mismatch/);
+ await assert.rejects(async()=>S.previewAcceptedCandidates(old,forged,{weekdays:[1]}),/baseline_mismatch/);
  assert.deepEqual(S.previewAcceptedCandidates(old,rev,{weekdays:[1]}).days[1],{kind:'open',intervals:[{start:480,end:1020}]});
  // The same for an exception date: a tampered `current` is refused even with the right digest.
  const exRev=S.reconcileSchedule('t',{current:old},[{sourceId:'s1',observedAt:'2026-12-05T10:00:00-06:00',identity:'matched' as const,
   exceptions:[{date:'2026-12-25',kind:'closed' as const,reason:'holiday' as const}]}],clock);
  assert.equal(exRev.exceptions[0]?.decision.reason,'schedule_review_required');
  const exForged={...exRev,exceptions:exRev.exceptions.map(e=>({...e,decision:{...e.decision,current:{kind:'open' as const,intervals:[{start:480,end:720}]}}}))};
- assert.throws(()=>S.previewAcceptedCandidates(old,exForged as never,{dates:['2026-12-25']}),/baseline_mismatch/);
+ await assert.rejects(async()=>S.previewAcceptedCandidates(old,exForged as never,{dates:['2026-12-25']}),/baseline_mismatch/);
  assert.deepEqual(S.previewAcceptedCandidates(old,exRev,{dates:['2026-12-25']}).exceptions,[{date:'2026-12-25',day:{kind:'closed'}}]);
  // Recomputed on the newer baseline, the human decision is visible again as a difference to review.
  assert.equal(S.reconcileSchedule('t',{current:newer},obs,clock).weekdays[1].current?.kind,'closed');
@@ -391,13 +400,13 @@ test('H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos d
  assert.equal(consolidateCoverage([input],[r]).fields.web.outcomes.candidates,1,'control without interruption');
 });
 
-test('H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas',()=>{
- const s=D.createSimulatedDossierStore(),id=s.open(editor,'sede',now);
+test('H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas',async()=>{
+ const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
  const entries=[{kind:'candidate' as const,field:'web' as const,value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]},
   {kind:'finding' as const,field:'web' as const,reason:'retired_link' as const,values:[OLD]}];
- assert.deepEqual(s.ingest(engine,id,'sede',undefined,entries,true,now),{appended:0,skippedNotAllowed:0});
- assert.equal(s.read(editor,id,now).entries.length,0);
- assert.deepEqual(s.ingest(engine,id,'sede',undefined,entries,false,now),{appended:2,skippedNotAllowed:0},'control');
+ assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,true,now),{appended:0,skippedNotAllowed:0});
+ assert.equal((await s.read(editor,id,now)).entries.length,0);
+ assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,false,now),{appended:2,skippedNotAllowed:0},'control');
 });
 
 // ---------------------------------------------------------------- Provinces

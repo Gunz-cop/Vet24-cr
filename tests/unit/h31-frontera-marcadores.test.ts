@@ -31,30 +31,31 @@ const walk=(dir:string,out:string[]=[]):string[]=>{
 
 /** A dossier that holds a private marker in every private slot it supports. */
 async function loadedDossier(){
- const store=createSimulatedDossierStore();
+ const store=await createSimulatedDossierStore();
  const snapshot=withGit(base=>base.snapshot);
- const id=store.open(editor,'sede',now,90,snapshot);
- ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);
- store.append(engine,id,{kind:'raw_evidence',sourceRef:'s1',content:'<html><script type="application/ld+json">{"description":"'+MARKERS.raw+'"}</script></html>'},now);
- store.append(engine,id,{kind:'observation',text:MARKERS.note},now);
+ const id=await store.open(editor,'sede',now,90,snapshot);
+ await ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);
+ await store.append(engine,id,{kind:'raw_evidence',sourceRef:'s1',content:'<html><script type="application/ld+json">{"description":"'+MARKERS.raw+'"}</script></html>'},now);
+ await store.append(engine,id,{kind:'observation',text:MARKERS.note},now);
  const sources=[{id:'s1',provenanceId:'p1'}];
  // H34: a bound dossier verifies each candidate field's baseline against the snapshot bytes.
  const verified={source:clinicBytes,baseline:{telefono2:{current:'',protected:false,retired:[]},web:{current:'https://old.example.org/',protected:false,retired:[]}}};
- store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1',sources}],false,now,verified);
- store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,email:MARKERS.email,phone:MARKERS.phone}},now);
- store.append(editor,id,{kind:'observation',text:MARKERS.note+' editor'},now);
+ await store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'telefono2',value:MARKERS.privateField,sourceRef:'s1',sources}],false,now,verified);
+ await store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,email:MARKERS.email,phone:MARKERS.phone}},now);
+ await store.append(editor,id,{kind:'observation',text:MARKERS.note+' editor'},now);
  // Candidates carrying a marker inside a link are refused at the door.
  for(const value of ['https://sede.example.org/?x='+MARKERS.query,'https://u:'+MARKERS.credential+'@sede.example.org/'])
-  assert.deepEqual(store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now,verified),{appended:0,skippedNotAllowed:1});
- const queue=editorQueue(store,editor,id,now);
+  assert.deepEqual(await store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now,verified),{appended:0,skippedNotAllowed:1});
+ const queue=await editorQueue(store,editor,id,now);
  // The editor approves every public link and also the private-only values.
- for(const item of queue)store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-boundary'},now);
+ for(const item of queue)await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-boundary'},now,
+  {expectedRevision:(await store.read(editor,id,now)).revision});
  return {store,id};
 }
 
 test('H31.2 positive control: the dossier really holds every marker, so a clean scan is meaningful',async()=>{
  const {store,id}=await loadedDossier();
- const text=JSON.stringify(store.read(editor,id,now));
+ const text=JSON.stringify(await store.read(editor,id,now));
  for(const marker of [MARKERS.name,MARKERS.email,MARKERS.phone,MARKERS.note,MARKERS.raw,MARKERS.privateField])assert.equal(text.includes(marker),true,marker);
  assert.equal(text.includes(MARKERS.query)||text.includes(MARKERS.credential),false,'refused link values were never stored');
  assert.equal(containsMarker('x PRIVATE_MARKER_ANYTHING y'),true);
@@ -69,10 +70,10 @@ test('H31.2 no marker reaches the projected bytes, blob, tree, commit, ref, PR t
  t.mock.method(process.stdout,'write',((chunk:unknown)=>{written.push(String(chunk));return true;}) as never);
  t.mock.method(process.stderr,'write',((chunk:unknown)=>{written.push(String(chunk));return true;}) as never);
  const surfaces:Record<string,string>={};
- withGit(base=>{
-  const patch=store.approvedLinkPatch(editor,id,now);
+ await withGit(async base=>{
+  const patch=await store.approvedLinkPatch(editor,id,now);
   surfaces.patch=JSON.stringify(patch);
-  const proposal=proposeLinkChange(store,editor,id,base.snapshot,clinicBytes,now);
+  const proposal=await proposeLinkChange(store,editor,id,base.snapshot,clinicBytes,now);
   assert.equal(proposal.status,'ready_for_authorization');if(proposal.status!=='ready_for_authorization')return;
   assert.ok(proposal.privateOnlyApproved>=4,'private-only values were approved and stayed private');
   surfaces.proposal=JSON.stringify({...proposal,bytes:new TextDecoder().decode(proposal.bytes)});
@@ -103,7 +104,7 @@ test('H31.2 no marker reaches the projected bytes, blob, tree, commit, ref, PR t
   assert.match(Buffer.from(planned.commitBytes).toString('utf8'),/\n\nSimulated link-only change\n$/);
   assert.equal(/review-boundary|editor-one|engine-bot|dos-0/.test(JSON.stringify(surfaces)),false,'no actor, review reference or dossier id in any Git-bound surface');
  });
- surfaces.audit=JSON.stringify(store.audit());
+ surfaces.audit=JSON.stringify(await store.audit());
  surfaces.console=logged.join('\n')+written.join('\n');
  for(const [name,text] of Object.entries(surfaces))assert.equal(containsMarker(text),false,name);
  assert.deepEqual(Object.keys(surfaces).sort(),['audit','console','entries','objects','patch','pr','proposal','ref']);
@@ -111,8 +112,8 @@ test('H31.2 no marker reaches the projected bytes, blob, tree, commit, ref, PR t
 
 test('H31.2 public renderers built from the projected record (JSON catalog, Markdown mirror, meta description) carry no marker',async()=>{
  const {store,id}=await loadedDossier();
- withGit(base=>{
-  const proposal=proposeLinkChange(store,editor,id,base.snapshot,clinicBytes,now);
+ await withGit(async base=>{
+  const proposal=await proposeLinkChange(store,editor,id,base.snapshot,clinicBytes,now);
   assert.equal(proposal.status,'ready_for_authorization');if(proposal.status!=='ready_for_authorization')return;
   const inspected=inspectClinicDocument(proposal.path,proposal.bytes);
   assert.ok(inspected.clinic&&inspected.body!==null);
@@ -134,7 +135,7 @@ test('H31.2 every hostile path fails closed with fixed codes and no marker in an
  const hostile:unknown[]=[{web:'https://sede.example.org/?x='+MARKERS.query},{web:'https://u:'+MARKERS.credential+'@sede.example.org/'},{evidence:{note:MARKERS.note}},
   {bodyMarkdown:MARKERS.raw},{telefono1:MARKERS.phone},{web:MARKERS.privateField},JSON.parse('{"web":"https://sede.example.org/","__proto__":{"x":"'+MARKERS.note+'"}}')];
  const outputs:string[]=[];
- withGit(base=>{
+ await withGit(async base=>{
   for(const patch of hostile){
    const result=projectReviewedLinkPatch(base.snapshot,clinicBytes,patch);
    assert.equal(result.status,'blocked');
@@ -147,10 +148,10 @@ test('H31.2 every hostile path fails closed with fixed codes and no marker in an
   outputs.push(JSON.stringify(planSimulatedGitObjects(objects)));
   outputs.push(JSON.stringify(planSimulatedGitObjects({...objects,baseCommitBytes:base.baseCommitBytes})));
  });
- for(const attempt of [()=>store.read(engine,id,now),()=>store.append(engine,id,{kind:'decision',candidateId:'e-0001',outcome:'approve',reviewRef:'review-x'},now),
-  ()=>store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,fax:MARKERS.phone}} as never,now),()=>store.append(editor,id,{kind:'observation',text:MARKERS.note+'\u0000'},now),
-  ()=>store.open(editor,('Bad '+MARKERS.name) as never,now)]){
-  try{attempt();assert.fail('expected a refusal');}catch(e){outputs.push(e instanceof Error?e.message+'|'+e.name:String(e));}
+ for(const attempt of [async()=>await store.read(engine,id,now),async()=>await store.append(engine,id,{kind:'decision',candidateId:'e-0001',outcome:'approve',reviewRef:'review-x'},now),
+  async()=>await store.append(editor,id,{kind:'informant',contact:{name:MARKERS.name,fax:MARKERS.phone}} as never,now),async()=>await store.append(editor,id,{kind:'observation',text:MARKERS.note+'\u0000'},now),
+  async()=>await store.open(editor,('Bad '+MARKERS.name) as never,now)]){
+  try{await attempt();assert.fail('expected a refusal');}catch(e){outputs.push(e instanceof Error?e.message+'|'+e.name:String(e));}
  }
  for(const out of outputs)assert.equal(containsMarker(out),false,out.slice(0,80));
  assert.equal(outputs.length,hostile.length+2+5);
@@ -172,12 +173,14 @@ test('H31.2 the legacy writer is inert: no env read, no network, fixed result, n
  assert.deepEqual(offenders,[]);
 });
 
-test('H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them',()=>{
- const files=['scripts/clinics/private-dossier.ts','scripts/clinics/editorial-bridge.ts'];
+test('H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them',async()=>{
+ // H36: the dossier is now split into a pure core, ports, the service and the simulated adapters.
+ const files=['scripts/clinics/private-dossier.ts','scripts/clinics/editorial-bridge.ts','scripts/clinics/dossier/core.ts',
+  'scripts/clinics/dossier/ports.ts','scripts/clinics/dossier/service.ts','scripts/clinics/dossier/simulated.ts'];
  const forbiddenBuiltins=/node:(?:fs|fs\/promises|net|http|https|http2|dgram|dns|dns\/promises|tls|child_process|worker_threads|cluster|vm|readline|process)\b/;
  for(const file of files){
   const text=readFileSync(join(root,file),'utf8');
-  const imports=[...text.matchAll(/(?:^|\n)\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/g)].map(m=>m[1]);
+  const imports=[...text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]/g)].map(m=>m[1]);
   assert.ok(imports.length>0,file);
   for(const spec of imports){
    assert.equal(forbiddenBuiltins.test(spec),false,file+' imports '+spec);
@@ -188,7 +191,7 @@ test('H31.2 import graph: the dossier and the editorial bridge are local and pur
  const reachable=[...walk(join(root,'src')),...walk(join(root,'scripts')),...walk(join(root,'.github'))]
   .filter(f=>/\.(ts|mjs|js|astro|ya?ml|json)$/.test(f))
   .filter(f=>!files.includes(relative(root,f)))
-  .filter(f=>/private-dossier|editorial-bridge/.test(readFileSync(f,'utf8')))
+  .filter(f=>/private-dossier|editorial-bridge|clinics\/dossier\//.test(readFileSync(f,'utf8')))
   .map(f=>relative(root,f));
  assert.deepEqual(reachable,[],'no other runtime, build or CI file references the private dossier or the bridge');
  // Package scripts do not expose it either.
