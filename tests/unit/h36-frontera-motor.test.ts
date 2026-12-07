@@ -49,6 +49,7 @@ const violations:[string,Record<string,string>,RegExp][]=[
  ['frontmatter de .astro',{'src/pages/x.astro':"---\nimport {marker} from '../../scripts/clinics/private-dossier.ts';\n---\n<p>{marker}</p>"},REACH],
  ['script de cliente en .astro',{'src/components/C.astro':"<script>\nimport '../../scripts/clinics/dossier/core.ts';\n</script>"},REACH],
  ['import.meta.glob',{'src/lib/g.ts':"export const all=import.meta.glob('../../scripts/clinics/*.ts',{eager:true});"},REACH],
+ ['import.meta.glob con lista',{'src/lib/g.ts':"export const all=import.meta.glob(['../../scripts/clinics/*.ts'],{eager:true});"},REACH],
  ['import.meta.glob sin coincidencias hoy',{'src/lib/g.ts':"export const all=import.meta.glob('../../scripts/futuro/**/*.ts');"},GLOB],
  ['ruta absoluta desde la raíz',{'src/lib/abs.ts':"import '/scripts/clinics/private-dossier.ts';"},REACH],
  ['importación relativa sin resolver',{'src/lib/miss.ts':"import './no-existe.ts';"},MISS],
@@ -95,4 +96,12 @@ test('H36 frontera bundle: un marcador del motor en el artefacto falla; un artef
  rmSync(join(dir,'dist'),{recursive:true,force:true});
  mkdirSync(join(dir,'dist'),{recursive:true});
  assert.equal(gate(dir,'--bundle','dist').status,1,'an empty artifact proves nothing');
+}));
+
+test('H36 frontera bundle: con un motor sin marcadores suficientes el control no es significativo y falla',()=>withFixture({},dir=>{
+ mkdirSync(join(dir,'dist/server'),{recursive:true});
+ writeFileSync(join(dir,'dist/server/entry.mjs'),"export default {fetch(){return new Response('ok')}};");
+ const r=gate(dir,'--bundle','dist');
+ assert.equal(r.status,1);
+ assert.match(r.stderr,/marcadores del motor insuficientes/);
 }));
