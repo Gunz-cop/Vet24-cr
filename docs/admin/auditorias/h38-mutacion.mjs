@@ -82,12 +82,14 @@ const probes = {
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function run(root, files, names, useD1) {
   const args = ['--test', '--test-timeout=120000', '--test-reporter=tap'];
-  const pattern = names?.length ? new RegExp(names.map(escape).join('|')) : null;
+  const label = /^\[(?:simulated|d1)\] /;
+  const witnessNames = names?.map(name => name.replace(label, useD1 ? '[d1] ' : '[simulated] '));
+  const pattern = witnessNames?.length ? new RegExp(witnessNames.map(escape).join('|')) : null;
   const paths = files.map(n => 'tests/unit/' + n + '.test.ts');
   // Prefer the archived killing witnesses. If a name is dynamic or shared,
   // keep the original list so the test can still be discovered.
-  const byName = (name) => paths.filter(file => readFileSync(join(root, file), 'utf8').includes(name));
-  const candidates = pattern ? names.map(byName) : [];
+  const byName = (name) => paths.filter(file => readFileSync(join(root, file), 'utf8').includes(name.replace(label, '')));
+  const candidates = pattern ? witnessNames.map(byName) : [];
   const selectedFiles = candidates.length && candidates.every(matches => matches.length)
     ? [...new Set(candidates.flat())] : paths;
   if (pattern) args.push('--test-name-pattern=' + pattern.source);
