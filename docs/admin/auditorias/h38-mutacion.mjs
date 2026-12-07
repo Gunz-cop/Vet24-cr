@@ -74,6 +74,7 @@ export const reused = h37.filter(m => !campaign.some(x => x.id === m[0])).map(m 
 
 const probes = {
   'C37-02': ['H37 registro persistente: los retiros de 0003'],
+  N04: ['H37 2.6 integridad estructural: borrar una fila auténtica'],
   B08: ['H33-01 la derivación exige', 'H33-01 (invertido) una línea base obsoleta o vacía'],
   K02: ['H35-02 irreversibilidad conservada'],
   D02: ['H37 2.1/2.2 CAS en el puerto'],
@@ -145,7 +146,8 @@ if (import.meta.main) {
     if (matches === 1 && m.find !== m.replace) {
       writeFileSync(path, original.replace(m.find, () => m.replace));
       try {
-        const sim = m.name ? null : replay(root, m.tests, probes[m.id] ?? m.archived.killedBy,
+        const simulatedNames = m.archived?.killedBy?.length ? m.archived.killedBy : m.archived?.d1KilledBy;
+        const sim = m.name ? null : replay(root, m.tests, probes[m.id] ?? simulatedNames,
           false, m.archived.simulated === 'killed');
         let real = m.name ? run(root, ['h38-git-reconciliation'], [m.name], false) : null;
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
