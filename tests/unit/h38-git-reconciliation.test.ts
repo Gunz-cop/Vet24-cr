@@ -251,6 +251,8 @@ test('H38 a later foreign update or deletion is not undone and the receipt prove
   seen = await f.run();
   assert.deepEqual([seen.status, seen.observation], ['reconcile_required', 'receipt_only']);
   assert.equal((await f.observation()).receipt, row.commit_sha);
+  const unavailable = {...f.repo.target, async observe() { throw new GitFixtureFault('unavailable'); }};
+  assert.equal((await f.run({git: unavailable})).observation, 'receipt_only', 'unavailability cannot erase divergence');
   f.git(['update-ref', ref, row.commit_sha]);
   assert.equal((await f.run()).status, 'reconcile_required', 'observed divergence cannot be cleared by an ABA');
 });
@@ -498,4 +500,15 @@ test('H38 expired generation guard remains effective before takeover', async t =
   await f.expire();
   assert.equal(await journal.live(row), false);
   assert.equal(await journal.advance(row, 'writing_objects', 'objects', 'unobserved', true), null);
+});
+
+test('H38 recovery binds the full reprojected plan to the reserved intention', async t => {
+  const f = await fixture(t);
+  const store = {...f.store, async editorialView(...args: Parameters<typeof f.store.editorialView>) {
+    const view = await f.store.editorialView(...args);
+    if ((await f.observation()).receipt) view.approvedPatch.web = 'https://different.example.org/';
+    return view;
+  }};
+  const outcome = await f.run({store});
+  assert.deepEqual([outcome.status, outcome.reason, outcome.observation], ['reconcile_required', 'dossier_or_registry_changed', 'matching']);
 });

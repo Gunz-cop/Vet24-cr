@@ -92,15 +92,16 @@ export function fixtureGitReconciliation(options: {
   }
 
   async function settle(row: JournalRow, request: Request, failure: Reason): Promise<Result> {
+    if (row.observation === 'receipt_only' || row.observation === 'diverged' || row.reason === 'dossier_or_registry_changed') {
+      try { await journal.advance(row, 'reconcile_required', row.reason, row.observation, false); } catch {}
+      return result('reconcile_required', row.reason, row.observation);
+    }
     let observation: Observation = 'unavailable';
     let reason = failure;
     let verifiedObjects = row.objects_verified === 1;
     try {
       const first = await git.observe(row.ref);
       observation = classify(row, first);
-      if (row.observation === 'receipt_only' || row.observation === 'diverged' || row.reason === 'dossier_or_registry_changed') {
-        throw new Blocked();
-      }
       if (!row.ref_attempted) {
         const {plan} = await checkedPlan(row, request);
         verifiedObjects = await git.observeObjects(plan) === 'verified';

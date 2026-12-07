@@ -29,7 +29,7 @@ const h38 = [
   ['R38-03', service, "if (row.state !== 'prepared') return await settle(row, request, row.ref_attempted ? 'outcome_unknown' : 'interrupted_objects');",
     "if (row.state === 'ref_pending' || (row.state === 'reconcile_required' && row.ref_attempted)) await git.stageRef((await checkedPlan(row, request)).plan);\n      if (row.state !== 'prepared') return await settle(row, request, row.ref_attempted ? 'outcome_unknown' : 'interrupted_objects');",
     'lost reply before Git effect'],
-  ['R38-04', service, 'Object.entries(prepared.intent).some(([key, value]) => row[key as keyof Intent] !== value)', 'false', 'registry changes independently'],
+  ['R38-04', service, 'Object.entries(prepared.intent).some(([key, value]) => row[key as keyof Intent] !== value)', 'false', 'recovery binds the full reprojected plan'],
   ['R38-05', service, "if (row.observation === 'receipt_only' || row.observation === 'diverged' || row.reason === 'dossier_or_registry_changed')",
     'if (false)', 'later foreign update or deletion'],
   ['R38-06', service, "if (await git.observeObjects(plan) !== 'verified') throw new GitFixtureFault('integrity');",
