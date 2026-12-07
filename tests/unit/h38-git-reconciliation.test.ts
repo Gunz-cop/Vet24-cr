@@ -572,3 +572,26 @@ test('H38 reopens persisted Miniflare and Git after interruption without dispatc
   assert.equal((await f.run({db, store, git})).status, 'verified');
   assert.equal((await fixtureGitJournal(db).get(reopened.fixtureId))!.generation, 2);
 });
+
+test('H38 an authentic legacy D1 row at the byte ceiling is already closed to projection', async t => {
+  const f = await fixture(t);
+  const storage = d1Storage(f.db);
+  const old = await storage.head();
+  const row = (await storage.get(f.id))!.value;
+  const legacy = {...row, revision: row.revision + 1, entries: [...row.entries]};
+  const head = {...old.value, version: old.value.version + 1, counters: {...old.value.counters}};
+  const raw = (content: string) => ({kind: 'raw_evidence' as const, sourceRef: 's1', content,
+    id: 'e-' + (++head.counters.entry).toString(16).padStart(4, '0')});
+  for (let n = 0; n < 16; n++) legacy.entries.push(raw('x'.repeat(65_000)));
+  const tail = raw('');
+  legacy.entries.push(tail);
+  tail.content = 'x'.repeat(1024 * 1024 - 8 - Buffer.byteLength(JSON.stringify(legacy)));
+  const sealed = await sealStore(fixtureIntegrity(), head, [legacy]);
+  assert.equal(await storage.commit({expectedVersion: old.value.version, head: sealed.head, keyId: sealed.head.keyId,
+    writes: [{write: {kind: 'put', dossier: legacy, expectedRevision: row.revision}, seal: sealed.rows[0].seal}],
+    audit: {op: 'append', outcome: 'ok', role: 'engine'}}), true);
+  assert.equal(await f.db.prepare('SELECT length(CAST(body AS BLOB)) AS size FROM dossier_rows').first('size'), 1024 * 1024 - 8);
+  assert.deepEqual(await f.store.approvedLinkPatch(editor, f.id, f.now), {});
+  assert.equal((await f.run()).status, 'reconcile_required');
+  assert.equal((await f.observation()).tip, null);
+});
