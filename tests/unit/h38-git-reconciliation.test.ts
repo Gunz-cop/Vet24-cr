@@ -549,7 +549,7 @@ test('H38 reopens persisted Miniflare and Git after interruption without dispatc
     modules: true,
     script: "export default {fetch() {return new Response('fixture')}}",
     d1Databases: {DB: 'h38-persisted'},
-    d1Persist: directory,
+    resourcePersistencePath: directory,
   }));
   let instance = open();
   t.after(async () => { await instance.dispose(); rmSync(directory, {recursive: true, force: true}); });
