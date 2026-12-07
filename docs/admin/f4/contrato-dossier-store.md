@@ -41,7 +41,7 @@ Todas devuelven `Promise`. Todas reciben un `actor {role, id}` y un `now` **soli
 4. **Registro de protecciones y retiros (H35 O-1).** `ingest` contrasta la base declarada por la corrida con `ProtectionRegistry.lookup(slug)`:
    - una protección distinta en cualquier sentido responde `protection_mismatch`;
    - omitir un retiro del registro responde `retirement_mismatch`;
-   - omitir un campo que el registro protege o retira responde `baseline_unverified`.
+   - omitir un campo que el registro protege o retira responde `baseline_unverified`, también cuando la corrida no aporta ninguna base.
 
    Los retiros del registro invalidan aprobaciones en cualquier posición del historial, y aprobar un valor retirado responde `value_retired`. Que la corrida declare retiros de más está permitido: es conservador.
 5. **Sin truncado (H35-03).** Un hallazgo conserva todos sus valores válidos, hasta `maxFindingValues = 64`. Si no puede representarlos todos, se registra con `complete: false` y cubre **todo el campo**, de modo que invalida cualquier aprobación de ese campo. La ingesta procesa los hallazgos antes que los candidatos. Además hay una reserva de `findingReserve = 64` entradas solo para hallazgos. Un expediente que agotó la reserva está **saturado**:

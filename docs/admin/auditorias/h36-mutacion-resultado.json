@@ -1,0 +1,1262 @@
+{
+ "campaign": "h36-mutacion.mjs --full-on-survivor (dos mitades en paralelo: --only)",
+ "sha": "228d782294efa91a2afdfb26044711abaaff62f1",
+ "node": "v24.23.0",
+ "summary": {
+  "total": 120,
+  "killed": 118,
+  "equivalent": [
+   "B08",
+   "K02"
+  ],
+  "survived": [],
+  "notApplied": []
+ },
+ "results": [
+  {
+   "id": "M07",
+   "finding": "H33-09",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos de web ni de redes"
+   ]
+  },
+  {
+   "id": "M11",
+   "finding": "H33-09",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas"
+   ]
+  },
+  {
+   "id": "M15",
+   "finding": "H33-09",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables",
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ]
+  },
+  {
+   "id": "M15b",
+   "finding": "H33-09",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ]
+  },
+  {
+   "id": "B01",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 (invertido) una línea base obsoleta o vacía no entra en un expediente ligado al snapshot"
+   ]
+  },
+  {
+   "id": "B02",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ]
+  },
+  {
+   "id": "B03",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ]
+  },
+  {
+   "id": "B04",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision"
+   ]
+  },
+  {
+   "id": "B05",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere"
+   ]
+  },
+  {
+   "id": "B06",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ]
+  },
+  {
+   "id": "B07",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas"
+   ]
+  },
+  {
+   "id": "B08",
+   "finding": "H33-01",
+   "file": "scripts/clinics/editorial-baseline.ts",
+   "verdict": "equivalent",
+   "scope": "full_unit",
+   "killedBy": [],
+   "equivalence": "canonicalFieldValue(f,'')===null y ''.split(',') tiene longitud 1: sameValue ya devuelve false"
+  },
+  {
+   "id": "B09",
+   "finding": "H33-01",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza"
+   ]
+  },
+  {
+   "id": "I01",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ]
+  },
+  {
+   "id": "I02",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones"
+   ]
+  },
+  {
+   "id": "I03",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación"
+   ]
+  },
+  {
+   "id": "I04",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ]
+  },
+  {
+   "id": "I05",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ]
+  },
+  {
+   "id": "I06",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida"
+   ]
+  },
+  {
+   "id": "I07",
+   "finding": "H33-02b",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02b (invertido) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones",
+    "H35-03 (invertido) con más de 8 valores retirados el retiro del valor aprobado llega al expediente e invalida",
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ]
+  },
+  {
+   "id": "C01",
+   "finding": "H33-02a",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02a (invertido) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra",
+    "H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo"
+   ]
+  },
+  {
+   "id": "C02",
+   "finding": "H33-02a",
+   "file": "scripts/clinics/consolidated-coverage.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-02a un acortador vigente sin candidato es un hallazgo negativo con su propio motivo"
+   ]
+  },
+  {
+   "id": "F01",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan"
+   ]
+  },
+  {
+   "id": "F02",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan"
+   ]
+  },
+  {
+   "id": "F03",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ]
+  },
+  {
+   "id": "F04",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ]
+  },
+  {
+   "id": "F05",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo",
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ]
+  },
+  {
+   "id": "F06",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ]
+  },
+  {
+   "id": "F07",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ]
+  },
+  {
+   "id": "F08",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ]
+  },
+  {
+   "id": "F09",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 las sedes de ajuste (tuning) no forman parte del pool ni del catálogo comprometidos, estén o no en la evidencia"
+   ]
+  },
+  {
+   "id": "F10",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-09 M15 cada compromiso usa su propia etiqueta de dominio (vector conocido) y no son intercambiables"
+   ]
+  },
+  {
+   "id": "F11",
+   "finding": "H33-04",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-04 (invertido) una muestra escogida a mano no verifica: el verificador re-deriva la selección"
+   ]
+  },
+  {
+   "id": "S01",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S02",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S03",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S04",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S05",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S06",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S07",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S08",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S09",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S10",
+   "finding": "H33-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo"
+   ]
+  },
+  {
+   "id": "S11",
+   "finding": "H33-05",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "H01",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain",
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ]
+  },
+  {
+   "id": "H02",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ]
+  },
+  {
+   "id": "H03",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain",
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ]
+  },
+  {
+   "id": "H04",
+   "finding": "H33-06",
+   "file": "scripts/clinics/acquire-source.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H34 (H33-06) a B node that repeats the A node's phone and profiles makes the A source abstain",
+    "H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene"
+   ]
+  },
+  {
+   "id": "SC01",
+   "finding": "H33-07",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-07 (invertido) un horario retirado sin normalizar bloquea su equivalente normalizado"
+   ]
+  },
+  {
+   "id": "SC02",
+   "finding": "H33-08",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H29.3 conflicts, protected corrections and retired claims are preserved, never silently resolved",
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ]
+  },
+  {
+   "id": "SC03",
+   "finding": "H33-08",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ]
+  },
+  {
+   "id": "SC04",
+   "finding": "H33-08",
+   "file": "scripts/clinics/schedule-candidate-review.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-08 (invertido) una revisión de horario solo se aplica sobre la línea base con la que se calculó"
+   ]
+  },
+  {
+   "id": "P01",
+   "finding": "Bloque 1",
+   "file": "scripts/clinics/field-values.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H29.2 the province list matches the published provinces and only exact names qualify",
+    "H29.2 an explicit addressRegion becomes a protected review candidate, accent and case aside",
+    "H34 provincias: una sola fuente (src/lib/provinces.ts) para el motor y el espejo; las vistas la reflejan"
+   ]
+  },
+  {
+   "id": "K01",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ]
+  },
+  {
+   "id": "K02",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "equivalent",
+   "scope": "full_unit",
+   "killedBy": [],
+   "equivalence": "admitClock exige t>=head.lastTime antes de assertLive, así que retentionUntil<=lastTime implica retentionUntil<=t y la comprobación siguiente lanza el mismo dossier_expired; la irreversibilidad la garantiza la monotonía (K04 la mata)"
+  },
+  {
+   "id": "K03",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H31.1 retention is explicit: expired dossiers refuse every operation and are purged whole",
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+    "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos"
+   ]
+  },
+  {
+   "id": "K04",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes",
+    "H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos",
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ]
+  },
+  {
+   "id": "K05",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj"
+   ]
+  },
+  {
+   "id": "K06",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)",
+    "H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused",
+    "H32 exportación y purga requieren editor, y el reloj no revive expedientes"
+   ]
+  },
+  {
+   "id": "K07",
+   "finding": "H35-02",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente"
+   ]
+  },
+  {
+   "id": "X01",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ]
+  },
+  {
+   "id": "X02",
+   "finding": "H35-03",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ]
+  },
+  {
+   "id": "X03",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ]
+  },
+  {
+   "id": "X04",
+   "finding": "H35-03",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha"
+   ]
+  },
+  {
+   "id": "X05",
+   "finding": "H35-03",
+   "file": "scripts/clinics/editorial-bridge.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)"
+   ]
+  },
+  {
+   "id": "X06",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ]
+  },
+  {
+   "id": "X07",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada"
+   ]
+  },
+  {
+   "id": "X08",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ]
+  },
+  {
+   "id": "X09",
+   "finding": "H35-03",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan",
+    "H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés"
+   ]
+  },
+  {
+   "id": "V01",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan"
+   ]
+  },
+  {
+   "id": "V02",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan"
+   ]
+  },
+  {
+   "id": "V03",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan"
+   ]
+  },
+  {
+   "id": "V04",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ]
+  },
+  {
+   "id": "V05",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza"
+   ]
+  },
+  {
+   "id": "V06",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+   ]
+  },
+  {
+   "id": "V07",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable"
+   ]
+  },
+  {
+   "id": "V08",
+   "finding": "H35-04",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot",
+    "H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta",
+    "H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede"
+   ]
+  },
+  {
+   "id": "R01",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+   ]
+  },
+  {
+   "id": "R02",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)"
+   ]
+  },
+  {
+   "id": "R03",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan",
+    "Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica"
+   ]
+  },
+  {
+   "id": "R04",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+   ]
+  },
+  {
+   "id": "R05",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ]
+  },
+  {
+   "id": "R06",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/simulated.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Atomicidad: una transición que falla una precondición no aplica nada"
+   ]
+  },
+  {
+   "id": "R07",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+   ]
+  },
+  {
+   "id": "R08",
+   "finding": "F4.0",
+   "file": "scripts/clinics/dossier/service.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable",
+    "Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica",
+    "Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)"
+   ]
+  },
+  {
+   "id": "O01",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+   ]
+  },
+  {
+   "id": "O02",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida"
+   ]
+  },
+  {
+   "id": "O03",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+   ]
+  },
+  {
+   "id": "O04",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor"
+   ]
+  },
+  {
+   "id": "O05",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 las protecciones y retiros salen del registro, no solo de la corrida",
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+   ]
+  },
+  {
+   "id": "O06",
+   "finding": "H35 O-1",
+   "file": "scripts/clinics/dossier/core.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "O-1 una corrida sin base no puede tocar un campo que el registro protege o retira (falla cerrado)"
+   ]
+  },
+  {
+   "id": "PB01",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ]
+  },
+  {
+   "id": "PB02",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ]
+  },
+  {
+   "id": "PB03",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ]
+  },
+  {
+   "id": "PB04",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ]
+  },
+  {
+   "id": "PB05",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`"
+   ]
+  },
+  {
+   "id": "PB06",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ]
+  },
+  {
+   "id": "PB07",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`",
+    "H35-01 el verificador no confía en la coherencia interna del congelador: un catálogo comprometido incoherente, aun firmado con la clave, no verifica"
+   ]
+  },
+  {
+   "id": "PB08",
+   "finding": "H35-01",
+   "file": "scripts/clinics/evaluation-freeze.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H30.3 any later change to a reference, stratum or the manifest is detected without saying which value changed",
+    "H35-01 (invertido) una muestra escogida a mano y comprometida como «pool» ya no verifica contra el catálogo completo"
+   ]
+  },
+  {
+   "id": "G01",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "G02",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "G03",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "G04",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "G05",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "G06",
+   "finding": "H35-05",
+   "file": "scripts/clinics/link-semantic-gate.ts",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente ajenas al campo",
+    "H35-05 (invertido) familias de Google Maps en dominios regionales y g.page se rechazan para web"
+   ]
+  },
+  {
+   "id": "BD01",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): pruebas o documentación hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD02",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): importación dinámica no literal hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD03",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): importación relativa sin resolver hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD04",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): export … from hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD05",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): importación transitiva en tres saltos hace fallar el gate",
+    "H36 frontera (control negativo): script de cliente en .astro hace fallar el gate",
+    "H36 frontera (control negativo): ruta absoluta desde la raíz hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD06",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): require hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD07",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): importación dinámica literal hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD08",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob hace fallar el gate",
+    "H36 frontera (control negativo): import.meta.glob sin coincidencias hoy hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD09",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob sin coincidencias hoy hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD10",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): salto transitivo por un módulo fuera de src/ hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD11",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): ruta absoluta desde la raíz hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD12",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera bundle: un marcador del motor en el artefacto falla; un artefacto limpio pasa; uno vacío falla"
+   ]
+  },
+  {
+   "id": "BD13",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera bundle: con un motor sin marcadores suficientes el control no es significativo y falla"
+   ]
+  },
+  {
+   "id": "BD14",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): astro.config.mjs hace fallar el gate"
+   ]
+  },
+  {
+   "id": "BD15",
+   "finding": "H35 O-3",
+   "file": "scripts/admin/check-engine-boundary.mjs",
+   "verdict": "killed",
+   "scope": "targeted",
+   "killedBy": [
+    "H36 frontera (control negativo): import.meta.glob con lista hace fallar el gate"
+   ]
+  }
+ ]
+}
