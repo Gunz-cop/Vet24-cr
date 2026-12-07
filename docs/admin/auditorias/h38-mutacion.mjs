@@ -106,6 +106,17 @@ function run(root, files, names, useD1) {
     failures, ...(infrastructure ? {diagnostic: output.slice(-1800)} : {})};
 }
 
+function replay(root, files, names, useD1, wasKilled) {
+  if (!names?.length || !wasKilled) return run(root, files, names, useD1);
+  const slow = (name) => /fallo en CUALQUIER sentencia|sin espacio, los candidatos|un expediente lleno/.test(name);
+  const ordered = [...names].sort((a, b) => Number(slow(a)) - Number(slow(b)));
+  for (const witness of ordered) {
+    const trial = run(root, files, [witness], useD1);
+    if (trial.outcome === 'killed') return trial;
+  }
+  return run(root, files, undefined, useD1);
+}
+
 if (import.meta.main) {
   const [worktree, part, total, outfile] = process.argv.slice(2);
   if (!worktree || !outfile || !Number.isInteger(+part) || +part < 0 || !Number.isInteger(+total) || +part >= +total) {
@@ -130,20 +141,15 @@ if (import.meta.main) {
     if (matches === 1 && m.find !== m.replace) {
       writeFileSync(path, original.replace(m.find, () => m.replace));
       try {
-        let sim = m.name ? null : run(root, m.tests, equivalenceProbes[m.id] ?? m.archived.killedBy, false);
-        if (sim && sim.outcome !== 'killed' && m.archived.simulated === 'killed' && m.archived.killedBy?.length) {
-          sim = run(root, m.tests, undefined, false);
-        }
+        const sim = m.name ? null : replay(root, m.tests, equivalenceProbes[m.id] ?? m.archived.killedBy,
+          false, m.archived.simulated === 'killed');
         let real = m.name ? run(root, ['h38-git-reconciliation'], [m.name], false) : null;
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
           (m.archived.d1 === 'killed' || sim.outcome !== 'killed')) {
           const files = [...new Set([...m.tests, 'h37-f4-1-d1'])];
           const names = equivalenceProbes[m.id] ??
             (m.archived.d1KilledBy?.length ? m.archived.d1KilledBy : m.archived.killedBy);
-          real = run(root, files, names, true);
-          if (real.outcome !== 'killed' && m.archived.d1 === 'killed' && names?.length) {
-            real = run(root, files, undefined, true);
-          }
+          real = replay(root, files, names, true, m.archived.d1 === 'killed');
         }
         const outcomes = [sim?.outcome, real?.outcome];
         const verdict = outcomes.includes('invalid_run') ? 'invalid_run' : outcomes.includes('killed') ? 'killed' : m.equivalent ? 'equivalent' : 'survived';
