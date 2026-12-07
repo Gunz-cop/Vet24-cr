@@ -112,6 +112,9 @@ test('H37 2.1/2.2 CAS en el puerto: dos confirmaciones con la misma versión, ex
  assert.equal(await storage.commit({expectedVersion:1,head:headAt(2,1),keyId,audit,writes:[{write:{kind:'put',dossier:stale,expectedRevision:2},seal:sx('c')}]}),false);
  assert.equal(await dumpD1(db),before);
  assert.deepEqual(await rows(db,'SELECT * FROM dossier_cas_guard'),[],'the guard table is empty after a failed batch');
+ // A delete under a stale revision applies nothing either, under the right head version.
+ assert.equal(await storage.commit({expectedVersion:1,head:headAt(2,1),keyId,audit,writes:[{write:{kind:'delete',dossierId:id,expectedRevision:2}}]}),false);
+ assert.equal(await dumpD1(db),before);
  // Settling an unanswered commit: by version and seal; a version not reached is "not applied".
  assert.equal(await storage.committed(1,sx('1')),true);
  assert.equal(await storage.committed(1,sx('9')),false);

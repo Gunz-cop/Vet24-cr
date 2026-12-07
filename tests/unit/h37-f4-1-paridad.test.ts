@@ -276,7 +276,14 @@ test(`[${BACKEND}] H37 2.2 fallos de infraestructura: lectura inaccesible → st
  assert.equal(await h.dump(),before);
  h.storage.commit=async()=>{throw new D.StorageFault('constraint');};
  assert.equal(await code(()=>s.append(engine,id,{kind:'observation',text:'x'},now)),'storage_constraint');
- assert.deepEqual((await s.audit()).slice(-3).map(r=>r.outcome),['storage_unavailable','storage_unavailable','storage_constraint']);
+ // A storage that KNOWS it was not reached is not retried nor asked to settle: one attempt, one answer.
+ let calls=0,settles=0;const committed=h.storage.committed;
+ h.storage.commit=async()=>{calls++;throw new D.StorageFault('unavailable');};
+ h.storage.committed=async(v,seal)=>{settles++;return committed(v,seal);};
+ assert.equal(await code(()=>s.append(engine,id,{kind:'observation',text:'x'},now)),'storage_unavailable');
+ assert.deepEqual([calls,settles],[1,0]);
+ h.storage.committed=committed;
+ assert.deepEqual((await s.audit()).slice(-4).map(r=>r.outcome),['storage_unavailable','storage_unavailable','storage_constraint','storage_unavailable']);
 });
 
 test(`[${BACKEND}] H37 respaldo: exportar y restaurar conserva el expediente, el reloj y la cadena de integridad; el testigo impide revivir`,async()=>{
