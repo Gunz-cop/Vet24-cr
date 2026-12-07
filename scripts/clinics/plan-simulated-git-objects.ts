@@ -3,8 +3,8 @@ import {createHash} from 'node:crypto';
 const hex40=/^[a-f0-9]{40}$/;
 const hex64=/^[a-f0-9]{64}$/;
 const maxEntries=8192,maxPathBytes=1024,maxDepth=32;
-type Entry={path:string;mode:'100644'|'100755'|'120000'|'160000';sha:string};
-type TreeNode={files:Map<string,Entry>;dirs:Map<string,TreeNode>};
+export type GitTreeEntry={path:string;mode:'100644'|'100755'|'120000'|'160000';sha:string};
+type TreeNode={files:Map<string,GitTreeEntry>;dirs:Map<string,TreeNode>};
 const node=():TreeNode=>({files:new Map(),dirs:new Map()});
 const hash=(type:'tree'|'commit'|'blob',bytes:Uint8Array)=>createHash('sha1').update(type+' '+bytes.byteLength+'\0').update(bytes).digest('hex');
 const sha256=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
@@ -13,7 +13,7 @@ const modes=new Set(['100644','100755','120000','160000']);
 /** Reconstruct a SHA-1 Git tree from complete, flat leaf entries. Empty trees,
  * non-UTF8 names, unsupported modes and truncated manifests are not supported.
  * Hash of the reconstructed base must match its committed root. No Git writes. */
-function buildTree(entries:readonly Entry[]):string|null{
+function buildTree(entries:readonly GitTreeEntry[],objects?:Map<string,Uint8Array>):string|null{
  if(!Array.isArray(entries)||entries.length>maxEntries)return null;
  const root=node();
  for(const e of entries){
@@ -34,14 +34,17 @@ function buildTree(entries:readonly Entry[]):string|null{
   const rows=[...Array.from(n.files,([name,e])=>({name,mode:e.mode as string,sha:e.sha,sort:name})),
    ...Array.from(n.dirs,([name,d])=>({name,mode:'40000',sha:visit(d),sort:name+'/'}))];
   rows.sort((a,b)=>Buffer.compare(Buffer.from(a.sort),Buffer.from(b.sort)));
-  return hash('tree',Buffer.concat(rows.flatMap(e=>[Buffer.from(e.mode+' '+e.name+'\0'),Buffer.from(e.sha,'hex')])));
+  const bytes=Buffer.concat(rows.flatMap(e=>[Buffer.from(e.mode+' '+e.name+'\0'),Buffer.from(e.sha,'hex')]));
+  const sha=hash('tree',bytes);
+  objects?.set(sha,bytes);
+  return sha;
  }
  return visit(root);
 }
 type Input={
  snapshot:{slug:string;baseCommit:string;blobSha:string};
  baseCommitBytes:Uint8Array;
- baseEntries:readonly Entry[];
+ baseEntries:readonly GitTreeEntry[];
  projected:{status:'ready_for_simulated_blob';path:string;bytes:Uint8Array;blobSha:string;sha256:string};
  simulatedBlobSha:string;
 };
@@ -50,7 +53,7 @@ type Input={
  * object integrity, not Git ref freshness, provenance, authority or privacy.
  * No subprocess, network, private envelope, sidecar or remote side effect. */
 export function planSimulatedGitObjects(input:Input):
- {status:'planned';baseTreeSha:string;treeSha:string;commitSha:string;commitBytes:Uint8Array;changedPath:string}|
+ {status:'planned';baseTreeSha:string;treeSha:string;commitSha:string;commitBytes:Uint8Array;changedPath:string;trees:ReadonlyMap<string,Uint8Array>}|
  {status:'hold';reason:'snapshot'|'base_commit'|'base_tree'|'projected_blob'|'target'|'tree'|'invalid'}{
  try{
   const {snapshot,baseEntries,projected}=input;
@@ -73,20 +76,21 @@ export function planSimulatedGitObjects(input:Input):
   if(projected.blobSha===original.sha||input.simulatedBlobSha!==projected.blobSha||
    hash('blob',bytes)!==projected.blobSha||sha256(bytes)!==projected.sha256)return {status:'hold',reason:'projected_blob'};
   const updated=entries.map(e=>e.path===path?{...e,sha:projected.blobSha}:e);
-  const treeSha=buildTree(updated);
+  const trees=new Map<string,Uint8Array>();
+  const treeSha=buildTree(updated,trees);
   if(!treeSha||treeSha===baseTreeSha)return {status:'hold',reason:'tree'};
   // Fixed synthetic identity/time/message. Never include private approval,
   // actor, findings, evidence or an arbitrary caller-controlled message.
   const commitBytes=Buffer.from('tree '+treeSha+'\nparent '+snapshot.baseCommit+
    '\nauthor Vet24 Simulation <simulation@example.invalid> 0 +0000\ncommitter Vet24 Simulation <simulation@example.invalid> 0 +0000\n\nSimulated link-only change\n','utf8');
-  return {status:'planned',baseTreeSha,treeSha,commitSha:hash('commit',commitBytes),commitBytes,changedPath:path};
+  return {status:'planned',baseTreeSha,treeSha,commitSha:hash('commit',commitBytes),commitBytes,changedPath:path,trees};
  }catch{return {status:'hold',reason:'invalid'};}
 }
 
 /** Verify committed source and cache against a complete SHA-1 Git manifest.
  * This does not prove where or when the manifest or ref was obtained. */
 export function verifyCommittedLinkInputs(input:{
- snapshot:Input['snapshot'];baseCommitBytes:Uint8Array;baseEntries:readonly Entry[];
+ snapshot:Input['snapshot'];baseCommitBytes:Uint8Array;baseEntries:readonly GitTreeEntry[];
  sourceBytes:Uint8Array;cacheBytes:Uint8Array;
 }):boolean{
  try{
@@ -105,4 +109,13 @@ export function verifyCommittedLinkInputs(input:{
   return source?.mode==='100644'&&source.sha===snapshot.blobSha&&hash('blob',input.sourceBytes)===source.sha&&
    cache?.mode==='100644'&&hash('blob',input.cacheBytes)===cache.sha;
  }catch{return false;}
+}
+
+/** Authenticate the bytes read from the fixture's live base ref and canonical path. */
+export function verifyCommittedClinic(input:Pick<Input,'snapshot'|'baseCommitBytes'|'baseEntries'>&{bytes:Uint8Array}):boolean{
+ const {snapshot,baseCommitBytes,baseEntries,bytes}=input;
+ const path='src/content/clinicas/'+snapshot.slug+'.md';
+ const tree=/^tree ([a-f0-9]{40})\n/.exec(Buffer.from(baseCommitBytes).toString('utf8'));
+ return Boolean(tree&&baseCommitBytes.byteLength<=256*1024&&bytes.byteLength<=256*1024&&hash('commit',baseCommitBytes)===snapshot.baseCommit&&
+  buildTree(baseEntries)===tree[1]&&baseEntries.some(e=>e.path===path&&e.mode==='100644'&&e.sha===snapshot.blobSha)&&hash('blob',bytes)===snapshot.blobSha);
 }

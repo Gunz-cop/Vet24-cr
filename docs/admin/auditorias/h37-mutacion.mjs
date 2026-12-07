@@ -42,7 +42,7 @@ const noD1=process.argv.includes('--no-d1');
 const fullOnSurvivor=process.argv.includes('--full-on-survivor');
 // --only=ID1,ID2 ejecuta solo esos mutantes (reanudar una campaña interrumpida); el resumen indica el filtro.
 const only=process.argv.find(a=>a.startsWith('--only='))?.slice(7).split(',');
-if(!root)throw Error('usage: h37-mutacion.mjs <worktree-root> [--full-on-survivor] [--only=ID,...] [--no-d1]');
+if(import.meta.main&&!root)throw Error('usage: h37-mutacion.mjs <worktree-root> [--full-on-survivor] [--only=ID,...] [--no-d1]');
 
 const T={
  dossier:['h36-f4-0','h34-correcciones','h31-expediente-privado','h31-flujo-editorial','h31-frontera-marcadores','h32-identidad','auditoria-regresiones','h37-f4-1-paridad'],
@@ -61,7 +61,7 @@ const CO='scripts/clinics/dossier/core.ts',SV='scripts/clinics/dossier/service.t
  GB='scripts/admin/check-engine-boundary.mjs',D1='scripts/clinics/dossier/d1.ts',MG='scripts/clinics/dossier/migrations/0009_private_dossier.sql';
 
 /** [id, hallazgo, archivo, buscar, reemplazar, pruebas, equivalente?] */
-const mutants=[
+export const mutants=[
  // H33-09: los tres supervivientes de H33, recreados con su definición publicada.
  ['M07','H33-09',CC,"const outcome=(s:Slot):Slot=>runStatus?{action:'keep',reason:'run_interrupted',candidateCount:0}:s;","const outcome=(s:Slot):Slot=>s;",T.coverage],
  ['M11','H33-09',CO,"if(i.interrupted)return {value:{appended:0,skippedNotAllowed:0,skippedCapacity:0},head:advance(i.head,i.reading),writes:[]};","",T.dossier],
@@ -278,6 +278,7 @@ const allUnit=()=>spawnSync('sh',['-c','ls tests/unit/*.test.ts'],{cwd:root,enco
 const count=(hay,needle)=>hay.split(needle).length-1;
 const failedOf=(r)=>[...(r.stdout??'').matchAll(/^✖ (.+?) \(\d/gm)].map(m=>m[1]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3);
 
+if(import.meta.main){
 // Línea base: cada conjunto de pruebas pasa sin mutar, en los dos almacenes.
 for(const [name,set] of Object.entries(T)){
  const r=run(testFiles(set));
@@ -309,3 +310,4 @@ const summary={...(only?{only}:{}),total:results.length,killed:results.filter(r=
 console.log(JSON.stringify(summary));
 writeFileSync(join(root,'h37-mutacion-resultado.json'),JSON.stringify({node:process.version,summary,results},null,1)+'\n');
 process.exit(summary.survived.length||summary.notApplied.length?1:0);
+}

@@ -27,6 +27,10 @@ import {baselineMismatches,deriveSnapshotValues,type RunBaseline} from '../edito
  * service, never here. */
 
 export const DOSSIER_SCHEMA=1;
+const maxStoredBytes=1024*1024;
+// Keep space for a sealed capacity flag and growth of the revision counter.
+const maxActiveBytes=maxStoredBytes-128;
+const storedBytes=(d:Dossier)=>Buffer.byteLength(JSON.stringify(d),'utf8');
 export const publishableFields=['web','facebook','instagram'] as const satisfies readonly ClinicLinkField[];
 export const candidateFields=['telefono1','telefono2','whatsapp','web','facebook','instagram','nombre','zona','direccion','provincia','ubicacion'] as const;
 export type CandidateField=typeof candidateFields[number];
@@ -54,7 +58,7 @@ export type NewEntry=DistributiveOmit<Exclude<DossierEntry,{kind:'finding'}>,'id
  {kind:'finding';field:CandidateField;reason:FindingReason;values:string[];complete?:boolean};
 /** `revision` counts committed transitions of this dossier: it is the optimistic
  * concurrency token a caller passes back as `expectedRevision`. */
-export type Dossier={schemaVersion:typeof DOSSIER_SCHEMA;dossierId:string;slug:string;openedAt:string;retentionUntil:string;revision:number;snapshot?:SourceSnapshot;entries:DossierEntry[]};
+export type Dossier={schemaVersion:typeof DOSSIER_SCHEMA;dossierId:string;slug:string;openedAt:string;retentionUntil:string;revision:number;snapshot?:SourceSnapshot;entries:DossierEntry[];capacityBlocked?:true};
 export type AuditRecord={seq:number;op:string;outcome:string;role:string};
 export const dossierLimits={maxDossiers:64,maxEntries:256,
  /** H36 (H35-03): extra room reserved for findings only, so a full dossier still records negative evidence. */
@@ -311,7 +315,10 @@ export function candidateStates(entries:readonly DossierEntry[],registry?:Regist
 }
 export function registryRetires(registry:RegistryRecord,field:CandidateField,value:string){
  const retired=new Set(registry.fields[field]?.retired??[]);
- return retired.size>0&&retirementMarks(field,value).some(m=>retired.has(m));
+ if(retired.size===0)return false;
+ if(retirementMarks(field,value).some(m=>retired.has(m)))return true;
+ // An exact 0003 href hash cannot disprove equivalence to another spelling.
+ return [...retired].some(mark=>mark.startsWith('href0003:'));
 }
 function approvedFieldOf(entries:readonly DossierEntry[],registry?:RegistryRecord):Map<string,CandidateField>{
  const approved=new Map<string,CandidateField>();
@@ -323,7 +330,8 @@ function approvedFieldOf(entries:readonly DossierEntry[],registry?:RegistryRecor
  return approved;
 }
 /** A dossier that could not record more negative evidence: nothing in it may leave (H35-03). */
-export const saturated=(d:Dossier)=>d.entries.length>=dossierLimits.maxEntries+dossierLimits.findingReserve;
+export const saturated=(d:Dossier)=>d.entries.length>=dossierLimits.maxEntries+dossierLimits.findingReserve||
+ d.capacityBlocked===true||storedBytes(d)>maxActiveBytes;
 /** Approved web/facebook/instagram values, one per field at most. Not an authorization. */
 export function approvedLinkPatchOf(d:Dossier,registry?:RegistryRecord):Partial<Record<ClinicLinkField,string>>{
  const patch=Object.create(Object.prototype) as Partial<Record<ClinicLinkField,string>>;
@@ -396,7 +404,8 @@ export function planAppend(i:{actor:DossierActor;dossier:Dossier|null;entry:unkn
  if(!may[i.actor.role].includes(clean.kind))throw new DossierError('not_permitted');
  const t=admitClock(i.reading,i.head),d=assertLive(i.dossier,t,i.head);
  if((clean.kind==='candidate'||clean.kind==='finding')&&(d.snapshot||(clean.kind==='candidate'&&clean.sources)))throw new DossierError('not_permitted');
- const capacity=dossierLimits.maxEntries+(clean.kind==='finding'?dossierLimits.findingReserve:0);
+ const negative=clean.kind==='finding'||(clean.kind==='decision'&&clean.outcome==='reject');
+ const capacity=dossierLimits.maxEntries+(negative?dossierLimits.findingReserve:0);
  if(d.entries.length>=capacity)throw new DossierError('entry_limit');
  if(clean.kind==='candidate'&&!linkValueAllowed(clean.field,clean.value))throw new DossierError('value_not_allowed');
  checkPrecondition(d,i.precondition);
@@ -416,7 +425,13 @@ export function planAppend(i:{actor:DossierActor;dossier:Dossier|null;entry:unkn
  }
  const head=advance(i.head,i.reading);
  head.counters.entry++;
- return {value:id,head,writes:[{kind:'put',dossier:touched(d,[{...clean,id}]),expectedRevision:d.revision}]};
+ const next=touched(d,[{...clean,id}]);
+ if(storedBytes(next)>maxActiveBytes){
+  if(!negative||saturated(d))throw new DossierError('storage_constraint');
+  head.counters.entry--;
+  return {value:'capacity_blocked',head,writes:[{kind:'put',dossier:{...touched(d,[]),capacityBlocked:true},expectedRevision:d.revision}]};
+ }
+ return {value:id,head,writes:[{kind:'put',dossier:next,expectedRevision:d.revision}]};
 }
 
 export type IngestVerification={source:Uint8Array;baseline:RunBaseline};
@@ -457,7 +472,7 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   }
  }
  const pending:DossierEntry[]=[];
- let skippedNotAllowed=0,skippedCapacity=0;
+ let skippedNotAllowed=0,skippedCapacity=0,capacityBlocked=false;
  const lastDecision=d.entries.findLastIndex(e=>e.kind==='decision');
  const sameFinding=(a:DossierEntry,b:Extract<DossierEntry,{kind:'finding'}>)=>a.kind==='finding'&&a.field===b.field&&a.reason===b.reason&&
   a.complete===b.complete&&JSON.stringify(a.values)===JSON.stringify(b.values);
@@ -468,8 +483,14 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   if(clean?.kind==='finding'){
    // The same finding is recorded again only once a human decision followed the previous one.
    if(d.entries.some((e,n)=>n>lastDecision&&sameFinding(e,clean))||pending.some(e=>sameFinding(e,clean)))continue;
-   if(d.entries.length+pending.length>=dossierLimits.maxEntries+dossierLimits.findingReserve)throw new DossierError('entry_limit');
-   pending.push({...clean,id:nextId(i.head,'entry',pending.length+1)});
+   if(saturated(d)||capacityBlocked)continue;
+   const finding={...clean,id:nextId(i.head,'entry',pending.length+1)};
+   if(d.entries.length+pending.length>=dossierLimits.maxEntries+dossierLimits.findingReserve||
+    storedBytes(touched(d,[...pending,finding]))>maxActiveBytes){
+    capacityBlocked=true;
+    continue;
+   }
+   pending.push(finding);
    continue;
   }
   if(clean?.kind!=='candidate'||!clean.sources)throw new DossierError('invalid_entry');
@@ -481,12 +502,14 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   // H36: a candidate that does not fit is skipped and counted, never the run: rejecting the run
   // would also drop its negative evidence and let a contradicted approval survive (H35-03).
   if(d.entries.length+pending.length>=dossierLimits.maxEntries){skippedCapacity++;continue;}
-  pending.push({...clean,id:nextId(i.head,'entry',pending.length+1)});
+  const candidate={...clean,id:nextId(i.head,'entry',pending.length+1)};
+  if(capacityBlocked||storedBytes(touched(d,[...pending,candidate]))>maxActiveBytes){skippedCapacity++;continue;}
+  pending.push(candidate);
  }
  // Entries keep ascending ids in the stored order.
  const head=advance(i.head,i.reading);
  head.counters.entry+=pending.length;
- return {value:{appended:pending.length,skippedNotAllowed,skippedCapacity},head,writes:pending.length?[{kind:'put',dossier:touched(d,pending),expectedRevision:d.revision}]:[]};
+ return {value:{appended:pending.length,skippedNotAllowed,skippedCapacity},head,writes:pending.length||capacityBlocked?[{kind:'put',dossier:{...touched(d,pending),...(capacityBlocked?{capacityBlocked:true as const}:{})},expectedRevision:d.revision}]:[]};
 }
 
 export function planRead(i:{actor:DossierActor;dossier:Dossier|null;reading:ClockReading;head:StoreHead}):Plan<Dossier>{
@@ -495,13 +518,13 @@ export function planRead(i:{actor:DossierActor;dossier:Dossier|null;reading:Cloc
  return {value:clone(d),head:advance(i.head,i.reading),writes:[]};
 }
 
-export type EditorialView={dossier:Dossier;states:Map<string,Exclude<CandidateState,'pending'>>;approvedPatch:Partial<Record<ClinicLinkField,string>>;saturated:boolean};
+export type EditorialView={dossier:Dossier;states:Map<string,Exclude<CandidateState,'pending'>>;approvedPatch:Partial<Record<ClinicLinkField,string>>;saturated:boolean;registryRevision?:string};
 /** One consistent view (a single load) for the editorial bridge: states and patch already
  * account for the registry and for saturation. */
 export function planEditorialView(i:{actor:DossierActor;dossier:Dossier|null;reading:ClockReading;head:StoreHead;registry:RegistryRecord}):Plan<EditorialView>{
  requireRole(i.actor,'editorial_view');
  const d=clone(assertLive(i.dossier,admitClock(i.reading,i.head),i.head));
- return {value:{dossier:d,states:candidateStates(d.entries,i.registry),approvedPatch:approvedLinkPatchOf(d,i.registry),saturated:saturated(d)},
+ return {value:{dossier:d,states:candidateStates(d.entries,i.registry),approvedPatch:approvedLinkPatchOf(d,i.registry),saturated:saturated(d),registryRevision:i.registry.revision},
   head:advance(i.head,i.reading),writes:[]};
 }
 
@@ -548,7 +571,8 @@ export function validateExportBody(raw:unknown):{head:StoreHead;dossiers:Dossier
   (raw.counters.dossier as number)>MAX_ID||(raw.counters.entry as number)>MAX_ID)throw bad();
  const out:Dossier[]=[],ids=new Set<string>(),slugs=new Set<string>(),entryIds=new Set<string>();
  for(const item of raw.dossiers){
-  if(!plain(item)||!exactKeys(item,['schemaVersion','dossierId','slug','openedAt','retentionUntil','revision','entries',...(Object.hasOwn(item,'snapshot')?['snapshot']:[])])||item.schemaVersion!==DOSSIER_SCHEMA||
+  if(!plain(item)||!exactKeys(item,['schemaVersion','dossierId','slug','openedAt','retentionUntil','revision','entries',...(Object.hasOwn(item,'snapshot')?['snapshot']:[]),...(Object.hasOwn(item,'capacityBlocked')?['capacityBlocked']:[])])||
+   (Object.hasOwn(item,'capacityBlocked')&&item.capacityBlocked!==true)||item.schemaVersion!==DOSSIER_SCHEMA||
    typeof item.dossierId!=='string'||!DOSSIER_ID.test(item.dossierId)||item.dossierId==='dos-0000'||ids.has(item.dossierId)||
    typeof item.slug!=='string'||!SLUG.test(item.slug)||item.slug.length>160||slugs.has(item.slug)||
    !Number.isSafeInteger(item.revision)||(item.revision as number)<1||
@@ -563,7 +587,7 @@ export function validateExportBody(raw:unknown):{head:StoreHead;dossiers:Dossier
    const clean=validateEntry(e,true);
    if(!clean||entryIds.has(clean.id)||parseInt(clean.id.slice(2),16)<=parseInt(entries.at(-1)?.id.slice(2)??'0',16)||
     (clean.kind==='candidate'&&(!linkValueAllowed(clean.field,clean.value)||(item.snapshot&&!clean.sources?.length)||(clean.sources&&!clean.sources.length))))throw bad();
-   if(clean.kind!=='finding'&&++regular>dossierLimits.maxEntries)throw bad();
+   if(clean.kind!=='finding'&&!(clean.kind==='decision'&&clean.outcome==='reject')&&++regular>dossierLimits.maxEntries)throw bad();
    if(clean.kind==='decision'){
     const target=entries.find(x=>x.kind==='candidate'&&x.id===clean.candidateId);
     if(!target||target.kind!=='candidate'||clean.binding!==
@@ -573,7 +597,7 @@ export function validateExportBody(raw:unknown):{head:StoreHead;dossiers:Dossier
    entryIds.add(clean.id);entries.push(clean);
   }
   out.push({schemaVersion:DOSSIER_SCHEMA,dossierId:item.dossierId,slug:item.slug,openedAt:item.openedAt,retentionUntil:item.retentionUntil,revision:item.revision as number,
-   ...(validSnapshot(item.snapshot,item.slug)?{snapshot:item.snapshot}:{}),entries});
+   ...(validSnapshot(item.snapshot,item.slug)?{snapshot:item.snapshot}:{}),entries,...(item.capacityBlocked===true?{capacityBlocked:true as const}:{})});
  }
  // Counters must be at or past every id already issued, or the next id would collide.
  const maxOf=(list:Iterable<string>)=>Math.max(0,...[...list].map(id=>parseInt(id.slice(id.indexOf('-')+1),16)));

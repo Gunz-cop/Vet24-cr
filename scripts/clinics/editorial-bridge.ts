@@ -24,7 +24,7 @@ export type FindingItem={findingId:string;field:CandidateField;reason:FindingRea
 export type LinkProposal=
  |{status:'nothing_approved'}
  |{status:'blocked';reason:string;privateOnlyApproved:number}
- |{status:'ready_for_authorization';path:string;bytes:Uint8Array;sha256:string;changedFields:string[];privateOnlyApproved:number;dossierRevision:number;authorization:'not_granted'};
+ |{status:'ready_for_authorization';path:string;bytes:Uint8Array;sha256:string;changedFields:string[];privateOnlyApproved:number;dossierRevision:number;registryRevision?:string;authorization:'not_granted'};
 
 type Decision={action:string;reason:string;candidates:readonly unknown[]};
 // Reasons whose candidates are worth an editor's time; 'agrees' repeats the current value.
@@ -133,5 +133,5 @@ export async function proposeLinkChange(store:DossierStore,editor:DossierActor,d
  const projected=projectReviewedLinkPatch(dossier.snapshot,source,patch);
  if(projected.status!=='projected')return {status:'blocked',reason:projected.reason,privateOnlyApproved};
  return {status:'ready_for_authorization',path:projected.path,bytes:projected.bytes,sha256:projected.sha256,changedFields:projected.changedFields,privateOnlyApproved,
-  dossierRevision:dossier.revision,authorization:'not_granted'};
+  dossierRevision:dossier.revision,registryRevision:view.registryRevision,authorization:'not_granted'};
 }

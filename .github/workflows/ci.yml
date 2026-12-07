@@ -2,7 +2,7 @@ name: Stack verification
 
 on:
   push:
-    branches: [main, stack/astro-7, fix/h32-consolidacion-motor, feat/f4-0-dossier-domain, feat/f4-1-dossier-d1]
+    branches: [main, stack/astro-7, fix/h32-consolidacion-motor, feat/f4-0-dossier-domain, feat/f4-1-dossier-d1, feat/f4-2-git-reconciliation]
   pull_request:
 
 permissions:

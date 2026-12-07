@@ -21,9 +21,9 @@ const NEW_ROW_TAKEN=/UNIQUE constraint failed: dossier_rows\.(?:slug|dossier_id)
 const CONSTRAINT=/constraint failed|SQLITE_CONSTRAINT/i;
 /** Opaque registry revision of one sede: the 0003 retirements (append-only by design) and the last
  * event of this registry. Used identically by the registry lookup and by the commit guard. */
-const REGISTRY_REVISION="(SELECT count(*)||'.'||coalesce(max(rowid),0)||'.'||coalesce(sum(recorded_at),0) FROM admin_link_retirements WHERE slug=?)||':'||"+
+export const REGISTRY_REVISION="(SELECT count(*)||'.'||coalesce(max(rowid),0)||'.'||coalesce(sum(recorded_at),0) FROM admin_link_retirements WHERE slug=?)||':'||"+
  "(SELECT coalesce(max(seq),0) FROM dossier_registry_events WHERE slug=?)";
-const NOW_MS="CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4) AS INTEGER)";
+export const NOW_MS="CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4) AS INTEGER)";
 export const D1_COMMIT_LOG_WINDOW=1024;
 
 type HeadRow={version:number;last_time:number|null;counter_dossier:number;counter_entry:number;manifest:string;seal:string;key_id:string};
