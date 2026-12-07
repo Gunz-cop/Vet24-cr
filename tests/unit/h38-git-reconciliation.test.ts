@@ -70,6 +70,20 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
   await store.append(editor, id, {kind: 'informant', contact: {name: MARKERS.name, email: MARKERS.email, phone: MARKERS.phone}}, now);
   await store.append(engine, id, {kind: 'observation', text: MARKERS.note}, now);
   await store.append(engine, id, {kind: 'raw_evidence', sourceRef: 's1', content: MARKERS.raw}, now);
+  const social = [{field: 'facebook', value: 'https://facebook.com/sede.fixture'},
+    {field: 'instagram', value: 'https://instagram.com/sede.fixture'}] as const;
+  await store.ingest(engine, id, slug, f.snapshot, social.map(candidate =>
+    ({kind: 'candidate', ...candidate, sourceRef: 's1', sources: [{id: 's1', provenanceId: 'p1'}]})), false, now, {
+    source: clinicBytes, baseline: {
+      facebook: {current: '', protected: false, retired: []}, instagram: {current: '', protected: false, retired: []},
+    },
+  });
+  for (const entry of (await store.read(editor, id, now)).entries) {
+    if (entry.kind !== 'candidate' || entry.field === 'web') continue;
+    const revision = (await store.read(editor, id, now)).revision;
+    await store.append(editor, id, {kind: 'decision', candidateId: entry.id, outcome: 'approve', reviewRef: 'review-fixture'},
+      now, {expectedRevision: revision});
+  }
   await d1Registry(f.db).set(slug, {facebook: {protected: false, retired: ['https://facebook.com/private-marker-fixture']}});
   const registry = await d1Registry(f.db).lookup(slug);
   const dossier = await store.read(editor, id, now);
@@ -80,6 +94,7 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
   const proposal = await proposeLinkChange(store, editor, id, f.snapshot, clinicBytes, now);
   assert.equal(proposal.status, 'ready_for_authorization');
   if (proposal.status !== 'ready_for_authorization') throw Error('missing proposal');
+  assert.deepEqual(proposal.changedFields, ['web', 'facebook', 'instagram']);
   const actual = await f.run();
   assert.deepEqual(actual, {status: 'verified', reason: 'verified', observation: 'matching', authorization: 'not_granted'});
   const row = (await f.journal())!;
@@ -261,10 +276,18 @@ test('H38 a later foreign update or deletion is not undone and the receipt prove
 
 test('H38 a matching tip without atomic receipt is insufficient', async t => {
   const f = await fixture(t);
+  let observations = 0;
   const target: GitTarget = {...f.repo.target, async stageRef(plan) {
     f.git(['update-ref', plan.ref, plan.objects.commitSha]); throw failure;
+  }, async observe(name) {
+    if (++observations === 2) {
+      const commit = (await f.repo.target.observe(name)).tip!;
+      f.git(['update-ref', receipt, commit]);
+    }
+    return f.repo.target.observe(name);
   }};
   assert.deepEqual([(await f.run({git: target})).observation, (await f.journal())!.state], ['tip_only', 'reconcile_required']);
+  assert.equal((await f.observation()).receipt, null);
 });
 
 test('H38 retry survives eviction from the 1024-version dossier confirmation log', async t => {
