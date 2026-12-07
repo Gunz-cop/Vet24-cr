@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync,statSync} from 'node:fs';
 import {join,relative} from 'node:path';
-import {createSimulatedDossierStore,DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
+import {DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
@@ -15,6 +15,7 @@ import {renderClinicMarkdown} from '../../src/lib/agent-markdown.ts';
 import {buildClinicMetaDescription} from '../../src/lib/metaDescription.ts';
 import {runProposalRunner} from '../../src/lib/admin/proposal-runner.ts';
 import {anchor,clinicBytes,containsMarker,engineResult,MARKERS,markerValues,now,operationId,withGit} from './h31-fixture.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // H31.2 — boundary tests with synthetic private markers across every simulated public surface.
 // A marker anywhere in Git bodies, blobs, trees, commits, PR text, logs, HTML/JSON-LD/Markdown renderers or errors fails.
@@ -31,7 +32,7 @@ const walk=(dir:string,out:string[]=[]):string[]=>{
 
 /** A dossier that holds a private marker in every private slot it supports. */
 async function loadedDossier(){
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const snapshot=withGit(base=>base.snapshot);
  const id=await store.open(editor,'sede',now,90,snapshot);
  await ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);

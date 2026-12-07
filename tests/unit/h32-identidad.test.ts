@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createSimulatedDossierStore,dossierLimits,restoreSimulatedDossierStore,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
+import {dossierLimits,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {clinicBytes,otherBytes,anchor,engineResult,now,other,resealedExport,withGit} from './h31-fixture.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 const engine:DossierActor={role:'engine',id:'engine-bot'};
 const editor:DossierActor={role:'editor',id:'editor-one'};
@@ -12,7 +13,7 @@ const editor:DossierActor={role:'editor',id:'editor-one'};
 test('H32 no ingesta una corrida válida de otra sede',async()=>{
  const result=await engineResult(other);
  assert.equal(result.sources[0].code,'available');
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  await assert.rejects(async()=>await ingestEngineCandidates(store,engine,id,result,now),{code:'branch_mismatch'});
  assert.equal((await store.read(editor,id,now)).entries.length,0);
@@ -22,7 +23,7 @@ test('H32 una aprobación no sigue a otra sede ni a otro commit y puede revocars
  const snapshot=withGit(base=>base.snapshot);
  const result=await engineResult(anchor,snapshot);
  await withGit(async base=>{
-  const store=await createSimulatedDossierStore();
+  const store=await createStore();
   const id=await store.open(editor,'sede',now,90,base.snapshot);
   await ingestEngineCandidates(store,engine,id,result,now,clinicBytes);
   const {candidateId}=(await editorQueue(store,editor,id,now)).find(x=>x.field==='web')!;
@@ -44,7 +45,7 @@ test('H32 una aprobación no sigue a otra sede ni a otro commit y puede revocars
 
 test('H32 una ingesta repetida no duplica ni altera decisiones',async()=>{
  const result=await engineResult();
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  const first=await ingestEngineCandidates(store,engine,id,result,now);
  assert.ok(first.appended>0);
@@ -55,7 +56,7 @@ test('H32 una ingesta repetida no duplica ni altera decisiones',async()=>{
 
 test('H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan',async()=>{
  const result=await engineResult();
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  for(let i=0;i<dossierLimits.maxEntries-1;i++)await store.append(engine,id,{kind:'observation',text:'sintética'},now);
  const before=await store.read(editor,id,now);
@@ -76,7 +77,7 @@ test('H32 la ingesta es atómica (una sola transición) y se abstiene ante corri
 test('H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta',async()=>{
  const snapshot=withGit(base=>base.snapshot);
  const result=await engineResult(anchor,snapshot);
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now,90,snapshot);
  await assert.rejects(async()=>await ingestEngineCandidates(store,engine,id,{...result,editorialSnapshot:undefined},now),{code:'snapshot_mismatch'});
  const multiSource={...result,sources:[...result.sources,
@@ -93,14 +94,14 @@ test('H32 restauración conserva base, procedencia y revocación; un cambio aisl
  await decide('approve');
  await decide('reject');
  const serialized=await store.serialize(editor,now);
- const restored=await restoreSimulatedDossierStore(serialized);
+ const restored=await restoreStore(serialized);
  assert.deepEqual(await restored.read(editor,id,now),await store.read(editor,id,now));
  assert.equal((await proposeLinkChange(restored,editor,id,snapshot,clinicBytes,now)).status,'nothing_approved');
  const truncated=JSON.parse(serialized);
  truncated.dossiers[0].entries.pop();
- await assert.rejects(async()=>await restoreSimulatedDossierStore(JSON.stringify(truncated)),{code:'invalid_snapshot'});
+ await assert.rejects(async()=>await restoreStore(JSON.stringify(truncated)),{code:'invalid_snapshot'});
  const downgrade={schemaVersion:1,counters:truncated.counters,dossiers:truncated.dossiers};
- await assert.rejects(async()=>await restoreSimulatedDossierStore(JSON.stringify(downgrade)),{code:'invalid_snapshot'});
+ await assert.rejects(async()=>await restoreStore(JSON.stringify(downgrade)),{code:'invalid_snapshot'});
  // H36 (H35-04): an unkeyed sha256 checksum (the H34 v2 envelope) is no longer a valid integrity tag.
  for(const alter of [
   (d:any)=>{d.snapshot.baseCommit='1'.repeat(40);},
@@ -111,14 +112,14 @@ test('H32 restauración conserva base, procedencia y revocación; un cambio aisl
   changed.counters.dossier=2;
   alter(changed.dossiers[0]);
   const integrity=createHash('sha256').update('vet24:simulated-dossier-store:v2\0').update(JSON.stringify(changed)).digest('hex');
-  await assert.rejects(async()=>await restoreSimulatedDossierStore(JSON.stringify({...changed,integrity})),{code:'invalid_snapshot'});
+  await assert.rejects(async()=>await restoreStore(JSON.stringify({...changed,integrity})),{code:'invalid_snapshot'});
   // Re-signed with the fixture key, the semantic validation still refuses the isolated change.
-  await assert.rejects(async()=>await restoreSimulatedDossierStore(await resealedExport(serialized,x=>{x.counters.dossier=2;alter(x.dossiers[0]);})),{code:'invalid_snapshot'});
+  await assert.rejects(async()=>await restoreStore(await resealedExport(serialized,x=>{x.counters.dossier=2;alter(x.dossiers[0]);})),{code:'invalid_snapshot'});
  }
 });
 
 test('H32 exportación y purga requieren editor, y el reloj no revive expedientes',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now,1);
  await store.append(editor,id,{kind:'informant',contact:{name:'PRIVATE_MARKER_INFORMANT'}},now);
  await assert.rejects(async()=>await store.serialize(engine,now),{code:'not_permitted'});
@@ -135,12 +136,12 @@ test('H32 exportación y purga requieren editor, y el reloj no revive expediente
  await assert.rejects(async()=>await store.read(editor,id,until),{code:'dossier_expired'});
  await assert.rejects(async()=>await store.read(editor,id,now),{code:'invalid_clock'});
  assert.equal(expired.includes('PRIVATE_MARKER'),false);
- await assert.rejects(async()=>(await restoreSimulatedDossierStore(expired)).read(editor,id,now),{code:'invalid_clock'});
+ await assert.rejects(async()=>(await restoreStore(expired)).read(editor,id,now),{code:'invalid_clock'});
  assert.equal(await store.purgeExpired(editor,until),1);
 });
 
 test('H32 una URL sintácticamente válida con canario privado se rechaza',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  for(const value of ['https://a.example.org/PRIVATE_MARKER_NOTE','https://a.example.org/%50RIVATE%5fMARKER_NOTE','https://private-marker.example.org/']){
   assert.equal(projectReviewedLinkPatch(withGit(base=>base.snapshot),clinicBytes,{web:value}).status,'projected','control de formato del proyector');

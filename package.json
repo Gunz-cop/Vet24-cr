@@ -18,6 +18,7 @@
     "check:engine-boundary": "node scripts/admin/check-engine-boundary.mjs",
     "check:engine-bundle": "node scripts/admin/check-engine-boundary.mjs --bundle dist",
     "test:admin:worker": "node --test tests/integration/admin-worker.test.mjs",
+    "test:dossier:d1": "VET24_DOSSIER_BACKEND=d1 node --test tests/unit/h31-expediente-privado.test.ts tests/unit/h31-flujo-editorial.test.ts tests/unit/h31-frontera-marcadores.test.ts tests/unit/h32-identidad.test.ts tests/unit/h34-correcciones.test.ts tests/unit/h36-f4-0.test.ts tests/unit/auditoria-regresiones.test.ts tests/unit/h37-f4-1-paridad.test.ts",
     "deploy:dry-run": "wrangler deploy --dry-run --env-file .env.ci",
     "test:unit": "node --test tests/unit/*.test.ts",
     "audit:clinics": "node scripts/clinics/audit-catalog.ts",

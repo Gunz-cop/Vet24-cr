@@ -3,30 +3,31 @@ import assert from 'node:assert/strict';
 import {emptySchedule,scheduleSchema,type ScheduleV1} from '../../src/lib/clinic-schema.ts';
 import {reconcileSchedule,type ScheduleObservation} from '../../scripts/clinics/schedule-candidate-review.ts';
 import {reconcileLocation} from '../../scripts/clinics/location-candidate-review.ts';
-import {createSimulatedDossierStore,restoreSimulatedDossierStore,DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
+import {DossierError,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates} from '../../scripts/clinics/editorial-bridge.ts';
 import {engineResult,resealedExport,now as dossierNow} from './h31-fixture.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // Regressions for findings of the post-H31 audit (own code, synthetic data only).
 const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
 const editor:DossierActor={role:'editor',id:'editor-one'},engine:DossierActor={role:'engine',id:'engine-bot'};
 
 test('AUD-01 a restored snapshot cannot carry counters behind its own ids (no id collision, no silent overwrite)',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede-uno',dossierNow);
  for(const v of ['https://a.example.org/','https://b.example.org/','https://c.example.org/'])
   await store.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},dossierNow);
  const snapshot=await store.serialize(editor,dossierNow);
  for(const counters of [{dossier:0,entry:0},{dossier:1,entry:2},{dossier:-1,entry:3},{dossier:1,entry:-4}])
-  assert.equal(await code(async()=>await restoreSimulatedDossierStore(await resealedExport(snapshot,x=>{x.counters=counters;}))),'invalid_snapshot',JSON.stringify(counters));
+  assert.equal(await code(async()=>await restoreStore(await resealedExport(snapshot,x=>{x.counters=counters;}))),'invalid_snapshot',JSON.stringify(counters));
  // A faithful snapshot still restores, and new ids continue after the existing ones.
- const again=await restoreSimulatedDossierStore(await store.serialize(editor,dossierNow));
+ const again=await restoreStore(await store.serialize(editor,dossierNow));
  const second=await again.open(editor,'sede-dos',dossierNow);
  assert.notEqual(second,id);
  assert.equal((await again.read(editor,id,dossierNow)).entries.length,3);
  // Exhaustion must fail without allocating an out-of-range identifier.
  const exhausted=await resealedExport(await store.serialize(editor,dossierNow),x=>{x.counters.entry=0xffffffff;x.counters.dossier=0xffffffff;});
- const stale=await restoreSimulatedDossierStore(exhausted);
+ const stale=await restoreStore(exhausted);
  await assert.rejects(async()=>await stale.open(editor,'otra',dossierNow),{code:'invalid_snapshot'});
  await assert.rejects(async()=>await stale.append(engine,id,{kind:'observation',text:'prueba'},dossierNow),{code:'invalid_snapshot'});
  assert.deepEqual(JSON.parse(await stale.serialize(editor,dossierNow)),JSON.parse(exhausted));
@@ -34,7 +35,7 @@ test('AUD-01 a restored snapshot cannot carry counters behind its own ids (no id
 
 test('AUD-02 an interrupted engine run appends no candidates to the dossier',async()=>{
  const result=await engineResult();
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',dossierNow);
  const summary=await ingestEngineCandidates(store,engine,id,{...result,runStatus:'transport_stalled'},dossierNow);
  assert.deepEqual(summary,{appended:0,skippedNotAllowed:0,skippedCapacity:0,skippedNoCandidate:0,interrupted:true});

@@ -15,10 +15,13 @@
  * its ports in dossier/ports.ts, the single orchestration in dossier/service.ts and the
  * in-memory adapters in dossier/simulated.ts. This module only re-exports them. */
 export {DOSSIER_SCHEMA,publishableFields,candidateFields,findingReasons,dossierLimits,DossierError,candidateStates,sameSourceSnapshot,
- approvedLinkPatchOf,equivalentValue,registryRetires,emptyRegistryRecord,INTEGRITY_DOMAINS,STORE_EXPORT_SCHEMA} from './dossier/core.ts';
+ approvedLinkPatchOf,equivalentValue,registryRetires,emptyRegistryRecord,INTEGRITY_DOMAINS,STORE_EXPORT_SCHEMA,retirementMark,retirementMarks} from './dossier/core.ts';
 export type {CandidateField,DossierRole,DossierActor,CandidateSource,FindingReason,CandidateState,DossierEntry,NewEntry,Dossier,AuditRecord,
- DossierErrorCode,StoreHead,ClockReading,Plan,DossierWrite,FieldProtection,RegistryRecord,Precondition,EditorialView,IngestVerification,IngestResult} from './dossier/core.ts';
-export type {DossierStore,DossierStorage,TrustedClock,IntegrityPort,ProtectionRegistry,AuditSink,Commit,Sealed} from './dossier/ports.ts';
-export {createDossierService} from './dossier/service.ts';
+ DossierErrorCode,StoreHead,ClockReading,Plan,DossierWrite,FieldProtection,RegistryRecord,RetirementMark,Precondition,EditorialView,IngestVerification,IngestResult} from './dossier/core.ts';
+export type {DossierStore,DossierStorage,TrustedClock,IntegrityPort,ProtectionRegistry,AuditSink,AuditEntry,Commit,Sealed,SealedHead,RowManifest,RollbackWitness,
+ StorageFaultKind} from './dossier/ports.ts';
+export {StorageFault} from './dossier/ports.ts';
+export {createDossierService,sealStore,verifiedExport,MAX_COMMIT_ATTEMPTS} from './dossier/service.ts';
 export {createSimulatedDossierStore,restoreSimulatedDossierStore,resealSimulatedExport,callerAttestedClock,fixtureIntegrity,simulatedRegistry,
- memoryAudit,memoryStorage,type RollbackReference,type SimulatedStoreOptions,type MemoryStorage} from './dossier/simulated.ts';
+ memoryAudit,memoryStorage,simulatedWitness,strictestReference,registryMarks,COMMIT_LOG_WINDOW,type RollbackReference,type SimulatedStoreOptions,
+ type MemoryStorage,type MemoryAudit,type SimulatedRegistry,type RegistryFieldsInput} from './dossier/simulated.ts';

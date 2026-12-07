@@ -9,6 +9,7 @@ import * as Core from '../../scripts/clinics/dossier/core.ts';
 import {editorFindings,editorQueue,findingValues,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import * as F from '../../scripts/clinics/evaluation-freeze.ts';
 import {linkSemanticGuarantee,linkSemanticIssue} from '../../scripts/clinics/link-semantic-gate.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // H36 (F4.0) — regressions for H35-01..05 (the H35 probes, inverted, with VALID arguments), the
 // protection registry (H35 O-1), integrity at rest, restoration and simulated concurrency.
@@ -26,8 +27,8 @@ const run=(currentWeb:Record<string,unknown>,t:Date=now)=>simulateClinic({target
 const later=(d:number)=>new Date(now.getTime()+d*86_400_000);
 const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return (e as {code?:string}).code??String(e);}};
 const rev=async(s:D.DossierStore,id:string,t:Date=now)=>({expectedRevision:(await s.read(editor,id,t)).revision});
-async function approved(options:D.SimulatedStoreOptions={}){
- const s=await D.createSimulatedDossierStore(options),id=await s.open(editor,'sede',now,90,snapshot);
+async function approved(options:StoreOptions={}){
+ const s=await createStore(options),id=await s.open(editor,'sede',now,90,snapshot);
  await ingestEngineCandidates(s,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
  const item=(await editorQueue(s,editor,id,now)).find(i=>i.field==='web')!;
  await s.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now,await rev(s,id));
@@ -116,34 +117,34 @@ test('H35-01 el verificador no confía en la coherencia interna del congelador: 
 
 // ================================================================ H35-02
 test('H35-02 (invertido) una lectura rechazada con reloj erróneo no vence ni purga un expediente vigente',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now,90);
+ const s=await createStore(),id=await s.open(editor,'sede',now,90);
  await s.append(editor,id,{kind:'observation',text:'trabajo editorial'},now);
  assert.equal(await code(()=>s.read(viewer,id,later(3650))),'dossier_expired');
  assert.equal((await s.read(editor,id,later(1))).entries.length,1,'the editor still reads it at the legitimate time');
  assert.equal(JSON.parse(await s.serialize(editor,later(1))).dossiers.length,1,'and exports it');
  assert.equal(await s.purgeExpired(editor,later(1)),0,'and nothing is purged before its retention');
  // Same from the engine (no read permission) with a well-formed append.
- const t=await D.createSimulatedDossierStore(),it=await t.open(editor,'sede',now);
+ const t=await createStore(),it=await t.open(editor,'sede',now);
  assert.equal(await code(()=>t.append(engine,it,{kind:'observation',text:'x'},later(3650))),'dossier_expired');
  assert.equal((await t.read(editor,it,later(1))).entries.length,0);
 });
 
 test('H35-02 ningún rechazo produce efectos persistibles: almacenamiento idéntico byte a byte',async()=>{
- let storage!:D.MemoryStorage;
- const s=await D.createSimulatedDossierStore({onStorage:x=>{storage=x;}});
+ let storage!:StorageHandle;
+ const s=await createStore({onStorage:x=>{storage=x;}});
  const id=await s.open(editor,'sede',now,30);
- const before=JSON.stringify([storage.headRow(),[...storage.rows]]);
+ const before=await storage.dump();
  for(const attempt of [()=>s.read(viewer,id,later(3650)),()=>s.append(engine,id,{kind:'observation',text:'x'},later(31)),()=>s.purgeExpired(viewer,later(3650)),
   ()=>s.serialize(engine,later(3650)),()=>s.open(viewer,'otra',later(3650)),()=>s.append(editor,id,{kind:'bogus'} as never,later(3650)),
   ()=>s.read(editor,'dos-ffff',later(3650)),()=>s.ingest(editor,id,'sede',undefined,[],false,later(3650))])
   assert.notEqual(await code(attempt),null);
- assert.equal(JSON.stringify([storage.headRow(),[...storage.rows]]),before,'no clock, no expiry, no purge, no row');
+ assert.equal(await storage.dump(),before,'no clock, no expiry, no purge, no row');
  // The only trace is the fixed-code audit trail.
  assert.deepEqual((await s.audit()).slice(-8).map(r=>r.outcome),['dossier_expired','dossier_expired','not_permitted','not_permitted','not_permitted','invalid_entry','unknown_dossier','not_permitted']);
 });
 
 test('H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj',async()=>{
- const s=await D.createSimulatedDossierStore(),short=await s.open(editor,'sede',now,10),long=await s.open(editor,'otra',now,365);
+ const s=await createStore(),short=await s.open(editor,'sede',now,10),long=await s.open(editor,'otra',now,365);
  // Accepted reads by a viewer and an append by the engine do not attest the clock.
  await s.read(viewer,long,later(100));
  await s.append(engine,long,{kind:'observation',text:'x'},later(100));
@@ -155,14 +156,14 @@ test('H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la ret
  assert.equal(await code(()=>s.read(viewer,short,later(200))),'dossier_expired');
  assert.equal(await s.purgeExpired(editor,later(100)),1);
  // A store that lets every role attest behaves as H34 did for accepted operations (explicit choice).
- const open=await D.createSimulatedDossierStore({clock:D.callerAttestedClock({attestingRoles:['editor','viewer','engine']})});
+ const open=await createStore({clock:D.callerAttestedClock({attestingRoles:['editor','viewer','engine']})});
  const x=await open.open(editor,'sede',now);
  await open.read(viewer,x,later(5));
  assert.equal(await code(()=>open.read(editor,x,later(1))),'invalid_clock');
 });
 
 test('H35-02 sin atestación el reloj no avanza, y aun así ninguna operación se acepta con un reloj anterior a la apertura del expediente',async()=>{
- const s=await D.createSimulatedDossierStore({clock:D.callerAttestedClock({attestingRoles:[]})}),id=await s.open(editor,'sede',now);
+ const s=await createStore({clock:D.callerAttestedClock({attestingRoles:[]})}),id=await s.open(editor,'sede',now);
  const before=new Date(now.getTime()-60_000);
  for(const op of [()=>s.read(editor,id,before),()=>s.append(engine,id,{kind:'observation',text:'x'},before),()=>s.editorialView(editor,id,before)])
   assert.equal(await code(op),'invalid_clock');
@@ -209,7 +210,7 @@ test('H35-03 ningún límite de representación deja sobrevivir una aprobación 
 });
 
 test('H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, saturado, no deja salir nada',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ const s=await createStore(),id=await s.open(editor,'sede',now);
  const c=await s.append(engine,id,{kind:'candidate',field:'web',value:url,sourceRef:'s1'},now);
  await s.append(editor,id,{kind:'decision',candidateId:c,outcome:'approve',reviewRef:'review-aaa'},now);
  while((await s.read(editor,id,now)).entries.length<Core.dossierLimits.maxEntries)await s.append(engine,id,{kind:'observation',text:'x'},now);
@@ -219,7 +220,7 @@ test('H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, satura
  await s.append(engine,id,{kind:'finding',field:'web',reason:'retired_value',values:[url]},now);
  assert.deepEqual(await s.approvedLinkPatch(editor,id,now),{});
  // Fill the reserve: the store refuses more, and a saturated dossier releases nothing at all.
- const t=await D.createSimulatedDossierStore(),it=await t.open(editor,'sede',now);
+ const t=await createStore(),it=await t.open(editor,'sede',now);
  const ct=await t.append(engine,it,{kind:'candidate',field:'web',value:url,sourceRef:'s1'},now);
  await t.append(editor,it,{kind:'decision',candidateId:ct,outcome:'approve',reviewRef:'review-aaa'},now);
  while((await t.read(editor,it,now)).entries.length<Core.dossierLimits.maxEntries)await t.append(engine,it,{kind:'observation',text:'x'},now);
@@ -244,7 +245,7 @@ test('H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el esp
   {kind:'candidate' as const,field:'instagram' as const,value:'https://instagram.com/sede-b',sourceRef:'s1',sources},
   {kind:'finding' as const,field:'web' as const,reason:'retired_value' as const,values:[url]}];
  for(const free of [1,0]){
-  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+  const s=await createStore(),id=await s.open(editor,'sede',now);
   const c=await s.append(engine,id,{kind:'candidate',field:'web',value:url,sourceRef:'s1'},now);
   await s.append(editor,id,{kind:'decision',candidateId:c,outcome:'approve',reviewRef:'review-aaa'},now);
   while((await s.read(editor,id,now)).entries.length<Core.dossierLimits.maxEntries-free)await s.append(engine,id,{kind:'observation',text:'x'},now);
@@ -257,49 +258,49 @@ test('H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el esp
 
 // ================================================================ H35-04
 test('H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ const s=await createStore(),id=await s.open(editor,'sede',now);
  await s.read(editor,id,later(10));
  const text=await s.serialize(editor,later(10));
  const body=JSON.parse(text);
  const legacy=JSON.stringify({schemaVersion:1,counters:body.counters,dossiers:body.dossiers.map(({revision:_,...d}:{revision:number})=>d)});
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(legacy)),'invalid_snapshot');
+ assert.equal(await code(()=>restoreStore(legacy)),'invalid_snapshot');
  const {mac:_,keyId:__,...unsigned}=body;
  const v2=createHash('sha256').update('vet24:simulated-dossier-store:v2\0').update(JSON.stringify(unsigned)).digest('hex');
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(JSON.stringify({...unsigned,integrity:v2}))),'invalid_snapshot');
+ assert.equal(await code(()=>restoreStore(JSON.stringify({...unsigned,integrity:v2}))),'invalid_snapshot');
  // Signed with another key: refused. Tampered retention without re-signing: refused.
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(text,{integrity:D.fixtureIntegrity('otra')})),'invalid_snapshot');
+ assert.equal(await code(()=>restoreStore(text,{integrity:D.fixtureIntegrity('otra')})),'invalid_snapshot');
  const tampered=JSON.parse(text);tampered.dossiers[0].retentionUntil=new Date(now.getTime()+365*86_400_000).toISOString();
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(JSON.stringify(tampered))),'invalid_snapshot');
+ assert.equal(await code(()=>restoreStore(JSON.stringify(tampered))),'invalid_snapshot');
  // The faithful export restores with its clock: no earlier time is accepted.
- const R=await D.restoreSimulatedDossierStore(text);
+ const R=await restoreStore(text);
  assert.equal(await code(()=>R.read(editor,id,now)),'invalid_clock');
  assert.equal((await R.read(editor,id,later(10))).dossierId,id);
 });
 
 test('H35-04 restauración: una copia auténtica pero antigua (rollback) solo se detecta con una referencia externa confiable',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now,1);
+ const s=await createStore(),id=await s.open(editor,'sede',now,1);
  const old=await s.serialize(editor,now);
  await s.serialize(editor,later(2)); // the live store moved past the retention
  assert.equal(await code(()=>s.read(editor,id,later(2))),'dossier_expired');
  // DECLARED LIMIT: integrity proves who wrote the export, not that it is the latest one.
- const revived=await D.restoreSimulatedDossierStore(old);
+ const revived=await restoreStore(old);
  assert.equal((await revived.read(editor,id,now)).dossierId,id,'an authentic older export is accepted without a reference');
  // With an external trusted reference of the last version/clock, the rollback is refused.
  const head=JSON.parse(await s.serialize(editor,later(2)));
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(old,{rollbackReference:{minLastTime:head.lastTime}})),'rollback_detected');
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(old,{rollbackReference:{minVersion:head.version}})),'rollback_detected');
- await assert.doesNotReject(()=>D.restoreSimulatedDossierStore(JSON.stringify(head),{rollbackReference:{minLastTime:head.lastTime,minVersion:head.version}}));
+ assert.equal(await code(()=>restoreStore(old,{rollbackReference:{minLastTime:head.lastTime}})),'rollback_detected');
+ assert.equal(await code(()=>restoreStore(old,{rollbackReference:{minVersion:head.version}})),'rollback_detected');
+ await assert.doesNotReject(()=>restoreStore(JSON.stringify(head),{rollbackReference:{minLastTime:head.lastTime,minVersion:head.version}}));
  // An export of a store whose clock passed the retention never carries the expired dossier.
  assert.equal(head.dossiers.length,0);
 });
 
 test('H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza',async()=>{
  const base=D.fixtureIntegrity();
- const s=await D.createSimulatedDossierStore({integrity:base});await s.open(editor,'sede',now);
+ const s=await createStore({integrity:base});await s.open(editor,'sede',now);
  const exported=await s.serialize(editor,now);
  const renamed={...base,keyId:'fixture:rotated'};
- assert.equal(await code(()=>D.restoreSimulatedDossierStore(exported,{integrity:renamed})),'invalid_snapshot');
- assert.equal(await code(async()=>{await D.restoreSimulatedDossierStore(exported,{integrity:base});}),null,'control');
+ assert.equal(await code(()=>restoreStore(exported,{integrity:renamed})),'invalid_snapshot');
+ assert.equal(await code(async()=>{await restoreStore(exported,{integrity:base});}),null,'control');
 });
 
 // ================================================================ H35-05
@@ -315,7 +316,7 @@ test('H35-05 (invertido) familias de Google Maps en dominios regionales y g.page
   assert.equal(linkSemanticIssue('web',v),null,v);
  // A pass is never a semantic proof: the module says so and the editor still decides.
  assert.equal(linkSemanticGuarantee,'deny_list_only_not_a_semantic_proof');
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ const s=await createStore(),id=await s.open(editor,'sede',now);
  await s.append(engine,id,{kind:'candidate',field:'web',value:'https://sites.google.com/view/clinica-perez',sourceRef:'s1'},now);
  assert.deepEqual((await editorQueue(s,editor,id,now)).map(i=>i.state),['pending']);
  assert.deepEqual(await s.approvedLinkPatch(editor,id,now),{});
@@ -324,16 +325,16 @@ test('H35-05 (invertido) familias de Google Maps en dominios regionales y g.page
 
 // ================================================================ O-1 registry
 test('O-1 las protecciones y retiros salen del registro, no solo de la corrida',async()=>{
- const registry=D.simulatedRegistry({sede:{web:{protected:true,retired:[]}}});
- const s=await D.createSimulatedDossierStore({registry}),id=await s.open(editor,'sede',now,90,snapshot);
+ const registry=testRegistry({sede:{web:{protected:true,retired:[]}}});
+ const s=await createStore({registry}),id=await s.open(editor,'sede',now,90,snapshot);
  // The run claims the current value is not protected: the registry says it is.
  const unprot=await run({current:OLD,candidateSourceIds:['s1'],protectedDecision:false});
  assert.equal(await code(()=>ingestEngineCandidates(s,engine,id,unprot,now,clinicBytes)),'protection_mismatch');
  const prot=await run({current:OLD,candidateSourceIds:['s1'],protectedDecision:true});
  assert.equal(await code(()=>ingestEngineCandidates(s,engine,id,prot,now,clinicBytes)),null);
  // A retirement in the registry that the run omits is refused.
- registry.set('sede',{web:{protected:false,retired:['https://retirado.example.org/']}});
- const s2=await D.createSimulatedDossierStore({registry}),id2=await s2.open(editor,'sede',now,90,snapshot);
+ await registry.set('sede',{web:{protected:false,retired:['https://retirado.example.org/']}});
+ const s2=await createStore({registry}),id2=await s2.open(editor,'sede',now,90,snapshot);
  assert.equal(await code(async()=>ingestEngineCandidates(s2,engine,id2,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes)),'retirement_mismatch');
  assert.equal(await code(async()=>ingestEngineCandidates(s2,engine,id2,await run({current:OLD,candidateSourceIds:['s1'],retiredHrefs:['http://retirado.example.org']}),now,clinicBytes)),null,
   'an equivalent form of the registry retirement counts');
@@ -344,32 +345,32 @@ test('O-1 una corrida sin base no puede tocar un campo que el registro protege o
  const sources=[{id:'s1',provenanceId:'p1'}];
  const cand=[{kind:'candidate' as const,field:'web' as const,value:url,sourceRef:'s1',sources}];
  for(const fields of [{web:{protected:true,retired:[]}},{web:{protected:false,retired:[OLD]}}]){
-  const s=await D.createSimulatedDossierStore({registry:D.simulatedRegistry({sede:fields})}),id=await s.open(editor,'sede',now);
+  const s=await createStore({registry:testRegistry({sede:fields})}),id=await s.open(editor,'sede',now);
   assert.equal(await code(()=>s.ingest(engine,id,'sede',undefined,cand,false,now)),'baseline_unverified',JSON.stringify(fields));
   assert.equal(await code(()=>s.ingest(engine,id,'sede',undefined,cand,false,now,{source:new Uint8Array(),baseline:{}})),'baseline_unverified');
   assert.equal((await s.read(editor,id,now)).entries.length,0);
  }
  // Control: a field the registry says nothing about is unaffected.
- const s=await D.createSimulatedDossierStore({registry:D.simulatedRegistry({sede:{facebook:{protected:true,retired:[]}}})}),id=await s.open(editor,'sede',now);
+ const s=await createStore({registry:testRegistry({sede:{facebook:{protected:true,retired:[]}}})}),id=await s.open(editor,'sede',now);
  assert.equal((await s.ingest(engine,id,'sede',undefined,cand,false,now)).appended,1);
 });
 
 test('O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor',async()=>{
- const registry=D.simulatedRegistry();
+ const registry=testRegistry();
  const {s,id,item}=await approved({registry});
  assert.equal((await proposeLinkChange(s,editor,id,snapshot,clinicBytes,now)).status,'ready_for_authorization');
- registry.set('sede',{web:{protected:false,retired:[url.toUpperCase()]}});
+ await registry.set('sede',{web:{protected:false,retired:[url.toUpperCase()]}});
  assert.equal((await editorQueue(s,editor,id,now)).find(i=>i.candidateId===item.candidateId)!.state,'invalidated');
  assert.deepEqual(await proposeLinkChange(s,editor,id,snapshot,clinicBytes,now),{status:'blocked',reason:'approval_invalidated',privateOnlyApproved:0});
  assert.equal(await code(async()=>s.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-bbb'},now,await rev(s,id))),'value_retired');
  // Lifting the retirement in the registry (an editorial act) is what restores it, not the engine.
- registry.set('sede',{});
+ await registry.set('sede',{});
  assert.equal((await proposeLinkChange(s,editor,id,snapshot,clinicBytes,now)).status,'ready_for_authorization');
 });
 
 // ================================================================ concurrency and atomicity
 test('Concurrencia: una aprobación decidida sobre una revisión anterior a un hallazgo se rechaza (revision_conflict)',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now,90,snapshot);
+ const s=await createStore(),id=await s.open(editor,'sede',now,90,snapshot);
  await ingestEngineCandidates(s,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
  const seen=await rev(s,id);
  const item=(await editorQueue(s,editor,id,now)).find(i=>i.field==='web')!;
@@ -385,11 +386,11 @@ test('Concurrencia: una aprobación decidida sobre una revisión anterior a un h
 });
 
 test('Concurrencia simulada: operaciones intercaladas en sus await se serializan con CAS; nada se pierde ni se duplica',async()=>{
- let storage!:D.MemoryStorage;
- const s=await D.createSimulatedDossierStore({onStorage:x=>{storage=x;}}),id=await s.open(editor,'sede',now);
+ let storage!:StorageHandle;
+ const s=await createStore({onStorage:x=>{storage=x;}}),id=await s.open(editor,'sede',now);
  // Every commit yields first, so all ten appends read the same head before any commits.
- let conflicts=0;const commit=storage.commit;
- storage.commit=async c=>{const ok=await commit(c);if(!ok)conflicts++;return ok;};
+ let conflicts=0;const commit=storage.storage.commit;
+ storage.storage.commit=async c=>{const ok=await commit(c);if(!ok)conflicts++;return ok;};
  storage.beforeCommit=()=>new Promise(r=>setImmediate(r));
  const ids=await Promise.all(Array.from({length:10},(_,i)=>s.append(engine,id,{kind:'observation',text:'n'+i},now)));
  assert.equal(new Set(ids).size,10,'distinct ids');
@@ -397,9 +398,9 @@ test('Concurrencia simulada: operaciones intercaladas en sus await se serializan
  const d=await s.read(editor,id,now);
  assert.equal(d.entries.length,10);
  assert.equal(d.revision,11);
- assert.equal(storage.headRow().value.version,11,'open + ten appends: one commit each, from version 0');
+ assert.equal((await storage.headRow()).value.version,11,'open + ten appends: one commit each, from version 0');
  // Two editors approve different values of the same field on the same revision: exactly one wins.
- const t=await D.createSimulatedDossierStore({onStorage:x=>{x.beforeCommit=()=>new Promise(r=>setImmediate(r));}}),it=await t.open(editor,'sede',now,90,snapshot);
+ const t=await createStore({onStorage:x=>{x.beforeCommit=()=>new Promise(r=>setImmediate(r));}}),it=await t.open(editor,'sede',now,90,snapshot);
  await t.ingest(engine,it,'sede',snapshot,[{kind:'candidate',field:'web',value:url,sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]},
   {kind:'candidate',field:'web',value:'https://otra.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now,
   {source:clinicBytes,baseline:{web:{current:OLD,protected:false,retired:[]}}});
@@ -411,50 +412,55 @@ test('Concurrencia simulada: operaciones intercaladas en sus await se serializan
 });
 
 test('Concurrencia simulada: transiciones sobre expedientes distintos también se serializan por la versión de cabecera (ids únicos, contadores exactos)',async()=>{
- let storage!:D.MemoryStorage;
- const s=await D.createSimulatedDossierStore({onStorage:x=>{storage=x;}});
+ let storage!:StorageHandle;
+ const s=await createStore({onStorage:x=>{storage=x;}});
  const a=await s.open(editor,'sede',now),b=await s.open(editor,'otra-sede',now);
  storage.beforeCommit=()=>new Promise(r=>setImmediate(r));
  const ids=await Promise.all([a,b,a,b,a,b].map((id,i)=>s.append(engine,id,{kind:'observation',text:'n'+i},now)));
  assert.equal(new Set(ids).size,6,'entry ids are global: no two dossiers get the same id');
  storage.beforeCommit=undefined;
- assert.equal(storage.headRow().value.counters.entry,6);
- const restored=await D.restoreSimulatedDossierStore(await s.serialize(editor,now));
+ assert.equal((await storage.headRow()).value.counters.entry,6);
+ const restored=await restoreStore(await s.serialize(editor,now));
  assert.equal((await restored.read(editor,a,now)).entries.length+(await restored.read(editor,b,now)).entries.length,6);
 });
 
 test('Atomicidad: una transición que falla una precondición no aplica nada',async()=>{
- const storage=D.memoryStorage({value:{version:0,lastTime:null,counters:{dossier:0,entry:0}},seal:'x'});
+ // H37: run against the storage of either backend (A: memory, B: D1/Miniflare), through the port.
+ let h!:StorageHandle;
+ await createStore({onStorage:x=>{h=x;}});
+ const storage=h.storage,sx=(c:string)=>c.repeat(64),keyId='fixture:atomicity',audit={op:'open',outcome:'ok',role:'editor'};
+ const headAt=(version:number,dossier:number,manifest:Record<string,{revision:number;seal:string}>={})=>({value:{version,lastTime:0,counters:{dossier,entry:0}},manifest,seal:sx('a'),keyId});
  const dossier={schemaVersion:1 as const,dossierId:'dos-0001',slug:'sede',openedAt:now.toISOString(),retentionUntil:later(1).toISOString(),revision:1,entries:[]};
- assert.equal(await storage.commit({expectedVersion:0,head:{value:{version:1,lastTime:0,counters:{dossier:1,entry:0}},seal:'y'},writes:[{write:{kind:'put',dossier,expectedRevision:null},seal:'z'}]}),true);
+ assert.equal(await storage.commit({expectedVersion:0,head:headAt(1,1),keyId,audit,writes:[{write:{kind:'put',dossier,expectedRevision:null},seal:sx('b')}]}),true);
  // Second write is fine, third has a stale revision: the whole commit is refused, the first write included.
  const other={...dossier,dossierId:'dos-0002',slug:'otra'};
- assert.equal(await storage.commit({expectedVersion:1,head:{value:{version:2,lastTime:0,counters:{dossier:2,entry:0}},seal:'y'},
-  writes:[{write:{kind:'put',dossier:other,expectedRevision:null},seal:'z'},{write:{kind:'put',dossier:{...dossier,revision:2},expectedRevision:7},seal:'z'}]}),false);
- assert.equal(storage.rows.has('dos-0002'),false);
- assert.equal(storage.headRow().value.version,1);
+ assert.equal(await storage.commit({expectedVersion:1,head:headAt(2,2),keyId,audit,
+  writes:[{write:{kind:'put',dossier:other,expectedRevision:null},seal:sx('c')},{write:{kind:'put',dossier:{...dossier,revision:2},expectedRevision:7},seal:sx('d')}]}),false);
+ assert.equal(await h.row('dos-0002'),undefined);
+ assert.equal((await h.headRow()).value.version,1);
  // A new dossier with a slug already taken is refused (the D1 UNIQUE constraint).
- assert.equal(await storage.commit({expectedVersion:1,head:{value:{version:2,lastTime:0,counters:{dossier:2,entry:0}},seal:'y'},
-  writes:[{write:{kind:'put',dossier:{...other,slug:'sede'},expectedRevision:null},seal:'z'}]}),false);
+ assert.equal(await storage.commit({expectedVersion:1,head:headAt(2,2),keyId,audit,
+  writes:[{write:{kind:'put',dossier:{...other,slug:'sede'},expectedRevision:null},seal:sx('e')}]}),false);
+ assert.equal((await h.headRow()).value.version,1);
 });
 
 // ================================================================ integrity at rest
 test('Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan',async()=>{
- let storage!:D.MemoryStorage;
- const s=await D.createSimulatedDossierStore({onStorage:x=>{storage=x;}});
+ let storage!:StorageHandle;
+ const s=await createStore({onStorage:x=>{storage=x;}});
  const a=await s.open(editor,'sede',now,30),b=await s.open(editor,'otra',now,365);
- const row=storage.rows.get(a)!;
- storage.rows.set(a,{...row,value:{...row.value,retentionUntil:later(300).toISOString()}});
+ const row=(await storage.row(a))!;
+ await storage.setRow(a,{...row,value:{...row.value,retentionUntil:later(300).toISOString()}});
  assert.equal(await code(()=>s.read(editor,a,now)),'integrity_failure');
- storage.rows.set(a,row);
+ await storage.setRow(a,row);
  assert.equal((await s.read(editor,a,now)).dossierId,a);
- storage.rows.set(a,storage.rows.get(b)!);
+ await storage.setRow(a,(await storage.row(b))!);
  assert.equal(await code(()=>s.read(editor,a,now)),'integrity_failure','a row stored under another id');
- storage.rows.set(a,row);
- const head=storage.headRow();
- storage.setHeadRow({...head,value:{...head.value,lastTime:0}});
+ await storage.setRow(a,row);
+ const head=await storage.headRow();
+ await storage.setHeadRow({...head,value:{...head.value,lastTime:0}});
  assert.equal(await code(()=>s.read(editor,a,now)),'integrity_failure','the clock cannot be rewound at rest');
- storage.setHeadRow(head);
+ await storage.setHeadRow(head);
  assert.equal((await s.read(editor,a,now)).dossierId,a);
 });
 

@@ -1,7 +1,8 @@
 import {resealedExport} from './h31-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSimulatedDossierStore,dossierLimits,DossierError,restoreSimulatedDossierStore,type DossierActor,type DossierStore} from '../../scripts/clinics/private-dossier.ts';
+import {dossierLimits,DossierError,type DossierActor,type DossierStore} from '../../scripts/clinics/private-dossier.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // H31.1 — private dossier contracts. Local, pure, simulated persistence. Synthetic markers only.
 const t0=new Date('2026-11-29T12:00:00Z');
@@ -12,7 +13,7 @@ const open=async(store:DossierStore,slug='sede-uno')=>await store.open(editor,sl
 const web=(value:string)=>({kind:'candidate' as const,field:'web' as const,value,sourceRef:'s1'});
 
 test('H31.1 roles: engine writes candidates and evidence but cannot read; viewer reads only; editor decides',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  const c1=await store.append(engine,id,web('https://a.example.org/'),t0);
  await store.append(engine,id,{kind:'raw_evidence',sourceRef:'s1',content:'PRIVATE_MARKER_RAW'},t0);
@@ -32,7 +33,7 @@ test('H31.1 roles: engine writes candidates and evidence but cannot read; viewer
 });
 
 test('H31.1 entries are strictly validated: unknown keys and kinds, bad types, controls and oversize are refused',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  const bad:unknown[]=[null,[],'x',{kind:'candidate'},{kind:'other'},{...web('https://a.example.org/'),extra:1},{...web('https://a.example.org/'),id:'e-0001'},
   {...web('https://a.example.org/'),field:'telefono9'},{...web('https://a.example.org/'),value:''},{...web('https://a.example.org/'),value:'https://a.example.org/\u0000'},
@@ -52,7 +53,7 @@ test('H31.1 entries are strictly validated: unknown keys and kinds, bad types, c
 });
 
 test('H31.1 a link candidate must already be a public, parameter-free, non-shortened href; the rejected value is never stored or echoed',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  for(const [field,value] of [['web','https://a.example.org/?token=PRIVATE_MARKER_TOKEN'],['web','https://user:PRIVATE_MARKER_PW@a.example.org/'],['web','https://a.example.org/#PRIVATE_MARKER_HASH'],
   ['web','http://a.example.org/'],['web','https://bit.ly/abc'],['facebook','https://facebook.com/page?ref=PRIVATE_MARKER_REF'],['instagram','javascript:alert(1)']] as const){
@@ -68,7 +69,7 @@ test('H31.1 a link candidate must already be a public, parameter-free, non-short
 });
 
 test('H31.1 decisions are append-only, the latest wins, and only one approved value can exist per field',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  const a=await store.append(engine,id,web('https://a.example.org/'),t0),b=await store.append(engine,id,web('https://b.example.org/'),t0);
  const decide=async(candidateId:string,outcome:'approve'|'reject')=>await store.append(editor,id,{kind:'decision',candidateId,outcome,reviewRef:'review-two'},t0);
@@ -88,7 +89,7 @@ test('H31.1 decisions are append-only, the latest wins, and only one approved va
 });
 
 test('H31.1 only web, facebook and instagram can ever appear in the approved patch; other approved fields stay private',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  const ids:string[]=[];
  for(const [field,value] of [['telefono1','2222-3333'],['telefono2','2222-4444'],['whatsapp','8888-1111'],['nombre','Nombre'],['zona','Zona'],['direccion','Calle'],['provincia','Heredia'],['ubicacion','9.9,-84.1']])
@@ -101,7 +102,7 @@ test('H31.1 only web, facebook and instagram can ever appear in the approved pat
 });
 
 test('H31.1 retention is explicit: expired dossiers refuse every operation and are purged whole',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede-corta',t0,30);
  await store.append(engine,id,web('https://a.example.org/'),t0);
  assert.equal((await store.read(editor,id,day(29))).entries.length,1);
@@ -117,23 +118,23 @@ test('H31.1 retention is explicit: expired dossiers refuse every operation and a
 });
 
 test('H31.1 limits: dossiers per store and entries per dossier',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  for(let i=0;i<dossierLimits.maxDossiers;i++)await store.open(editor,'sede-'+i,t0);
  assert.equal(await code(async()=>await store.open(editor,'una-mas',t0)),'dossier_limit');
- const small=await createSimulatedDossierStore();
+ const small=await createStore();
  const id=await open(small);
  for(let i=0;i<dossierLimits.maxEntries;i++)await small.append(engine,id,{kind:'observation',text:'n'+i},t0);
  assert.equal(await code(async()=>await small.append(engine,id,{kind:'observation',text:'x'},t0)),'entry_limit');
 });
 
 test('H31.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await open(store);
  const a=await store.append(engine,id,web('https://a.example.org/'),t0);
  await store.append(editor,id,{kind:'informant',contact:{name:'PRIVATE_MARKER_NAME',email:'x@example.invalid'}},t0);
  await store.append(editor,id,{kind:'decision',candidateId:a,outcome:'approve',reviewRef:'review-four'},t0);
  const text=await store.serialize(editor,t0);
- const restored=await restoreSimulatedDossierStore(text);
+ const restored=await restoreStore(text);
  assert.deepEqual(await restored.read(editor,id,t0),await store.read(editor,id,t0));
  assert.equal(await restored.serialize(editor,t0),text,'a restore is lossless and deterministic');
  // Counters survive, so a new entry never reuses an old identifier.
@@ -156,19 +157,19 @@ test('H31.1 simulated persistence round-trips through the same validation; any t
   mutate(x=>{x.counters.entry='1';}),
   mutate(x=>{x.lastTime=null;}),
   mutate(x=>{x.dossiers[0].revision=0;})])
-  assert.equal(await code(async()=>await restoreSimulatedDossierStore(await tampered)),'invalid_snapshot',String(await tampered).slice(0,60));
+  assert.equal(await code(async()=>await restoreStore(await tampered)),'invalid_snapshot',String(await tampered).slice(0,60));
  // Two effective approvals for one field cannot be smuggled in by editing the snapshot.
- const two=await createSimulatedDossierStore();
+ const two=await createStore();
  const d2=await open(two);
  const x1=await two.append(engine,d2,web('https://a.example.org/'),t0),x2=await two.append(engine,d2,web('https://b.example.org/'),t0);
  await two.append(editor,d2,{kind:'decision',candidateId:x1,outcome:'approve',reviewRef:'review-five'},t0);
  const forged=await resealedExport(await two.serialize(editor,t0),x=>{
   x.dossiers[0].entries.push({kind:'decision',id:'e-0fe0',candidateId:x2,outcome:'approve',reviewRef:'review-five'});});
- assert.equal(await code(async()=>await restoreSimulatedDossierStore(forged)),'invalid_snapshot');
+ assert.equal(await code(async()=>await restoreStore(forged)),'invalid_snapshot');
 });
 
 test('H31.1 the audit trail and every error hold fixed codes only, never values, slugs or identifiers',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede-PRIVATE-marker'.toLowerCase(),t0);
  await store.append(engine,id,web('https://a.example.org/'),t0);
  await store.append(editor,id,{kind:'informant',contact:{name:'PRIVATE_MARKER_NAME',phone:'8888-0000',email:'private@example.invalid'}},t0);

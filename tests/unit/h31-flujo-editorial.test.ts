@@ -1,19 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createSimulatedDossierStore,DossierError,type DossierActor,type DossierStore} from '../../scripts/clinics/private-dossier.ts';
+import {DossierError,type DossierActor,type DossierStore} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import {inspectClinicDocument} from '../../scripts/clinics/clinic-frontmatter.ts';
 import {planSimulatedGitObjects} from '../../scripts/clinics/plan-simulated-git-objects.ts';
 import {planSimulatedGitRef} from '../../scripts/clinics/plan-simulated-git-ref.ts';
 import {planSimulatedDraftPr} from '../../scripts/clinics/plan-simulated-draft-pr.ts';
 import {anchor,clinicBytes,clinicText,engineResult,now,operationId,withGit} from './h31-fixture.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // H31.3 — simulated editorial flow: engine candidates → private dossier → editor → link-only projection.
 const engine:DossierActor={role:'engine',id:'engine-bot'},editor:DossierActor={role:'editor',id:'editor-one'},viewer:DossierActor={role:'viewer',id:'viewer-one'};
 const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return e instanceof DossierError?e.code:'other';}};
 async function setup(snapshot=withGit(base=>base.snapshot)){
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now,90,snapshot);
  const summary=await ingestEngineCandidates(store,engine,id,await engineResult(anchor,snapshot),now,clinicBytes);
  return {store,id,summary,queue:async()=>await editorQueue(store,editor,id,now)};
@@ -35,7 +36,7 @@ test('H31.3 every engine candidate reaches the dossier as a private pending item
 });
 
 test('H31.3 nobody but the engine role ingests; the engine cannot decide or read back',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  const result=await engineResult();
  for(const actor of [editor,viewer])assert.equal(await code(async()=>await ingestEngineCandidates(store,actor,id,result,now)),'not_permitted');
@@ -122,7 +123,7 @@ test('H31.3 nothing, only private approvals, a revocation, stale sources and no-
   const sameBytes=new TextEncoder().encode(same);
   const snapshot={...base.snapshot,blobSha:base.hash(sameBytes)};
   assert.deepEqual(await proposeLinkChange(store,editor,id,snapshot,sameBytes,now),{status:'blocked',reason:'snapshot_mismatch',privateOnlyApproved:2});
-  const noOp=await createSimulatedDossierStore();
+  const noOp=await createStore();
   const noOpId=await noOp.open(editor,'sede',now,90,snapshot);
   await noOp.ingest(engine,noOpId,'sede',snapshot,[{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]}],false,now,
    {source:sameBytes,baseline:{web:{current:'https://sede.example.org/',protected:false,retired:[]}}});
@@ -134,7 +135,7 @@ test('H31.3 nothing, only private approvals, a revocation, stale sources and no-
 });
 
 test('H31.3 hostile engine output is dropped before storage: query strings, shorteners and credentials never enter the dossier',async()=>{
- const store=await createSimulatedDossierStore();
+ const store=await createStore();
  const id=await store.open(editor,'sede',now);
  const base=await engineResult();
  const hostile={...base,socialReviews:{facebook:{...base.socialReviews.facebook!,candidates:['https://facebook.com/x?ref=PRIVATE_MARKER_QUERY_TOKEN']},

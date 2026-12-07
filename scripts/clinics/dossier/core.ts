@@ -67,7 +67,11 @@ export type DossierErrorCode='invalid_actor'|'not_permitted'|'invalid_slug'|'inv
  'entry_limit'|'value_not_allowed'|'unknown_candidate'|'conflicting_approval'|'invalid_retention'|'invalid_snapshot'|'duplicate_slug'|'branch_mismatch'|'snapshot_mismatch'|
  'baseline_mismatch'|'baseline_unverified'|
  // H36 (F4.0)
- 'revision_conflict'|'precondition_required'|'protection_mismatch'|'retirement_mismatch'|'value_retired'|'integrity_failure'|'rollback_detected';
+ 'revision_conflict'|'precondition_required'|'protection_mismatch'|'retirement_mismatch'|'value_retired'|'integrity_failure'|'rollback_detected'|
+ // H37 (F4.1): infrastructure outcomes, distinct from a CAS conflict and from a rule. Every one but
+ // `commit_outcome_unknown` means NOTHING was applied; that one means the outcome could not be
+ // established and the caller must re-read before retrying (see ADR-F4-002).
+ 'storage_unavailable'|'storage_constraint'|'commit_outcome_unknown'|'audit_unavailable';
 /** Only a fixed code; never a value, slug, identifier or marker. */
 export class DossierError extends Error{readonly code:DossierErrorCode;constructor(code:DossierErrorCode){super(code);this.code=code;}}
 
@@ -88,11 +92,43 @@ export const needsCommit=(current:StoreHead,plan:Plan<unknown>)=>plan.writes.len
  plan.head.counters.dossier!==current.counters.dossier||plan.head.counters.entry!==current.counters.entry;
 
 // ---------------------------------------------------------------- protection registry records
-/** Editorial protections and retirements per field, as the protection registry (migration 0003
- * or equivalent) records them. Never the engine's word (H35 O-1). */
-export type FieldProtection={protected:boolean;retired:readonly string[]};
-export type RegistryRecord={source:'registry'|'simulated_empty';fields:Partial<Record<CandidateField,FieldProtection>>};
+/** Editorial protections and retirements per field, as the protection registry records them.
+ * Never the engine's word (H35 O-1).
+ *
+ * H37 (ADR-F4-002): a registry keeps no retired VALUE, only retirement MARKS (sha256 digests), so
+ * a persistent registry never stores a raw URL or phone. Three kinds of mark exist:
+ * - `equiv:` the digest of the field's equivalence key (`fieldRetirementKey`), or of the exact
+ *   value when the field has no key. Two values share it exactly when `equivalentValue` holds, so
+ *   comparing marks is the same rule as comparing values (H36);
+ * - `href0003:` and `host0003:` the keys migration 0003 (`admin_link_retirements`) already stores
+ *   for link fields: the parsed review href and its host. A host mark retires every link on that host.
+ * A value is retired when ANY of its marks is in the record. */
+export type RetirementMark=string;
+/** `protected:null`: the registry knows retirements of the field but not whether it is protected
+ * (migration 0003 records retirements only). The run's declaration is then not compared, and the
+ * field is still closed to a run without a baseline when it has a retirement (H37, ADR-F4-002). */
+export type FieldProtection={protected:boolean|null;retired:readonly RetirementMark[]};
+/** `revision` is an opaque concurrency token of the registry for that sede: the service commits
+ * under it, so an approval never lands on a registry that changed after it was read (H37). The
+ * rules never read it. */
+export type RegistryRecord={source:'registry'|'simulated_empty';fields:Partial<Record<CandidateField,FieldProtection>>;revision?:string};
 export const emptyRegistryRecord=():RegistryRecord=>({source:'simulated_empty',fields:{}});
+const sha256=(text:string)=>createHash('sha256').update(text).digest('hex');
+/** The equivalence mark of one value of one field (what a registry stores instead of the value). */
+export function retirementMark(field:CandidateField,value:string):RetirementMark{
+ const key=fieldRetirementKey(field,value);
+ return 'equiv:'+sha256('vet24:dossier:retired:v1\0'+field+'\0'+(key===null?'r:'+value:'k:'+key));
+}
+/** Every mark a value matches: its equivalence mark and, for a link field, the 0003 href and host keys. */
+export function retirementMarks(field:CandidateField,value:string):RetirementMark[]{
+ const marks=[retirementMark(field,value)];
+ const url=isLinkField(field)?parsedClinicReviewHref(field,value):null;
+ if(url){
+  marks.push('href0003:'+sha256('vet24:retired:href:v1\0'+url.href));
+  marks.push('host0003:'+sha256('vet24:retired:host:v1\0'+url.hostname.replace(/^www\./,'').replace(/\.$/,'')));
+ }
+ return marks;
+}
 
 // ---------------------------------------------------------------- validation helpers
 const DAY=86_400_000;
@@ -274,7 +310,8 @@ export function candidateStates(entries:readonly DossierEntry[],registry?:Regist
  return state;
 }
 export function registryRetires(registry:RegistryRecord,field:CandidateField,value:string){
- return (registry.fields[field]?.retired??[]).some(v=>equivalentValue(field,v,value));
+ const retired=new Set(registry.fields[field]?.retired??[]);
+ return retired.size>0&&retirementMarks(field,value).some(m=>retired.has(m));
 }
 function approvedFieldOf(entries:readonly DossierEntry[],registry?:RegistryRecord):Map<string,CandidateField>{
  const approved=new Map<string,CandidateField>();
@@ -319,8 +356,10 @@ export function checkRunAgainstRegistry(baseline:RunBaseline,registry:RegistryRe
    continue;
   }
   if(!plain(declared)||typeof declared.protected!=='boolean'||!Array.isArray(declared.retired))throw new DossierError('baseline_unverified');
-  if(declared.protected!==known.protected)throw new DossierError('protection_mismatch');
-  if(known.retired.some(v=>!declared.retired.some(r=>typeof r==='string'&&equivalentValue(field,r,v))))throw new DossierError('retirement_mismatch');
+  if(known.protected!==null&&declared.protected!==known.protected)throw new DossierError('protection_mismatch');
+  // Every registry mark must be matched by a value the run declares retired (an equivalent form counts).
+  const declaredMarks=new Set(declared.retired.flatMap(r=>typeof r==='string'?retirementMarks(field,r):[]));
+  if(known.retired.some(m=>!declaredMarks.has(m)))throw new DossierError('retirement_mismatch');
  }
 }
 
@@ -556,4 +595,5 @@ export function canonicalJson(value:unknown):string{
  throw new DossierError('invalid_snapshot');
 }
 /** Integrity domains. Each tag is bound to what it covers and cannot be replayed elsewhere. */
-export const INTEGRITY_DOMAINS={head:'vet24:dossier:head:v1',row:'vet24:dossier:row:v1',export:'vet24:dossier:export:v1'} as const;
+// H37: the head tag covers the head AND its row manifest (ADR-F4-002), hence v2.
+export const INTEGRITY_DOMAINS={head:'vet24:dossier:head:v2',row:'vet24:dossier:row:v1',export:'vet24:dossier:export:v1'} as const;

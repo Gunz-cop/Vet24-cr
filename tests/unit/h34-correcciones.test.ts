@@ -15,6 +15,7 @@ import {acquireSource} from '../../scripts/clinics/acquire-source.ts';
 import {linkSemanticIssue} from '../../scripts/clinics/link-semantic-gate.ts';
 import {publishedProvinces} from '../../src/lib/provinces.ts';
 import type {SimulationResult} from '../../scripts/clinics/simulate-clinic.ts';
+import {createStore,restoreStore,testRegistry,type StoreOptions,type StorageHandle} from '../helpers/dossier-backend.ts';
 
 // H34 — regressions for the H33 findings. Each H33 counterexample is kept unchanged in
 // docs/admin/auditorias/h33-contraejemplos.test.ts as historical evidence; the tests here assert
@@ -30,7 +31,7 @@ const entity={'@type':'VeterinaryCare',name:anchor.name,address:{addressLocality
 const transport=async(u:string)=>({status:200,finalUrl:u,contentType:'application/ld+json',body:Buffer.from(JSON.stringify(entity))});
 const run=(currentWeb:Record<string,unknown>,t:Date=now)=>simulateClinic({target:'sede',catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],
  allowedUrls:new Set([url]),currentPhone:{current:'2222-1111'},currentWeb:currentWeb as never,editorialSnapshot:snapshot,now:t},transport);
-const bound=async()=>{const store=await D.createSimulatedDossierStore();return {store,id:await store.open(editor,'sede',now,90,snapshot)};};
+const bound=async()=>{const store=await createStore();return {store,id:await store.open(editor,'sede',now,90,snapshot)};};
 // H36: an approval in a bound dossier names the revision it was decided on.
 const rev=async(store:D.DossierStore,id:string,t:Date=now)=>({expectedRevision:(await store.read(editor,id,t)).revision});
 const code=async(fn:()=>unknown)=>{try{await fn();return null;}catch(e){return (e as {code?:string}).code??'other';}};
@@ -95,7 +96,7 @@ test('H33-01 una ingesta directa en un expediente ligado sin verificación, o co
 
 test('H33-01 la protección sale de las decisiones del expediente: un valor vigente aprobado exige protectedDecision',async()=>{
  // Dossier not bound to a snapshot: only the protection rule applies.
- const store=await D.createSimulatedDossierStore(),id=await store.open(editor,'sede',now);
+ const store=await createStore(),id=await store.open(editor,'sede',now);
  const first=await simulateClinic({target:'sede',catalog:[anchor,other],requests:[{id:'s1',url,provenanceId:'p1',reuse:'public_fact'}],allowedUrls:new Set([url]),
   currentPhone:{current:'2222-1111'},currentWeb:{current:OLD,candidateSourceIds:['s1']},now},transport);
  await ingestEngineCandidates(store,engine,id,first,now);
@@ -150,7 +151,7 @@ test('H33-02b (invertido) evidencia negativa posterior invalida la aprobación s
  assert.deepEqual(await proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2),{status:'blocked',reason:'approval_invalidated',privateOnlyApproved:0});
  assert.deepEqual(await store.approvedLinkPatch(editor,id,t2),{});
  // The state survives serialization and the strict restore.
- const restored=await D.restoreSimulatedDossierStore(await store.serialize(editor,t2));
+ const restored=await restoreStore(await store.serialize(editor,t2));
  assert.equal((await editorQueue(restored,editor,id,t2)).find(i=>i.field==='web')!.state,'invalidated');
  // Only a LATER human decision approves it again; a later rejection still revokes it.
  await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-bbb'},t2,await rev(store,id,t2));
@@ -167,7 +168,7 @@ test('H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aproba
  await ingestEngineCandidates(store,engine,id,await run({current:OLD,candidateSourceIds:['s1']}),now,clinicBytes);
  const item=(await editorQueue(store,editor,id,now)).find(i=>i.field==='web')!;
  await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now,await rev(store,id,now));
- const unbound=await D.createSimulatedDossierStore(),u=await unbound.open(editor,'otra',now);
+ const unbound=await createStore(),u=await unbound.open(editor,'otra',now);
  await unbound.append(engine,u,{kind:'finding',field:'facebook',reason:'retired_value',values:[url]},now);
  const states=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',complete:true,values:['https://otro.example.org/']}]);
  assert.equal(states.get(item.candidateId),'approve');
@@ -192,10 +193,10 @@ test('H33-02a un acortador vigente sin candidato es un hallazgo negativo con su 
 // ---------------------------------------------------------------- H33-03
 test('H33-03 (invertido) las operaciones rechazadas no envenenan el reloj',async()=>{
  const future=later(3650);
- const a=await D.createSimulatedDossierStore(),ida=await a.open(editor,'sede',now);
+ const a=await createStore(),ida=await a.open(editor,'sede',now);
  assert.equal(await code(async()=>await a.append(viewer,ida,{kind:'observation',text:'x'},future)),'not_permitted');
  await assert.doesNotReject(async()=>await a.append(editor,ida,{kind:'observation',text:'ok'},now));
- const b=await D.createSimulatedDossierStore();
+ const b=await createStore();
  assert.equal(await code(async()=>await b.open(editor,'BAD SLUG',future)),'invalid_slug');
  await assert.doesNotReject(async()=>await b.open(editor,'sede',now));
  assert.equal(await code(async()=>await b.open(viewer,'otra',future)),'not_permitted');
@@ -208,7 +209,7 @@ test('H33-03 (invertido) las operaciones rechazadas no envenenan el reloj',async
 // (`expiredSeen`). That was the H35-02 defect. The irreversibility is now bound to the ACCEPTED
 // clock: a refusal leaves no effect, and an accepted operation past the retention fixes it.
 test('H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptado; un rechazo no deja efectos',async()=>{
- const c=await D.createSimulatedDossierStore(),idc=await c.open(editor,'sede',now),other=await c.open(editor,'otra',now);
+ const c=await createStore(),idc=await c.open(editor,'sede',now),other=await c.open(editor,'otra',now);
  const future=later(3650);
  assert.equal(await code(async()=>await c.read(viewer,idc,future)),'dossier_expired');
  assert.equal(await code(async()=>await c.read(viewer,idc,now)),null,'a refusal is not an observation: nothing to resurrect');
@@ -219,7 +220,7 @@ test('H33-03 → H35-02 un vencimiento solo es irreversible con el reloj aceptad
  assert.deepEqual(exported.dossiers.map((d:{slug:string})=>d.slug),['sede','otra'],'nothing was hidden from the export');
  assert.equal(await c.purgeExpired(editor,now),0,'and nothing is purged before its retention');
  // An accepted operation still advances the clock, and an expiry it carries is irreversible.
- const d=await D.createSimulatedDossierStore(),idd=await d.open(editor,'sede',now,1),keep=await d.open(editor,'otra',now,365);
+ const d=await createStore(),idd=await d.open(editor,'sede',now,1),keep=await d.open(editor,'otra',now,365);
  await d.read(editor,keep,later(2));
  assert.equal(await code(async()=>await d.read(editor,idd,later(2))),'dossier_expired');
  assert.equal(await code(async()=>await d.read(editor,idd,now)),'invalid_clock','no earlier clock revives it');
@@ -296,7 +297,7 @@ test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente a
  const rejected=['https://wa.me/50688881111','https://t.me/juan_perez_vet','https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit',
   'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view','https://www.google.com/maps/place/Clinica+Perez','https://example.org/contacto/maria-perez-88881111'];
  for(const v of rejected){
-  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+  const s=await createStore(),id=await s.open(editor,'sede',now);
   assert.equal(await code(async()=>await s.append(engine,id,{kind:'candidate',field:'web',value:v,sourceRef:'s1'},now)),'value_not_allowed',v);
  }
  const cases:[('web'|'facebook'|'instagram'),string,string|null][]=[
@@ -313,14 +314,14 @@ test('H33-05 (invertido) la puerta de enlaces rechaza familias semánticamente a
 });
 
 test('H33-05 una URL que pasa la puerta sigue exigiendo la decisión humana',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ const s=await createStore(),id=await s.open(editor,'sede',now);
  await s.append(engine,id,{kind:'candidate',field:'web',value:'https://sede.example.org/',sourceRef:'s1'},now);
  assert.deepEqual((await editorQueue(s,editor,id,now)).map(i=>i.state),['pending']);
  assert.deepEqual(await s.approvedLinkPatch(editor,id,now),{});
  // Stored values that the stricter gate now refuses invalidate a restored snapshot (strict restore).
  const raw=JSON.parse(await s.serialize(editor,now));
  const legacy={schemaVersion:1,counters:raw.counters,dossiers:raw.dossiers.map((d:{entries:{value?:string}[]})=>({...d,entries:d.entries.map(e=>({...e,value:'https://wa.me/50688881111'}))}))};
- assert.equal(await code(async()=>await D.restoreSimulatedDossierStore(JSON.stringify(legacy))),'invalid_snapshot');
+ assert.equal(await code(async()=>await restoreStore(JSON.stringify(legacy))),'invalid_snapshot');
 });
 
 // ---------------------------------------------------------------- H33-06
@@ -401,7 +402,7 @@ test('H33-09 M07 la cobertura de una corrida interrumpida no cuenta candidatos d
 });
 
 test('H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas',async()=>{
- const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+ const s=await createStore(),id=await s.open(editor,'sede',now);
  const entries=[{kind:'candidate' as const,field:'web' as const,value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]},
   {kind:'finding' as const,field:'web' as const,reason:'retired_link' as const,values:[OLD]}];
  assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,true,now),{appended:0,skippedNotAllowed:0,skippedCapacity:0});

@@ -2,7 +2,7 @@ name: Stack verification
 
 on:
   push:
-    branches: [main, stack/astro-7, fix/h32-consolidacion-motor, feat/f4-0-dossier-domain]
+    branches: [main, stack/astro-7, fix/h32-consolidacion-motor, feat/f4-0-dossier-domain, feat/f4-1-dossier-d1]
   pull_request:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run test:admin:worker
+      # H37: the same dossier contract against the D1 adapter on Miniflare's LOCAL D1 (no remote resource).
+      - run: npm run test:dossier:d1
       - run: node scripts/clinics/audit-catalog.ts HEAD > clinic-audit.json
       - run: node -e 'const r=JSON.parse(require("node:fs").readFileSync("clinic-audit.json","utf8")); console.log(JSON.stringify({clinicCount:r.clinicCount,parsedCount:r.parsedCount,errorCount:r.errorCount,warningCount:r.warningCount,byCode:r.byCode,coverage:r.coverage},null,2))'
       - uses: actions/upload-artifact@v4
