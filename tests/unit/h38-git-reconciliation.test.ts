@@ -5,7 +5,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {Miniflare} from 'miniflare';
+import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {applyPrivateDossierSchema, d1Registry, createD1DossierStore, d1DatabaseClock, d1Storage, D1_COMMIT_LOG_WINDOW} from '../../scripts/clinics/dossier/d1.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
@@ -545,12 +545,12 @@ test('H38 recovery binds the full reprojected plan to the reserved intention', a
 
 test('H38 reopens persisted Miniflare and Git after interruption without dispatching again', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'vet24-h38-d1-'));
-  const open = () => new Miniflare({
+  const open = () => new Miniflare(convertV4MiniflareOptions({name: 'h38-restart',
     modules: true,
     script: "export default {fetch() {return new Response('fixture')}}",
     d1Databases: {DB: 'h38-persisted'},
     d1Persist: directory,
-  });
+  }));
   let instance = open();
   t.after(async () => { await instance.dispose(); rmSync(directory, {recursive: true, force: true}); });
   const initial = await instance.getD1Database('DB') as unknown as D1Database;
