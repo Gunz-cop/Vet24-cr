@@ -71,15 +71,25 @@ export const reused = h37.filter(m => !campaign.some(x => x.id === m[0])).map(m 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function run(root, files, names, useD1) {
   const args = ['--test', '--test-timeout=120000', '--test-reporter=tap'];
-  if (names?.length) args.push('--test-name-pattern=' + names.map(escape).join('|'));
+  const pattern = names?.length ? new RegExp(names.map(escape).join('|')) : null;
+  const paths = files.map(n => 'tests/unit/' + n + '.test.ts');
+  // Prefer the archived killing witnesses. If a name is dynamic or shared,
+  // keep the original list so the test can still be discovered.
+  const byName = (name) => paths.filter(file => readFileSync(join(root, file), 'utf8').includes(name));
+  const candidates = pattern ? names.map(byName) : [];
+  const selectedFiles = candidates.length && candidates.every(matches => matches.length)
+    ? [...new Set(candidates.flat())] : paths;
+  if (pattern) args.push('--test-name-pattern=' + pattern.source);
   else if (useD1) args.push('--test-skip-pattern=un expediente lleno sigue registrando|sin espacio, una corrida registra|limits: dossiers per store');
-  const test = spawnSync(process.execPath, [...args, ...files.map(n => 'tests/unit/' + n + '.test.ts')], {
+  const test = spawnSync(process.execPath, [...args, ...selectedFiles], {
     cwd: root, encoding: 'utf8', timeout: 180000, maxBuffer: 16 << 20,
     env: {...process.env, ...(useD1 ? {VET24_DOSSIER_BACKEND: 'd1'} : {})},
   });
   const output = test.stdout ?? '';
   const failures = [...output.matchAll(/^not ok \d+ - (.+)$/gm)].map(m => m[1]);
-  const selected = Number(output.match(/^# tests (\d+)/m)?.[1] ?? 0) - Number(output.match(/^# skipped (\d+)/m)?.[1] ?? 0);
+  const selected = pattern
+    ? [...output.matchAll(/^# Subtest: (.+)$/gm)].filter(match => pattern.test(match[1])).length
+    : Number(output.match(/^# tests (\d+)/m)?.[1] ?? 0) - Number(output.match(/^# skipped (\d+)/m)?.[1] ?? 0);
   const infrastructure = test.error || test.status === null || /hookFailed|ERR_MODULE_NOT_FOUND|ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX|SyntaxError:|testTimeoutFailure/.test(output) ||
     failures.some(name => name.startsWith('tests/unit/')) || selected === 0;
   return {outcome: infrastructure || (test.status !== 0 && failures.length === 0) ? 'invalid_run' : test.status === 0 ? 'survived' : 'killed',
@@ -110,11 +120,18 @@ if (import.meta.main) {
     if (matches === 1 && m.find !== m.replace) {
       writeFileSync(path, original.replace(m.find, () => m.replace));
       try {
-        const sim = m.name ? null : run(root, m.tests, m.archived.killedBy, false);
+        let sim = m.name ? null : run(root, m.tests, m.archived.killedBy, false);
+        if (sim && sim.outcome !== 'killed' && m.archived.simulated === 'killed' && m.archived.killedBy?.length) {
+          sim = run(root, m.tests, undefined, false);
+        }
         let real = m.name ? run(root, ['h38-git-reconciliation'], [m.name], false) : null;
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
           (m.archived.d1 === 'killed' || sim.outcome !== 'killed')) {
-          real = run(root, [...new Set([...m.tests, 'h37-f4-1-d1'])], m.archived.d1KilledBy, true);
+          const files = [...new Set([...m.tests, 'h37-f4-1-d1'])];
+          real = run(root, files, m.archived.d1KilledBy, true);
+          if (real.outcome !== 'killed' && m.archived.d1 === 'killed' && m.archived.d1KilledBy?.length) {
+            real = run(root, files, undefined, true);
+          }
         }
         const outcomes = [sim?.outcome, real?.outcome];
         const verdict = outcomes.includes('invalid_run') ? 'invalid_run' : outcomes.includes('killed') ? 'killed' : m.equivalent ? 'equivalent' : 'survived';
