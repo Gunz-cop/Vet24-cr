@@ -53,6 +53,7 @@ Los equivalentes son B08, K02, D02 y D15, con las justificaciones de H37 y las s
 | --- | --- |
 | `npm run check` y TypeScript | Correctos. Astro informó 0 errores y 0 advertencias. |
 | Unitarias | 754/754 en la pasada completa. Pasada focalizada H38 de 35/35 sobre el código de reconciliación con control de refs ocupadas. La comprobación posterior del búfer de objetos y tres regresiones relacionadas pasó 4/4. |
+| Paridad D1/Miniflare | 100/100 con `npm run test:dossier:d1`. La sonda H37 de retiros por host también pasó después de aislarla del bloqueo por `href`. |
 | Build y tipos | `npm run build:no-shorten` completado. `npm run types:worker` conservó `worker-configuration.d.ts`. |
 | Cuatro controles de frontera | PASS en fuentes de runtime, bundle de runtime, fuentes del motor y bundle del motor. |
 | Worker compilado | 5/5. |
