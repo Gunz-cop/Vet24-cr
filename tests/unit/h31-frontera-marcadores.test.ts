@@ -189,9 +189,12 @@ test('H31.2 import graph: the dossier and the editorial bridge are local and pur
   }
   assert.doesNotMatch(text,/\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|Deno\.|\beval\s*\(|new Function\s*\(/,file);
  }
+ // H38 composes these private ports in one local fixture module. The
+ // transitive engine gate independently excludes every scripts/ module from runtime.
+ const fixtureComposition='scripts/clinics/dossier/git-reconciliation.ts';
  const reachable=[...walk(join(root,'src')),...walk(join(root,'scripts')),...walk(join(root,'.github'))]
   .filter(f=>/\.(ts|mjs|js|astro|ya?ml|json)$/.test(f))
-  .filter(f=>!files.includes(relative(root,f)))
+  .filter(f=>!files.includes(relative(root,f))&&relative(root,f)!==fixtureComposition)
   .filter(f=>/private-dossier|editorial-bridge|clinics\/dossier\//.test(readFileSync(f,'utf8')))
   .map(f=>relative(root,f));
  assert.deepEqual(reachable,[],'no other runtime, build or CI file references the private dossier or the bridge');
