@@ -86,6 +86,19 @@ test('H35-01 positivo: el catálogo completo verifica como `catalog`; exclusione
  assert.ok(F.verifyFreeze(forged,all,key,{seed,pool:all}).issues.includes('pool_mismatch'));
 });
 
+test('H35-01 las sedes de ajuste (tuning) no forman parte del pool ni del catálogo comprometidos, estén o no en la evidencia',async()=>{
+ const {pilotSlugs}=await import('../../scripts/clinics/prepare-p1.ts');
+ const withTuning=[...all,...pilotSlugs.map((slug,i):F.Candidate=>({slug,stratum:i%2?'control':'historical_flag',reference:{telefono1:'20000000'}}))];
+ assert.equal(F.poolCommitment(withTuning),F.poolCommitment(all));
+ const m=F.freezeEvaluationSet(withTuning,seed,7,key,F.poolCommitment(all));
+ assert.equal(m.selection.catalogCommitment,F.poolCommitment(all));
+ // The evidence may carry the tuning sedes or not: same commitment, same binding.
+ for(const pool of [all,withTuning]){
+  const v=F.verifyFreeze(m,withTuning,key,{seed,pool});
+  assert.deepEqual([v.ok,v.issues,v.poolBinding],[true,[],'catalog']);
+ }
+});
+
 // ================================================================ H35-02
 test('H35-02 (invertido) una lectura rechazada con reloj erróneo no vence ni purga un expediente vigente',async()=>{
  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now,90);

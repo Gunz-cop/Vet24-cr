@@ -107,7 +107,8 @@ const mutants=[
  ['P01','Bloque 1',FV,"export const PROVINCES = publishedProvinces.map(p=>p.nombre)","export const PROVINCES = publishedProvinces.slice(1).map(p=>p.nombre)",T.provinces],
  // H35-02: el reloj aceptado y atestiguado sustituye a `expiredSeen`; una operación rechazada no deja efectos.
  ['K01','H35-02',CO,"const lastTime=reading.attested?Math.max(head.lastTime??reading.t,reading.t):head.lastTime;","const lastTime=Math.max(head.lastTime??reading.t,reading.t);",T.dossier],
- ['K02','H35-02',CO,"export const expiredAtAcceptedClock=(d:Dossier,head:StoreHead)=>head.lastTime!==null&&Date.parse(d.retentionUntil)<=head.lastTime;","export const expiredAtAcceptedClock=(d:Dossier,head:StoreHead)=>false;",T.dossier],
+ ['K02','H35-02',CO,"export const expiredAtAcceptedClock=(d:Dossier,head:StoreHead)=>head.lastTime!==null&&Date.parse(d.retentionUntil)<=head.lastTime;","export const expiredAtAcceptedClock=(d:Dossier,head:StoreHead)=>false;",T.dossier,
+  'admitClock exige t>=head.lastTime antes de assertLive, así que retentionUntil<=lastTime implica retentionUntil<=t y la comprobación siguiente lanza el mismo dossier_expired; la irreversibilidad la garantiza la monotonía (K04 la mata)'],
  ['K03','H35-02',CO," if(Date.parse(d.retentionUntil)<=t)throw new DossierError('dossier_expired');\n","",T.dossier],
  ['K04','H35-02',CO,"(head.lastTime!==null&&reading.t<head.lastTime))","false)",T.dossier],
  ['K05','H35-02',SM,"attested:attesting.has(role)})","attested:true})",T.dossier],
