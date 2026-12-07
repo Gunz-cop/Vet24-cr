@@ -18,7 +18,7 @@ export type GitFaultKind = 'conflict' | 'unavailable' | 'integrity' | 'outcome_u
 export type GitEffect = 'none' | 'objects_possible' | 'ref_possible';
 
 /** The durable receipt is created atomically with the fixture branch. */
-export type GitObservation = { base: string | null; tip: string | null; receipt: string | null };
+export type GitObservation = { base: string | null; tip: string | null; receipt: string | null; namespaceConflict?: true };
 export type ObjectGuard = () => Promise<void>;
 
 export interface GitTarget {

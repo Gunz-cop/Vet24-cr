@@ -36,7 +36,7 @@ function reasonOf(error: unknown): Reason {
 
 function classify(row: Intent, seen: GitObservation): Observation {
   if (seen.receipt === row.commit_sha) return seen.tip === row.commit_sha ? 'matching' : 'receipt_only';
-  if (seen.receipt) return 'diverged';
+  if (seen.receipt || seen.namespaceConflict) return 'diverged';
   if (seen.tip === row.commit_sha) return 'tip_only';
   return seen.tip ? 'diverged' : 'absent';
 }

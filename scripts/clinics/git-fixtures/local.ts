@@ -47,7 +47,23 @@ function fixtureTarget(directory: string, fixtureId: string, beforeRefTransactio
       if (!oid.test(sha) || symbolic) throw new GitFixtureFault('integrity');
       refs.set(name, sha);
     }
-    return {base: refs.get(baseRef) ?? null, tip: refs.get(ref) ?? null, receipt: refs.get(receiptRef(ref)) ?? null};
+    const receipt = receiptRef(ref);
+    const namespaceConflict = [...refs.keys()].some(name => name.startsWith(ref + '/') || name.startsWith(receipt + '/'));
+    return {base: refs.get(baseRef) ?? null, tip: refs.get(ref) ?? null, receipt: refs.get(receipt) ?? null,
+      ...(namespaceConflict ? {namespaceConflict: true as const} : {})};
+  }
+
+  function requireUnoccupied(plan: GitFixturePlan) {
+    const initial = observe(plan.ref);
+    if (initial.base !== plan.baseCommit || initial.tip || initial.receipt || initial.namespaceConflict) {
+      throw new GitFixtureFault('conflict');
+    }
+    // for-each-ref omits dangling symrefs. They still occupy the name.
+    for (const ref of [plan.ref, receiptRef(plan.ref)]) {
+      const result = git(directory, ['symbolic-ref', '--quiet', ref]);
+      if (result.status === 0) throw new GitFixtureFault('conflict');
+      if (result.status !== 1) throw new GitFixtureFault('unavailable');
+    }
   }
 
   function plannedObjects(plan: GitFixturePlan) {
@@ -84,8 +100,7 @@ function fixtureTarget(directory: string, fixtureId: string, beforeRefTransactio
       return base;
     },
     async stageObjects(plan, beforeWrite) {
-      const initial = observe(plan.ref);
-      if (initial.base !== plan.baseCommit || initial.tip || initial.receipt) throw new GitFixtureFault('conflict');
+      requireUnoccupied(plan);
       const objects = plannedObjects(plan);
       for (const object of objects) {
         await beforeWrite();
@@ -105,8 +120,7 @@ function fixtureTarget(directory: string, fixtureId: string, beforeRefTransactio
       if (!refPattern.test(plan.ref) || !oid.test(plan.baseCommit) || !oid.test(plan.objects.commitSha)) {
         throw new GitFixtureFault('integrity');
       }
-      const seen = observe(plan.ref);
-      if (seen.base !== plan.baseCommit || seen.tip || seen.receipt) throw new GitFixtureFault('conflict');
+      requireUnoccupied(plan);
       if (await this.observeObjects(plan) !== 'verified') throw new GitFixtureFault('integrity');
       const input = 'start\n' +
         'verify ' + baseRef + ' ' + plan.baseCommit + '\n' +

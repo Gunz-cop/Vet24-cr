@@ -599,3 +599,21 @@ test('H38 an authentic legacy D1 row at the byte ceiling is already closed to pr
   assert.equal((await f.run()).status, 'reconcile_required');
   assert.equal((await f.observation()).tip, null);
 });
+
+test('H38 a dangling symbolic destination blocks object writes and remains untouched', async t => {
+  const f = await fixture(t);
+  f.git(['symbolic-ref', ref, 'refs/heads/missing']);
+  const before = f.git(['count-objects', '-v']).toString();
+  assert.equal((await f.run()).reason, 'conflict');
+  assert.equal(f.git(['count-objects', '-v']).toString(), before);
+  assert.equal(f.git(['symbolic-ref', ref]).toString().trim(), 'refs/heads/missing');
+});
+
+test('H38 a descendant of the planned reference is a conflict before object writes', async t => {
+  const f = await fixture(t);
+  f.git(['update-ref', ref + '/another', f.base.baseCommit]);
+  const before = f.git(['count-objects', '-v']).toString();
+  assert.equal((await f.run()).reason, 'conflict');
+  assert.equal(f.git(['count-objects', '-v']).toString(), before);
+  assert.equal(f.git(['rev-parse', ref + '/another']).toString().trim(), f.base.baseCommit);
+});
