@@ -69,6 +69,13 @@ const campaign = [
 ];
 export const reused = h37.filter(m => !campaign.some(x => x.id === m[0])).map(m => m[0]);
 
+const equivalenceProbes = {
+  B08: ['H33-01 la derivación exige', 'H33-01 (invertido) una línea base obsoleta o vacía'],
+  K02: ['H35-02 irreversibilidad conservada'],
+  D02: ['H37 2.1/2.2 CAS en el puerto'],
+  D15: ['H37 2.1/2.2 CAS en el puerto'],
+};
+
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function run(root, files, names, useD1) {
   const args = ['--test', '--test-timeout=120000', '--test-reporter=tap'];
@@ -121,7 +128,7 @@ if (import.meta.main) {
     if (matches === 1 && m.find !== m.replace) {
       writeFileSync(path, original.replace(m.find, () => m.replace));
       try {
-        let sim = m.name ? null : run(root, m.tests, m.archived.killedBy, false);
+        let sim = m.name ? null : run(root, m.tests, equivalenceProbes[m.id] ?? m.archived.killedBy, false);
         if (sim && sim.outcome !== 'killed' && m.archived.simulated === 'killed' && m.archived.killedBy?.length) {
           sim = run(root, m.tests, undefined, false);
         }
@@ -129,7 +136,8 @@ if (import.meta.main) {
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
           (m.archived.d1 === 'killed' || sim.outcome !== 'killed')) {
           const files = [...new Set([...m.tests, 'h37-f4-1-d1'])];
-          const names = m.archived.d1KilledBy?.length ? m.archived.d1KilledBy : m.archived.killedBy;
+          const names = equivalenceProbes[m.id] ??
+            (m.archived.d1KilledBy?.length ? m.archived.d1KilledBy : m.archived.killedBy);
           real = run(root, files, names, true);
           if (real.outcome !== 'killed' && m.archived.d1 === 'killed' && names?.length) {
             real = run(root, files, undefined, true);
