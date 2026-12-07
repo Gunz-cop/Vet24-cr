@@ -75,10 +75,12 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
   await store.append(engine, id, {kind: 'raw_evidence', sourceRef: 's1', content: MARKERS.raw}, now);
   const social = [{field: 'facebook', value: 'https://facebook.com/sede.fixture'},
     {field: 'instagram', value: 'https://instagram.com/sede.fixture'}] as const;
-  await store.ingest(engine, id, slug, f.snapshot, social.map(candidate =>
+  const candidates = [...social, {field: 'telefono2', value: MARKERS.privateField}] as const;
+  await store.ingest(engine, id, slug, f.snapshot, candidates.map(candidate =>
     ({kind: 'candidate', ...candidate, sourceRef: 's1', sources: [{id: 's1', provenanceId: 'p1'}]})), false, now, {
     source: clinicBytes, baseline: {
       facebook: {current: '', protected: false, retired: []}, instagram: {current: '', protected: false, retired: []},
+      telefono2: {current: '', protected: false, retired: []},
     },
   });
   for (const entry of (await store.read(editor, id, now)).entries) {
@@ -87,7 +89,8 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
     await store.append(editor, id, {kind: 'decision', candidateId: entry.id, outcome: 'approve', reviewRef: 'review-fixture'},
       now, {expectedRevision: revision});
   }
-  await d1Registry(f.db).set(slug, {facebook: {protected: false, retired: ['https://facebook.com/private-marker-fixture']}});
+  const retired = 'https://facebook.com/private-marker-fixture';
+  await d1Registry(f.db).set(slug, {facebook: {protected: false, retired: [retired]}});
   const registry = await d1Registry(f.db).lookup(slug);
   const dossier = await store.read(editor, id, now);
   assert.ok(containsMarker(JSON.stringify(dossier)));
@@ -98,6 +101,7 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
   assert.equal(proposal.status, 'ready_for_authorization');
   if (proposal.status !== 'ready_for_authorization') throw Error('missing proposal');
   assert.deepEqual(proposal.changedFields, ['web', 'facebook', 'instagram']);
+  assert.equal(proposal.privateOnlyApproved, 1);
   const actual = await f.run();
   assert.deepEqual(actual, {status: 'verified', reason: 'verified', observation: 'matching', authorization: 'not_granted'});
   const row = (await f.journal())!;
@@ -125,7 +129,7 @@ test('H38 parity and privacy: inspect every actual object, ref, commit message a
   })];
   for (const surface of surfaces) {
     assert.equal(containsMarker(surface), false);
-    for (const mark of privateMarks) assert.equal(surface.includes(mark), false);
+    for (const mark of [...privateMarks, retired]) assert.equal(surface.includes(mark), false);
     assert.equal(surface.includes(dossier.dossierId), false);
     assert.equal(surface.includes('review-fixture'), false);
     assert.equal(surface.includes('editor-fixture'), false);
