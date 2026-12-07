@@ -18,8 +18,8 @@
 | `h34-correcciones` | H33-01…H33-09 (regresiones H34) | 23 | 23/23 | 23/23 |
 | `h36-f4-0` | H35-01…H35-05 **invertidas al contrato asíncrono**, registro O-1, concurrencia, atomicidad, integridad, propuesta, pureza | 27 | 27/27 | 27/27 |
 | `auditoria-regresiones` | AUD-01…05 (contadores, interrupción, exportación) | 5 | 5/5 | 5/5 |
-| `h37-f4-1-paridad` | H37 Bloque 2: integridad estructural, retroceso con y sin testigo, operaciones sin efecto, carreras con el registro, auditoría, CAS, respuesta perdida, infraestructura, respaldo, confidencialidad | 16 | 16/16 | 16/16 |
-| **Total** | | **99** | **99/99** | **99/99** |
+| `h37-f4-1-paridad` | H37 Bloque 2: integridad estructural, retroceso con y sin testigo, operaciones sin efecto, carreras con el registro, auditoría, CAS, respuesta perdida, infraestructura, respaldo, confidencialidad | 17 | 17/17 | 17/17 |
+| **Total** | | **100** | **100/100** | **100/100** |
 
 Cómo se adaptó la batería H31–H36, sin perder ninguna aserción:
 
@@ -58,6 +58,6 @@ Cómo se adaptó la batería H31–H36, sin perder ninguna aserción:
 
 - **Concurrencia:** 12 escritores intercalados sobre dos expedientes (ids únicos, versión exacta) y dos aperturas simultáneas del mismo `slug` (una gana, `duplicate_slug`). Además, aprobación frente a retiro del registro y frente a escritura de 0003 (solo en B).
 - **Saturación:** las pruebas H35-03 de reserva y saturación (A y B en `test:dossier:d1`). Además, el límite de 1 MiB (solo en B).
-- **Integridad:** borrado, fila anterior auténtica, cabecera anterior, restauración parcial, fila ajena, borrado de fila más entrada de manifiesto, `keyId` ajeno. En B también columnas incoherentes y cabecera borrada.
+- **Integridad:** borrado, fila anterior auténtica, cabecera anterior, restauración parcial, fila ajena, borrado de fila más entrada de manifiesto, `keyId` ajeno y, como defensa en profundidad, una fila auténtica bajo otro id con la cabecera re-sellada por quien tiene la clave. En B también columnas incoherentes y cabecera borrada.
 - **Reinicio:** pérdida de respuesta antes y después de aplicar, resultado incierto con confirmación inaccesible y recuperación por relectura. Reinicio real del proceso con persistencia (solo en B).
 - **Respaldo:** exportación y restauración, testigo que impide revivir un respaldo antiguo y, sin testigo, retroceso posible (documentado). En B, restauración solo en base vacía.
