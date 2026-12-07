@@ -169,12 +169,12 @@ test('H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aproba
  await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-aaa'},now,await rev(store,id,now));
  const unbound=await D.createSimulatedDossierStore(),u=await unbound.open(editor,'otra',now);
  await unbound.append(engine,u,{kind:'finding',field:'facebook',reason:'retired_value',values:[url]},now);
- const states=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://otro.example.org/']}]);
+ const states=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',complete:true,values:['https://otro.example.org/']}]);
  assert.equal(states.get(item.candidateId),'approve');
- const equivalent=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',values:['https://www.sede.example.org']}]);
+ const equivalent=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'web',reason:'retired_value',complete:true,values:['https://www.sede.example.org']}]);
  assert.equal(equivalent.get(item.candidateId),'invalidated','an equivalent retired form (www, no trailing slash) counts');
  // The same text retired under ANOTHER field is not evidence about this field.
- const otherField=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'facebook',reason:'retired_value',values:[url]}]);
+ const otherField=D.candidateStates([...(await store.read(editor,id,now)).entries,{kind:'finding',id:'e-ffff',field:'facebook',reason:'retired_value',complete:true,values:[url]}]);
  assert.equal(otherField.get(item.candidateId),'approve');
 });
 
