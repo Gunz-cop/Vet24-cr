@@ -45,6 +45,7 @@ const h38 = [
   ['P38-02', core, 'd.capacityBlocked===true||', '', 'oversized negative evidence'],
   ['P38-03', core, 'storedBytes(touched(d,[...pending,finding]))>maxActiveBytes', 'false', 'oversized negative evidence'],
   ['P38-04', core, '...(item.capacityBlocked===true?{capacityBlocked:true as const}:{})', '', 'oversized negative evidence'],
+  ['P38-05', core, 'd.capacityBlocked===true||storedBytes(d)>maxActiveBytes', 'd.capacityBlocked===true', 'authentic legacy D1 row'],
 ];
 
 const h37Updated = new Map([
@@ -128,8 +129,9 @@ if (import.meta.main) {
         if (m.archived?.d1 !== undefined && m.archived.d1 !== 'not_run' &&
           (m.archived.d1 === 'killed' || sim.outcome !== 'killed')) {
           const files = [...new Set([...m.tests, 'h37-f4-1-d1'])];
-          real = run(root, files, m.archived.d1KilledBy, true);
-          if (real.outcome !== 'killed' && m.archived.d1 === 'killed' && m.archived.d1KilledBy?.length) {
+          const names = m.archived.d1KilledBy?.length ? m.archived.d1KilledBy : m.archived.killedBy;
+          real = run(root, files, names, true);
+          if (real.outcome !== 'killed' && m.archived.d1 === 'killed' && names?.length) {
             real = run(root, files, undefined, true);
           }
         }
