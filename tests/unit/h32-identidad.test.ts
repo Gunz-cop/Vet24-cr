@@ -53,7 +53,7 @@ test('H32 una ingesta repetida no duplica ni altera decisiones',async()=>{
  assert.deepEqual(await store.read(editor,id,now),before);
 });
 
-test('H32 la ingesta es atómica ante límite y se abstiene ante corrida interrumpida',async()=>{
+test('H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan',async()=>{
  const result=await engineResult();
  const store=await createSimulatedDossierStore();
  const id=await store.open(editor,'sede',now);
@@ -62,9 +62,15 @@ test('H32 la ingesta es atómica ante límite y se abstiene ante corrida interru
  const serialized=await store.serialize(editor,now);
  assert.equal((await ingestEngineCandidates(store,engine,id,{...result,runStatus:'transport_stalled'},now)).appended,0);
  assert.deepEqual(await store.read(editor,id,now),before);
- await assert.rejects(async()=>await ingestEngineCandidates(store,engine,id,result,now),{code:'entry_limit'});
- assert.deepEqual(await store.read(editor,id,now),before);
  assert.equal(await store.serialize(editor,now),serialized,'no se consumen identificadores');
+ // H36: a run that does not fit is not rejected whole (that would also drop its negative evidence):
+ // the candidates that fit enter, the rest are skipped and counted, in ONE transition.
+ const summary=await ingestEngineCandidates(store,engine,id,result,now);
+ const after=await store.read(editor,id,now);
+ assert.equal(summary.appended,1);
+ assert.ok(summary.skippedCapacity>0);
+ assert.equal(after.revision,before.revision+1,'una sola transición');
+ assert.equal(after.entries.length,dossierLimits.maxEntries);
 });
 
 test('H32 restauración conserva base, procedencia y revocación; un cambio aislado se detecta',async()=>{

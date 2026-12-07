@@ -1,6 +1,6 @@
 import type {ClinicLinkField} from '../../../src/lib/clinic-links.ts';
 import type {SourceSnapshot} from '../project-reviewed-link-patch.ts';
-import type {AuditRecord,ClockReading,Dossier,DossierActor,DossierRole,DossierWrite,EditorialView,IngestVerification,NewEntry,
+import type {AuditRecord,ClockReading,Dossier,DossierActor,DossierRole,DossierWrite,EditorialView,IngestResult,IngestVerification,NewEntry,
  Precondition,RegistryRecord,StoreHead} from './core.ts';
 
 /** H36 (F4.0) — ports of the private dossier and its ASYNCHRONOUS contract.
@@ -64,7 +64,7 @@ export interface DossierStore{
  /** A dossier bound to a snapshot only accepts a run whose baseline equals the snapshot bytes and
   * agrees with the registry and with the dossier's own decisions. Atomic: all entries or none. */
  ingest(actor:DossierActor,dossierId:string,slug:string,snapshot:SourceSnapshot|undefined,entries:readonly NewEntry[],interrupted:boolean,now:Date,
-  verification?:IngestVerification):Promise<{appended:number;skippedNotAllowed:number}>;
+  verification?:IngestVerification):Promise<IngestResult>;
  read(actor:DossierActor,dossierId:string,now:Date):Promise<Dossier>;
  /** One consistent editor view: dossier (with its revision), candidate states and approved patch. */
  editorialView(actor:DossierActor,dossierId:string,now:Date):Promise<EditorialView>;

@@ -17,7 +17,7 @@
 export {DOSSIER_SCHEMA,publishableFields,candidateFields,findingReasons,dossierLimits,DossierError,candidateStates,sameSourceSnapshot,
  approvedLinkPatchOf,equivalentValue,registryRetires,emptyRegistryRecord,INTEGRITY_DOMAINS,STORE_EXPORT_SCHEMA} from './dossier/core.ts';
 export type {CandidateField,DossierRole,DossierActor,CandidateSource,FindingReason,CandidateState,DossierEntry,NewEntry,Dossier,AuditRecord,
- DossierErrorCode,StoreHead,ClockReading,Plan,DossierWrite,FieldProtection,RegistryRecord,Precondition,EditorialView,IngestVerification} from './dossier/core.ts';
+ DossierErrorCode,StoreHead,ClockReading,Plan,DossierWrite,FieldProtection,RegistryRecord,Precondition,EditorialView,IngestVerification,IngestResult} from './dossier/core.ts';
 export type {DossierStore,DossierStorage,TrustedClock,IntegrityPort,ProtectionRegistry,AuditSink,Commit,Sealed} from './dossier/ports.ts';
 export {createDossierService} from './dossier/service.ts';
 export {createSimulatedDossierStore,restoreSimulatedDossierStore,resealSimulatedExport,callerAttestedClock,fixtureIntegrity,simulatedRegistry,

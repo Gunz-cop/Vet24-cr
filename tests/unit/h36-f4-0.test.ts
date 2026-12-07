@@ -216,6 +216,30 @@ test('H35-03 un expediente lleno sigue registrando hallazgos (reserva) y, satura
  assert.deepEqual(await proposeLinkChange(t,editor,it,snapshot,clinicBytes,now),{status:'blocked',reason:'dossier_saturated',privateOnlyApproved:0});
 });
 
+test('H35-03 un valor retirado no representable deja el hallazgo incompleto (cubre todo el campo)',()=>{
+ for(const bad of ['x'.repeat(Core.dossierLimits.maxValueChars+1),'https://a.example/\u0001',42])
+  assert.deepEqual(findingValues({baseline:{web:{current:'',protected:false,retired:['https://b.example/',bad]}}} as never,'web','retired_value'),
+   {values:['https://b.example/'],complete:false},String(bad).slice(0,20));
+ assert.deepEqual(findingValues({baseline:{web:{current:'',protected:false,retired:['https://b.example/']}}} as never,'web','retired_value'),{values:['https://b.example/'],complete:true});
+});
+
+test('H35-03 sin espacio, una corrida registra sus hallazgos (primero, en el espacio regular y luego en la reserva) y omite candidatos, nunca al revés',async()=>{
+ const sources=[{id:'s1',provenanceId:'p1'}];
+ const run=[{kind:'candidate' as const,field:'facebook' as const,value:'https://facebook.com/sede-a',sourceRef:'s1',sources},
+  {kind:'candidate' as const,field:'instagram' as const,value:'https://instagram.com/sede-b',sourceRef:'s1',sources},
+  {kind:'finding' as const,field:'web' as const,reason:'retired_value' as const,values:[url]}];
+ for(const free of [1,0]){
+  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
+  const c=await s.append(engine,id,{kind:'candidate',field:'web',value:url,sourceRef:'s1'},now);
+  await s.append(editor,id,{kind:'decision',candidateId:c,outcome:'approve',reviewRef:'review-aaa'},now);
+  while((await s.read(editor,id,now)).entries.length<Core.dossierLimits.maxEntries-free)await s.append(engine,id,{kind:'observation',text:'x'},now);
+  assert.deepEqual(await s.ingest(engine,id,'sede',undefined,run,false,now),{appended:1,skippedNotAllowed:0,skippedCapacity:2},'free='+free);
+  const after=await s.read(editor,id,now);
+  assert.equal(after.entries.at(-1)?.kind,'finding');
+  assert.deepEqual(await s.approvedLinkPatch(editor,id,now),{},'the finding invalidates the approval');
+ }
+});
+
 // ================================================================ H35-04
 test('H35-04 (invertido) una serialización legacy (schema 1) o sin clave se rechaza; el reloj no retrocede',async()=>{
  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
@@ -252,6 +276,15 @@ test('H35-04 restauración: una copia auténtica pero antigua (rollback) solo se
  await assert.doesNotReject(()=>D.restoreSimulatedDossierStore(JSON.stringify(head),{rollbackReference:{minLastTime:head.lastTime,minVersion:head.version}}));
  // An export of a store whose clock passed the retention never carries the expired dossier.
  assert.equal(head.dossiers.length,0);
+});
+
+test('H35-04 una copia firmada con la misma clave pero otro identificador de clave (rotación) se rechaza',async()=>{
+ const base=D.fixtureIntegrity();
+ const s=await D.createSimulatedDossierStore({integrity:base});await s.open(editor,'sede',now);
+ const exported=await s.serialize(editor,now);
+ const renamed={...base,keyId:'fixture:rotated'};
+ assert.equal(await code(()=>D.restoreSimulatedDossierStore(exported,{integrity:renamed})),'invalid_snapshot');
+ assert.equal(await code(async()=>{await D.restoreSimulatedDossierStore(exported,{integrity:base});}),null,'control');
 });
 
 // ================================================================ H35-05

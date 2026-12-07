@@ -37,7 +37,7 @@ test('AUD-02 an interrupted engine run appends no candidates to the dossier',asy
  const store=await createSimulatedDossierStore();
  const id=await store.open(editor,'sede',dossierNow);
  const summary=await ingestEngineCandidates(store,engine,id,{...result,runStatus:'transport_stalled'},dossierNow);
- assert.deepEqual(summary,{appended:0,skippedNotAllowed:0,skippedNoCandidate:0,interrupted:true});
+ assert.deepEqual(summary,{appended:0,skippedNotAllowed:0,skippedCapacity:0,skippedNoCandidate:0,interrupted:true});
  assert.equal((await editorQueue(store,editor,id,dossierNow)).length,0);
 });
 

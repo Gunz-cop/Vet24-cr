@@ -43,7 +43,7 @@ const CO='scripts/clinics/dossier/core.ts',SV='scripts/clinics/dossier/service.t
 const mutants=[
  // H33-09: los tres supervivientes de H33, recreados con su definición publicada.
  ['M07','H33-09',CC,"const outcome=(s:Slot):Slot=>runStatus?{action:'keep',reason:'run_interrupted',candidateCount:0}:s;","const outcome=(s:Slot):Slot=>s;",T.coverage],
- ['M11','H33-09',CO,"if(i.interrupted)return {value:{appended:0,skippedNotAllowed:0},head:advance(i.head,i.reading),writes:[]};","",T.dossier],
+ ['M11','H33-09',CO,"if(i.interrupted)return {value:{appended:0,skippedNotAllowed:0,skippedCapacity:0},head:advance(i.head,i.reading),writes:[]};","",T.dossier],
  ['M15','H33-09',EF,"return key?mac(key,FREEZE_DOMAINS.manifest,m)","return key?mac(key,FREEZE_DOMAINS.reference,m)",T.freeze],
  ['M15b','H33-09',EF,":domainSha(FREEZE_DOMAINS.manifest,canonical(m));",":domainSha(FREEZE_DOMAINS.publicReference,canonical(m));",T.freeze],
  // H33-01: línea base contra los bytes auténticos.
@@ -57,7 +57,7 @@ const mutants=[
  // Equivalente declarado: canonicalFieldValue devuelve null para '' y un '' en ubicacion no da dos coordenadas,
  // así que sin la guarda el resultado es el mismo (false). Se conserva la guarda como claridad, no como control.
  ['B08','H33-01',EB," if(!declared||!actual)return false;\n","",T.dossier,'canonicalFieldValue(f,\'\')===null y \'\'.split(\',\') tiene longitud 1: sameValue ya devuelve false'],
- ['B09','H33-01',CO,"if(!verification||!plain(verification)||!plain(verification.baseline))throw new DossierError('baseline_unverified');","if(!verification)return {value:{appended:0,skippedNotAllowed:0},head:i.head,writes:[]};",T.dossier],
+ ['B09','H33-01',CO,"if(!verification||!plain(verification)||!plain(verification.baseline))throw new DossierError('baseline_unverified');","if(!verification)return {value:{appended:0,skippedNotAllowed:0,skippedCapacity:0},head:i.head,writes:[]};",T.dossier],
  // H33-02b: invalidación de aprobaciones por evidencia negativa posterior.
  ['I01','H33-02b',CO,"if(current==='approve'&&c&&findingCovers(e,c))state.set(candidateId,'invalidated');","",T.dossier],
  ['I02','H33-02b',CO,"if(current==='approve'&&c&&findingCovers(e,c))","if(c&&findingCovers(e,c))",T.dossier],
@@ -124,6 +124,7 @@ const mutants=[
  ['X06','H35-03',CO,"const ordered=[...i.entries].sort((a,b)=>Number(plain(b)&&b.kind==='finding')-Number(plain(a)&&a.kind==='finding'));","const ordered=[...i.entries];",T.dossier],
  ['X07','H35-03',CO,"const capacity=dossierLimits.maxEntries+(clean.kind==='finding'?dossierLimits.findingReserve:0);","const capacity=dossierLimits.maxEntries;",T.dossier],
  ['X08','H35-03',CO,"   if(d.entries.length+pending.length>=dossierLimits.maxEntries+dossierLimits.findingReserve)throw new DossierError('entry_limit');\n","   if(d.entries.length+pending.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');\n",T.dossier],
+ ['X09','H35-03',CO,"if(d.entries.length+pending.length>=dossierLimits.maxEntries){skippedCapacity++;continue;}","if(d.entries.length+pending.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');",T.dossier],
  // H35-04: sin restauración ordinaria sin integridad; retroceso solo con referencia externa.
  ['V01','H35-04',SV,"if(!h||!(await integrity.verify(INTEGRITY_DOMAINS.head,canonicalJson(h.value),h.seal)))","if(!h)",T.dossier],
  ['V02','H35-04',SV,"if(!(await integrity.verify(INTEGRITY_DOMAINS.row,canonicalJson(row.value),row.seal)))throw","if(false)throw",T.dossier],

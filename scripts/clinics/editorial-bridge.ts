@@ -16,7 +16,7 @@ import type {SimulationResult} from './simulate-clinic.ts';
  * consistent read (`editorialView`) and a proposal carries the dossier revision it was built
  * from, so a later authorization step can require that nothing changed in between. */
 export type {SourceSnapshot} from './project-reviewed-link-patch.ts';
-export type IngestSummary={appended:number;skippedNotAllowed:number;skippedNoCandidate:number;interrupted:boolean};
+export type IngestSummary={appended:number;skippedNotAllowed:number;skippedCapacity:number;skippedNoCandidate:number;interrupted:boolean};
 /** `invalidated`: an approval made stale by later negative evidence (H33-02b); it needs a new human decision. */
 export type QueueItem={candidateId:string;field:CandidateField;value:string;publishable:boolean;state:'pending'|'approved'|'rejected'|'invalidated'};
 /** H34 (H33-02a): negative evidence without a candidate, visible to the editor. Values stay private. */

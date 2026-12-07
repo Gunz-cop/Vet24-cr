@@ -404,9 +404,9 @@ test('H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba 
  const s=await D.createSimulatedDossierStore(),id=await s.open(editor,'sede',now);
  const entries=[{kind:'candidate' as const,field:'web' as const,value:'https://sede.example.org/',sourceRef:'s1',sources:[{id:'s1',provenanceId:'p1'}]},
   {kind:'finding' as const,field:'web' as const,reason:'retired_link' as const,values:[OLD]}];
- assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,true,now),{appended:0,skippedNotAllowed:0});
+ assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,true,now),{appended:0,skippedNotAllowed:0,skippedCapacity:0});
  assert.equal((await s.read(editor,id,now)).entries.length,0);
- assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,false,now),{appended:2,skippedNotAllowed:0},'control');
+ assert.deepEqual(await s.ingest(engine,id,'sede',undefined,entries,false,now),{appended:2,skippedNotAllowed:0,skippedCapacity:0},'control');
 });
 
 // ---------------------------------------------------------------- Provinces

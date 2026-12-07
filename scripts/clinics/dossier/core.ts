@@ -381,14 +381,17 @@ export function planAppend(i:{actor:DossierActor;dossier:Dossier|null;entry:unkn
 }
 
 export type IngestVerification={source:Uint8Array;baseline:RunBaseline};
+/** `skippedCapacity`: candidates left out because the dossier had no regular room; findings are
+ * never left out (they use the reserve), and a saturated dossier releases nothing. */
+export type IngestResult={appended:number;skippedNotAllowed:number;skippedCapacity:number};
 export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unknown;snapshot:unknown;entries:readonly unknown[];interrupted:boolean;
- verification?:IngestVerification;reading:ClockReading;head:StoreHead;registry:RegistryRecord}):Plan<{appended:number;skippedNotAllowed:number}>{
+ verification?:IngestVerification;reading:ClockReading;head:StoreHead;registry:RegistryRecord}):Plan<IngestResult>{
  requireRole(i.actor,'ingest');
  const d=assertLive(i.dossier,admitClock(i.reading,i.head),i.head);
  if(d.slug!==i.slug)throw new DossierError('branch_mismatch');
  if(d.snapshot?!sameSourceSnapshot(d.snapshot,i.snapshot):i.snapshot!==undefined)throw new DossierError('snapshot_mismatch');
  // An interrupted run writes nothing at all, whatever the caller passes.
- if(i.interrupted)return {value:{appended:0,skippedNotAllowed:0},head:advance(i.head,i.reading),writes:[]};
+ if(i.interrupted)return {value:{appended:0,skippedNotAllowed:0,skippedCapacity:0},head:advance(i.head,i.reading),writes:[]};
  if(!Array.isArray(i.entries))throw new DossierError('invalid_entry');
  const verification=i.verification;
  const runFields=new Set(i.entries.flatMap(e=>plain(e)&&(e.kind==='candidate'||e.kind==='finding')&&typeof e.field==='string'?[e.field]:[]));
@@ -414,7 +417,7 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   }
  }
  const pending:DossierEntry[]=[];
- let skippedNotAllowed=0;
+ let skippedNotAllowed=0,skippedCapacity=0;
  const lastDecision=d.entries.findLastIndex(e=>e.kind==='decision');
  const sameFinding=(a:DossierEntry,b:Extract<DossierEntry,{kind:'finding'}>)=>a.kind==='finding'&&a.field===b.field&&a.reason===b.reason&&
   a.complete===b.complete&&JSON.stringify(a.values)===JSON.stringify(b.values);
@@ -435,13 +438,15 @@ export function planIngest(i:{actor:DossierActor;dossier:Dossier|null;slug:unkno
   const exists=[...d.entries,...pending].some(e=>e.kind==='candidate'&&e.field===clean.field&&e.value===clean.value&&
    e.sourceRef===clean.sourceRef&&JSON.stringify(e.sources)===JSON.stringify(clean.sources));
   if(exists)continue;
-  if(d.entries.length+pending.length>=dossierLimits.maxEntries)throw new DossierError('entry_limit');
+  // H36: a candidate that does not fit is skipped and counted, never the run: rejecting the run
+  // would also drop its negative evidence and let a contradicted approval survive (H35-03).
+  if(d.entries.length+pending.length>=dossierLimits.maxEntries){skippedCapacity++;continue;}
   pending.push({...clean,id:nextId(i.head,'entry',pending.length+1)});
  }
  // Entries keep ascending ids in the stored order.
  const head=advance(i.head,i.reading);
  head.counters.entry+=pending.length;
- return {value:{appended:pending.length,skippedNotAllowed},head,writes:pending.length?[{kind:'put',dossier:touched(d,pending),expectedRevision:d.revision}]:[]};
+ return {value:{appended:pending.length,skippedNotAllowed,skippedCapacity},head,writes:pending.length?[{kind:'put',dossier:touched(d,pending),expectedRevision:d.revision}]:[]};
 }
 
 export function planRead(i:{actor:DossierActor;dossier:Dossier|null;reading:ClockReading;head:StoreHead}):Plan<Dossier>{

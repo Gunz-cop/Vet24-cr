@@ -45,7 +45,7 @@ async function loadedDossier(){
  await store.append(editor,id,{kind:'observation',text:MARKERS.note+' editor'},now);
  // Candidates carrying a marker inside a link are refused at the door.
  for(const value of ['https://sede.example.org/?x='+MARKERS.query,'https://u:'+MARKERS.credential+'@sede.example.org/'])
-  assert.deepEqual(await store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now,verified),{appended:0,skippedNotAllowed:1});
+  assert.deepEqual(await store.ingest(engine,id,'sede',snapshot,[{kind:'candidate',field:'web',value,sourceRef:'s1',sources}],false,now,verified),{appended:0,skippedNotAllowed:1,skippedCapacity:0});
  const queue=await editorQueue(store,editor,id,now);
  // The editor approves every public link and also the private-only values.
  for(const item of queue)await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-boundary'},now,
