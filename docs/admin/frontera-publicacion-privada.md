@@ -159,3 +159,7 @@ H26.1 validado CI #185: 364/364 unitarias, 4/4 Worker, 109 E2E iniciales, 1 flak
 ## H26.5a — Contención P1 de sidecars
 
 Auditoría H26.4 comunicada por el propietario: 0 P0, 1 P1 (H-11), 4 P2, 1 P3. Informe de remediación: `docs/admin/auditorias/h26-5a-sidecar-freeze.md`. Inventario vacío en candidato y base común; gate congela research/clinics sin leer contenido. CI pendiente. No equivale a prevención de push, ni cierre H-11. Siguiente: cuatro P2 focalizados. Informes extensos en repositorio, no en chat.
+
+## H38 · Experimento de reconciliación Git/D1 local
+
+El expediente privado permanece en Miniflare. El adaptador de fixtures utiliza únicamente el artefacto derivado de enlaces revisados, un mensaje fijo y una ref sintética. El testigo Git confirma la creación de la ref de fixture en la misma transacción. Una observación incompleta impide confirmar o volver a enviar el intento. Un lease D1 vencido limita las confirmaciones del diario, y un ejecutor pausado todavía puede producir un efecto Git. La revocación observada retira la confirmación en D1 y conserva la evidencia Git. H-11 sigue abierta y `authorization` sigue en `not_granted`. [ADR-F4-003](f4/adr-f4-003-reconciliacion-git-d1.md)

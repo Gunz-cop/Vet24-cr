@@ -1,6 +1,6 @@
 # Especificación de requisitos del adaptador Git (para H38)
 
-- **Estado:** requisitos. **No implementado.** H37 no escribe código Git, ni ramas, ni PR, ni ejecutor de publicación.
+- **Estado:** requisitos y enmienda de implementación. El [ADR-F4-003](adr-f4-003-reconciliacion-git-d1.md) registra la implementación local de H38.
 - **Depende de:** [contrato](contrato-dossier-store.md), [ADR-F4-001](adr-f4-001-nucleo-puro-y-puertos.md), [ADR-F4-002](adr-f4-002-persistencia-d1.md) y [frontera de publicación privada](../frontera-publicacion-privada.md).
 - **Criterio de origen:** H35 §6.2, criterio 6 (adaptador Git contra un repositorio de fixtures desechable).
 
@@ -33,7 +33,7 @@ GitTarget.observe(ref)            -> { commit } | null                   // para
 
 1. **Atomicidad y respuesta perdida.** Mismo patrón que `committed`:
    - una escritura de ref sin respuesta se resuelve leyendo la ref (`observe`);
-   - si la ref apunta al commit del plan, se aplicó; si apunta a otro o no existe, no se aplicó;
+   - se requiere el testigo Git de la misma transacción, además del commit planificado y la ref coincidente; una ref ausente, distinta o coincidente sin testigo exige reconciliación;
    - si no se puede leer, el resultado es `outcome_unknown` y la reconciliación es manual (`reconcile_required`, como en 0005).
 
    Probar los casos de pérdida antes y después de escribir.
@@ -63,3 +63,7 @@ GitTarget.observe(ref)            -> { commit } | null                   // para
 - Campaña de mutación ampliada con las guardas del adaptador (CAS de ref, `observe`, relectura antes de cada efecto, filtro de marcadores) y **0 supervivientes no equivalentes**.
 - Node 24, unitarias, Worker, E2E, `check`, build, dry-run, cuatro controles de frontera y CI oficial sobre el SHA final.
 - Informe con «Sin verificar» explícito. Ninguna escritura en el repositorio real, ningún despliegue y ninguna fusión.
+
+## Enmienda de implementación H38
+
+Las observaciones negativas del punto 2.1 se endurecen. Una ref ausente o distinta después de un resultado incierto deja abierta la posibilidad de un efecto anterior. El puerto separa escritura de objetos y CAS de ref. Comparte una transacción Git para crear la rama ausente y su testigo sobre una base fija. La reconciliación exige evidencia positiva del testigo, la rama y los objetos y revalida el expediente y el registro. Una ref ocupada se preserva. La ventana entre la última guarda D1 y Git sigue abierta y tiene una contraprueba explícita. [ADR-F4-003](adr-f4-003-reconciliacion-git-d1.md)

@@ -137,3 +137,9 @@ Commit     = { expectedVersion, head: SealedHead, keyId, writes: { write: put|de
 | Resultado incierto | H37: `committed(version, sello)` y `commit_outcome_unknown` | igual; que D1 remoto conserve el registro de confirmaciones y sus mensajes de error **no se verificó** |
 | Confidencialidad | **No la da el HMAC.** El cuerpo está en claro en el almacén (probado) | control de acceso a la base y, si hace falta, cifrado en reposo con clave custodiada; **no existe** |
 | Roles | `actor.role` aportado por el llamador del fixture | identidad autenticada (Access o JWT) y registro de roles del servidor |
+
+## 7. Enmienda H38
+
+La vista editorial incluye la revisión opaca del registro consultado. Sigue siendo una vista privada. El registro histórico 0003 puede aportar una marca exacta sin información suficiente para descartar equivalencias. En ese caso, se bloquea el campo para las aprobaciones de la sede.
+
+El presupuesto compartido reserva espacio antes de 1 MiB para guardar una marca sellada de saturación. Una ingesta válida con evidencia negativa que desborda el presupuesto confirma esa marca, aunque el hallazgo completo no quepa. Una anexión negativa que confirma esa marca sin crear una entrada devuelve `capacity_blocked`. Los candidatos omitidos por tamaño incrementan `skippedCapacity`. Una fila histórica que ya excede el presupuesto activo libera un parche vacío, incluso antes de registrar nuevos hallazgos. El bloqueo sellado persiste en exportaciones verificadas. Los rechazos editoriales explícitos pueden usar la reserva de entradas negativas. Los demás cambios y sus precondiciones siguen el contrato anterior. [ADR-F4-003](adr-f4-003-reconciliacion-git-d1.md)

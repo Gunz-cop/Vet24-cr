@@ -375,3 +375,9 @@ Rama `feat/f4-1-dossier-d1` (espejo `claude/dossier-d1-persistence-bc778z`), des
 - **Paridad:** 100 pruebas (H31–H36, regresiones H35 y H37) pasan con las mismas aserciones en los dos almacenes. CI ejecuta `npm run test:dossier:d1`.
 - **Invariantes conservadas:** `authorization: 'not_granted'`, escritor legacy retirado (410), sin `[triggers]` ni `scheduled`. **H-11 sigue abierta.**
 - **Sin verificar:** ver la lista general («H37»).
+
+### H38 · F4.2, Git y D1 de fixtures (2026-12-07)
+
+El adaptador opera sobre repositorios bare temporales y el protocolo usa Miniflare local. La transacción de refs comprueba la base y crea un testigo con la rama de prueba. El diario verifica versiones del expediente y registro, usa generaciones de lease y retira confirmaciones contradictorias por CAS. Una revocación tras la última guarda D1 puede coincidir con una escritura Git efectiva. La prueba conserva esa evidencia y deja el expediente sin un resultado utilizable de H38. La inspección nativa cubre objetos referenciados y sueltos. `authorization: 'not_granted'`. **H-11 sigue abierta.** [ADR-F4-003](admin/f4/adr-f4-003-reconciliacion-git-d1.md)
+
+**Sin verificar.** Despliegues, D1 remota, autoridad de publicación, autenticación de escritores, control de un tercero sobre el directorio o la base, y durabilidad frente a pérdida de energía. [Informe H38](admin/auditorias/h38-f4-2-git-reconciliation.md)
