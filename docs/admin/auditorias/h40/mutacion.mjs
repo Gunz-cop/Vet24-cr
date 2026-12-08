@@ -216,6 +216,7 @@ function spawn(root, files, pattern, backend) {
   return {status: t.status, failures, tests, infrastructure, timeout, tail: infrastructure ? out.slice(-1500) + (t.stderr ?? '').slice(-800) : undefined};
 }
 // The control of a selection is the same selection without the mutant, in the same worktree.
+let pristine = (fn) => fn();
 function controller(root, cacheFile) {
   const cache = new Map();
   if (existsSync(cacheFile)) for (const line of readFileSync(cacheFile, 'utf8').split('\n').filter(Boolean)) {
@@ -224,7 +225,8 @@ function controller(root, cacheFile) {
   return (files, pattern, backend) => {
     const key = JSON.stringify([files, pattern, backend]);
     if (!cache.has(key)) {
-      const r = spawn(root, files, pattern, backend);
+      // The control ALWAYS runs on the pristine tree: the mutant is taken out while it runs.
+      const r = pristine(() => spawn(root, files, pattern, backend));
       const row = {key, failures: r.failures, tests: r.tests, infrastructure: r.infrastructure};
       cache.set(key, row);
       appendFileSync(cacheFile, JSON.stringify(row) + '\n');
@@ -343,6 +345,8 @@ if (import.meta.main && args[0] === '--plan') {
   if (!worktree || !outfile || !Number.isInteger(+part) || !Number.isInteger(+total) || +part < 0 || +part >= +total)
     throw Error('usage: mutacion.mjs WORKTREE PART TOTAL OUT.jsonl [ID,...]');
   const root = resolve(worktree);
+  const dirty = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {cwd: root, encoding: 'utf8'}).stdout.trim();
+  if (dirty) throw Error('the mutation worktree must start clean: ' + dirty);
   const ids = only?.split(',');
   const selected = campaign().filter(m => m.rerun).filter(m => !ids || ids.includes(m.id)).filter((_, i) => ids || i % +total === +part);
   mkdirSync(dirname(resolve(outfile)), {recursive: true});
@@ -360,12 +364,14 @@ if (import.meta.main && args[0] === '--plan') {
     let data = {id: m.id, origin: m.origin, ...(m.family ? {family: m.family} : {}), file: m.file, verdict: 'not_applied', matches,
       source: m.origin === 'h40' ? 'h40_new' : 'h40_reexecuted', ...(m.rerun !== 'new' ? {affectedBy: m.rerun} : {})};
     if (matches === 1 && find !== replace) {
-      writeFileSync(path, original.replace(find, () => replace));
+      const mutated = original.replace(find, () => replace);
+      writeFileSync(path, mutated);
+      pristine = (fn) => { writeFileSync(path, original); try { return fn(); } finally { writeFileSync(path, mutated); } };
       const started = Date.now();
       try {
         const r = execute(root, control, m);
         data = {...data, ...r, seconds: Math.round((Date.now() - started) / 1000), ...(r.verdict === 'equivalent' ? {equivalence: m.equivalent} : {})};
-      } finally { writeFileSync(path, original); }
+      } finally { writeFileSync(path, original); pristine = (fn) => fn(); }
     }
     appendFileSync(outfile, JSON.stringify(data) + '\n');
     console.log(m.id, data.verdict, data.scope ?? '', data.seconds ?? '');
