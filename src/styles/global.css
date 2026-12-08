@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Archivos exclusivos del laboratorio y dependencias alojadas: no aportan utilidades al CSS productivo. */
+@source not "../laboratorio";
+@source not "../../vendor";
+
 @theme {
   --color-brand-bg: var(--brand-bg);
   --color-brand-surface: var(--brand-surface);

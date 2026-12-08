@@ -195,6 +195,8 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-12-06 | **Dictamen predespliegue** (detalle en [dictamen-predespliegue.md](admin/auditorias/dictamen-predespliegue.md); sin cambios en Cloudflare, producción ni D1 remota; solo lectura): la aplicación de Access «Vet24 administración por rutas» sigue con los destinos `vet24cr.com/admin/*` y `vet24cr.com/api/admin/*` (faltan `/admin` y `/api/admin` sin barra); el Worker sigue con el panel apagado, sin `GITHUB_*` ni `ADMIN_BASE_COMMIT`; la D1 de producción tiene 3 tablas (`clinic_overrides`, `reports`, `search_analytics`) y ninguna de administración. Veredicto: **GO condicionado** para desplegar la rama con el panel apagado, **NO-GO** para encender el panel hasta cerrar los seis requisitos del dictamen. Comprobado con Miniflare que repetir una solicitud idéntica de `proposal()` tras cambiar el catálogo da 202 (repetición servida) si el cliente envía la ficha completa, y 409 `IDEMPOTENCY_CONFLICT` si cambia un campo no enviado o el serializador de horarios; no se crea ninguna operación nueva. |
 
 | 2026-12-08 | **LAB-03.5**: inventario remoto del laboratorio y captura de producción en solo lectura; `workers.dev` y vistas previas de `vet24-cr` comprobados como activos (sin cambios). Sin cambios en Cloudflare. |
+| 2026-12-08 | **Auditoría del laboratorio en vivo** (LAB-04.2/04.3, solo lectura). `laboratorio.vet24cr.com` está conectado a `vet24-cr-laboratorio` (versión `55c1b0a1`, deployment `20b6d349`, código = SHA `2c9d0bf`). Access protege todo el hostname: 35 rutas y métodos anónimos → redirección a Access; las cabeceras falsificadas no pasan. Una sola IdP («Cloudflare») y MFA desactivado por decisión del dueño. Bindings: solo `ASSETS`, la D1 `4b8a14c1…` y el KV `385b0e70…` del lab; sin secretos ni cron; `workers.dev` y vistas previas apagados (1042). Reversión disponible en `e4fca367`. Producción sin cambios (`15d7b693`). Sin cambios en Cloudflare. |
+| 2026-12-08 | **LAB-04.5 · consolidación del laboratorio** (rama `fix/lab-04-5-consolidacion`, **sin desplegar**, sin cambios en Cloudflare). Solo afecta al build experimental: franja de entorno con SHA, `[LAB]`, favicon y `theme-color` propios; enlaces, canonical y metadatos al origen del lab; fuentes y Leaflet alojados en el lab; clave de IndexNow retirada; respuestas informativas 400/404/405 solo tras Access (403 sin cuerpo sin sesión); correcciones de contraste; manifiesto que rechaza enlaces, archivos especiales y rutas inseguras; entorno de build cerrado (Astro incrustaba variables del sistema como `_`). El cliente del build de producción es idéntico byte a byte al de `main`. |
 
 ## LAB-02 · Controles del laboratorio
 
@@ -204,4 +206,38 @@ La preparación del despliegue exige `lab_deployment_authorization: granted` en 
 
 **LAB-03.5 (2026-12-08, solo lectura):** aprovisionados y cotejados el Worker de arranque `vet24-cr-laboratorio` (versión `e4fca367-a743-4cea-9d61-77da45380226`, sin bindings, cron ni alias), la D1 `vet24_db_laboratorio` (dos migraciones, una fila sintética), el KV `vet24_sessions_laboratorio` y la aplicación de Access `Vet24CR Laboratorio` con una única política de denegación total. Sus IDs y su audiencia no coinciden con los de producción (versión activa `15d7b693-a3fd-48ee-9f4d-99174dd7525c`). Producción conserva su cron, `EMAIL` e `IMAGES`; el laboratorio no tiene ninguno. Detalle en [captura-produccion-2026-12-08.md](laboratorio/captura-produccion-2026-12-08.md). El guard acepta ahora un inventario remoto preparado sin autorización, pero el build remoto sigue exigiendo `granted`.
 
-**Sin verificar en remoto:** política Allow de Access (no existe), roles efectivos del token de publicación, hostname y DNS (libres, sin asociar), JWKS del emisor desde el Worker, artefacto remoto (no compilado) y recuperación. `authorization: not_granted`. `lab_deployment_authorization: not_granted`. H-11 abierta.
+**Sin verificar en remoto (a fecha de LAB-03.5, superado por lo siguiente):** política Allow de Access (no existía), roles efectivos del token de publicación, hostname y DNS (libres, sin asociar), JWKS del emisor desde el Worker, artefacto remoto (no compilado) y recuperación.
+
+**LAB-04 (2026-12-08, leído en remoto por la auditoría LAB-04.2/04.3):**
+
+| Control del laboratorio | Estado | Cómo se comprobó |
+| --- | --- | --- |
+| Despliegue | Versión `55c1b0a1-5f46-41ea-afdc-d585fd2cdf48`, deployment `20b6d349-6d8b-473e-ad17-7cd4012ec583`, código equivalente al SHA `2c9d0bf` | API (lectura) y comparación normalizada del código |
+| Dominio | `laboratorio.vet24cr.com` → `vet24-cr-laboratorio`; sin rutas de zona | API (lectura) |
+| Access | Todo el hostname detrás de Access; anónimo → redirección al inicio de sesión en 35 casos; JWT y cabeceras falsificadas rechazados; una IdP | Peticiones reales sin sesión |
+| MFA adicional | **Desactivado por decisión explícita del dueño.** Riesgo aceptado mientras el lab sirva el catálogo público y datos sintéticos; revisar antes de invitar a otra persona | IdP leída por API; decisión declarada |
+| Identidades admitidas | Dos identidades del dueño | Declarado; la API negó leer las políticas |
+| Alias | `workers.dev` y vistas previas del lab apagados (error 1042) | Peticiones reales |
+| Bindings | Solo `ASSETS`, D1 y KV del lab; sin secretos, cron, `EMAIL` ni `IMAGES` | API (lectura) |
+| Reversión | Versión cerrada `e4fca367` disponible, no ejecutada | API (lectura) |
+| Producción | Sin cambios: deployment `d7a83384…`, versión `15d7b693…`, cron `* * * * *` | API (lectura) |
+
+**LAB-04.5 (2026-12-08, local y CI; no desplegado):** controles nuevos del artefacto experimental, comprobados en Miniflare, Playwright (Chromium escritorio y Pixel 7; WebKit en CI) y pruebas unitarias. Ver [README del laboratorio](laboratorio/README.md#identidad-visual-y-aislamiento-lab-045). Hasta que el dueño apruebe y active una versión nueva, **nada de esto está en `laboratorio.vet24cr.com`**.
+
+**Sin verificar (laboratorio):**
+
+- La vista autenticada real (cabeceras con sesión, catálogo, D1 sintética remota y bloqueos tras Access): pendiente del script del dueño.
+- Las políticas de Access, incluidas las dos identidades admitidas: la API respondió 403.
+- El comportamiento de la versión de reversión `e4fca367` (403 a todo según el diseño): no se leyó su código.
+- El contenido de la D1 y del KV remotos del lab (el token disponible no tenía permiso).
+- La redirección `http://` → `https://` del hostname del lab.
+- Safari real en iOS: las pruebas usan WebKit en Linux como aproximación.
+- Ninguno de los controles de LAB-04.5 en remoto (no desplegados).
+
+**Pendiente (laboratorio):**
+
+- **Revocar el token temporal** «Cloudflare Editor lab Worker (temporal, LAB-03.5.2)» (caduca el 2027-01-08). La subida inicial se hizo con él y tiene lectura de todos los Workers de la cuenta, producción incluida: **desviación de mínimo privilegio** respecto del diseño (Editor individual). Quitarlo también de los secretos del entorno de agentes donde esté guardado. Su alcance de escritura no se probó.
+- Si se necesita otro despliegue: token nuevo, de horas, con «Workers Scripts: Edit» solo sobre `vet24-cr-laboratorio`, y aprobación explícita del SHA y del manifiesto. `lab_deployment_authorization: granted` en el inventario **no** autoriza despliegues futuros.
+- Promover a producción, en una tarea propia, las correcciones de contraste que hoy solo aplica el lab.
+
+`authorization: not_granted`. `lab_deployment_authorization: granted` (solo LAB-04). H-11 abierta.

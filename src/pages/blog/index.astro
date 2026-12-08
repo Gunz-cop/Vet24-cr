@@ -3,9 +3,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import BlogBreadcrumbs from '../../components/BlogBreadcrumbs.astro';
 import { BLOG_PILLARS, PILAR_NAMES, blogPillarPath, getPublishedBlogEntries } from '../../lib/blog';
+import { canonicalUrl } from '../../lib/seo';
 const entries = await getPublishedBlogEntries();
 ---
-<BaseLayout title="Blog veterinario" description="Guías informativas sobre cuidado, urgencias, costos y acceso a atención veterinaria en Costa Rica." canonicalUrl="https://vet24cr.com/blog/">
+<BaseLayout title="Blog veterinario" description="Guías informativas sobre cuidado, urgencias, costos y acceso a atención veterinaria en Costa Rica." canonicalUrl={canonicalUrl("/blog/")}>
   <div class="max-w-6xl mx-auto">
     <BlogBreadcrumbs />
     <header class="max-w-3xl mb-10"><h1 class="text-4xl sm:text-5xl font-extrabold">Blog veterinario</h1><p class="mt-4 text-brand-text-muted leading-relaxed">Información práctica para orientarte y encontrar atención veterinaria. No sustituye una consulta profesional.</p></header>

@@ -1,8 +1,10 @@
 # LAB-03.5 · Procedimiento exacto: subir y activar la versión revisada
 
-`authorization: not_granted` · `lab_deployment_authorization: not_granted` · H-11 abierta
+`authorization: not_granted` · `lab_deployment_authorization: granted` (consumida por LAB-04; no autoriza despliegues futuros) · H-11 abierta
 
-Estado: nada de esto se ejecutó. No se aplicó ninguna migración (ya están), no se asocia el dominio y no se toca Access. Rollback: la versión de arranque `e4fca367-a743-4cea-9d61-77da45380226`. Evidencia previa en [captura-produccion-2026-12-08.md](captura-produccion-2026-12-08.md).
+**Estado (actualizado en LAB-04.5, 2026-12-08):** este procedimiento se ejecutó en LAB-04 para el SHA `2c9d0bf89cce327775158bea0f376d7403cd65c5`. Resultado leído en remoto por la auditoría LAB-04.2/04.3: versión activa `55c1b0a1-5f46-41ea-afdc-d585fd2cdf48`, deployment `20b6d349-6d8b-473e-ad17-7cd4012ec583`, y `laboratorio.vet24cr.com` ya conectado con Access delante. Por tanto, lo que §4 dice de «inalcanzable, sin dominio» describe el momento de la activación, no el estado actual. La subida inicial usó un token con lectura de toda la cuenta (desviación de mínimo privilegio, H-01), **pendiente de revocación**. Rollback: la versión de arranque `e4fca367-a743-4cea-9d61-77da45380226` (disponible, no ejecutada). Evidencia previa en [captura-produccion-2026-12-08.md](captura-produccion-2026-12-08.md).
+
+Para un despliegue nuevo (por ejemplo el candidato de LAB-04.5) hace falta una aprobación nueva y explícita del propietario para ese SHA y ese manifiesto; el valor `granted` del inventario no basta. Antes de §1, repetir la captura de producción y usar un token nuevo, de caducidad corta y limitado a «Workers Scripts: Edit» sobre `vet24-cr-laboratorio`.
 
 ## 0. Autorización (decisión del dueño, fuera de esta entrega)
 
@@ -21,7 +23,7 @@ node scripts/laboratorio/verify-remote.mjs
 node scripts/laboratorio/manifest.mjs write dist-laboratorio.sha256
 ```
 
-Con el inventario actual (`not_granted`) el tercer comando aborta con `lab_deployment_authorization: not_granted`: es el punto de parada previsto. Revisar `dist-laboratorio/server/wrangler.json`: solo `ASSETS`, `DB` `4b8a14c1-54b5-4f7d-97fe-86389b0cfe92`, `SESSION` `385b0e70afe44b75b436e402c33b3495`, `account_id` `972ab3666747a93c084965dd4585d4cc`, `LAB_MODE=access`, ambas banderas en `false`. Anotar el SHA de Git y el SHA-256 del manifiesto (lo imprime el último comando). `dist-laboratorio.sha256` está ignorado por Git: guardarlo fuera del repositorio para la sesión siguiente.
+`build.mjs remote` aborta si `git status --porcelain` no está vacío (incluidos archivos sin seguimiento) y si el inventario no está en `granted`. El manifiesto rechaza enlaces simbólicos, enlaces duros, archivos especiales y rutas inseguras. Revisar `dist-laboratorio/server/wrangler.json`: solo `ASSETS`, `DB` `4b8a14c1-54b5-4f7d-97fe-86389b0cfe92`, `SESSION` `385b0e70afe44b75b436e402c33b3495`, `account_id` `972ab3666747a93c084965dd4585d4cc`, `LAB_MODE=access`, ambas banderas en `false`. Anotar el SHA de Git y el SHA-256 del manifiesto (lo imprime el último comando). `dist-laboratorio.sha256` está ignorado por Git: guardarlo fuera del repositorio para la sesión siguiente.
 
 ## 2. Subir la versión (sesión con Editor individual del Worker del lab)
 
@@ -63,3 +65,8 @@ npx --no-install wrangler versions deploy 'e4fca367-a743-4cea-9d61-77da45380226@
 ```
 
 Vuelve al arranque cerrado (403 a todo, sin bindings). La D1 no se revierte: la versión nueva solo lee. Revocar el token de Editor al terminar.
+
+## 7. Bytes exactos
+
+El build no es reproducible byte a byte: la clave de server islands de Astro es aleatoria y el orden de la lista de assets varía (detalle en [README.md](README.md#determinismo-del-artefacto-lab-045)). Por eso §2 compara contra el manifiesto escrito en §1 sobre **los mismos archivos**, sin recompilar. Si hubo que recompilar, el manifiesto anterior ya no vale: se revisa y se aprueba el nuevo.
+

@@ -1,0 +1,10 @@
+---
+// Franja del laboratorio, primer hijo de la cabecera fija (sticky) del sitio: se ve siempre,
+// también al desplazarse, y no tapa contenido porque ocupa su propio espacio en el flujo.
+const build = import.meta.env.PUBLIC_VET24_LAB_SHA;
+const dirty = import.meta.env.PUBLIC_VET24_LAB_DIRTY;
+---
+<div class="vet24-lab-strip" role="note" aria-label="Aviso de entorno" data-lab-build={build} data-lab-dirty={dirty ? 'true' : 'false'}>
+  <span class="vet24-lab-strip__label">LABORATORIO · ENTORNO EXPERIMENTAL</span>
+  <span class="vet24-lab-strip__build">build <code>{build.slice(0, 12)}</code>{dirty && ' · con cambios sin confirmar'}</span>
+</div>

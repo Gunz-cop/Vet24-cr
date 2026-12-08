@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { canonicalUrl } from '../lib/seo';
 ---
 
 <BaseLayout
   title="Política editorial"
   description="Cómo se preparan, auditan y aprueban los contenidos editoriales de Vet24 Costa Rica."
-  canonicalUrl="https://vet24cr.com/politica-editorial/"
+  canonicalUrl={canonicalUrl("/politica-editorial/")}
 >
   <article class="max-w-3xl mx-auto rounded-3xl border border-brand-card-border bg-brand-card-bg/60 p-6 sm:p-10">
     <p class="text-sm font-bold text-brand-primary mb-3">Transparencia editorial</p>

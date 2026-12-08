@@ -2,6 +2,8 @@
 
 `authorization: not_granted` · `lab_deployment_authorization: not_granted` · H-11 abierta · base `cb2325676c79c001081526f065c80f59a0c862bf`
 
+> **Nota LAB-04.5:** captura histórica, previa a la activación. Refleja el estado del 2026-12-08 antes de LAB-04: entonces la autorización estaba en `not_granted`, el hostname estaba libre y Access solo tenía la política de denegación. Hoy `lab_deployment_authorization` vale `granted` (solo para LAB-04), el dominio está conectado y la versión activa del lab es `55c1b0a1-5f46-41ea-afdc-d585fd2cdf48`; ver «Estado actual» en [README.md](README.md). La versión activa de producción leída por la auditoría seguía siendo `15d7b693-a3fd-48ee-9f4d-99174dd7525c` (deployment `d7a83384…`). La credencial de lectura citada en §5.4 y el token de Editor de la subida siguen **pendientes de revocación**.
+
 Origen: consultas **GET** a la API de Cloudflare con un token de lectura, más una única consulta `SELECT` a la D1 del laboratorio. No se escribió nada en Cloudflare, no se leyeron valores de secretos ni contenido de la D1 productiva. Los identificadores alimentan [inventario.json](inventario.json).
 
 ## 1. Producción: `vet24-cr` (referencia para el cotejo)

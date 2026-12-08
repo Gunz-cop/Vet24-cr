@@ -9,7 +9,9 @@
  * sitio. Ezoic autogenera además otros (101-115) que no usamos: la integración
  * es standalone y sólo se muestran los IDs que pasamos a showAds().
  */
-export const EZOIC_ENABLED = !import.meta.env?.PUBLIC_VET24_LAB;
+import { IS_LAB } from "../lib/lab-flag.ts";
+
+export const EZOIC_ENABLED = !IS_LAB;
 
 /**
  * Cada clave es una posición concreta del sitio, no un tamaño.

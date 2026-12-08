@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Vet24 Laboratorio">
+  <rect width="64" height="64" rx="16" fill="#111827"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="#facc15"/>
+  <path fill="#111827" d="M24 11h16v5h-2.5v10.6l11.6 18.6c2 3.3-.3 7.8-4.2 7.8H19.1c-3.9 0-6.2-4.5-4.2-7.8l11.6-18.6V16H24z"/>
+  <path fill="#facc15" d="M21.6 38h20.8l3.9 6.3c.6 1-.1 2.2-1.2 2.2H18.9c-1.1 0-1.8-1.2-1.2-2.2z"/>
+  <circle cx="29" cy="31.5" r="2" fill="#facc15"/>
+  <circle cx="35" cy="26" r="1.5" fill="#facc15"/>
+</svg>

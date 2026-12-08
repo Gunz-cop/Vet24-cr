@@ -1,0 +1,13 @@
+---
+// Cabecera <head> exclusiva del laboratorio. Sustituye a src/components/lab/LabHead.astro
+// (vacío) solo en el build de astro.config.laboratorio.mjs.
+import './lab.css';
+
+const build = import.meta.env.PUBLIC_VET24_LAB_SHA + (import.meta.env.PUBLIC_VET24_LAB_DIRTY ? '-dirty' : '');
+---
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="theme-color" content="#facc15" />
+<meta name="vet24-lab-build" content={build} />
+<link rel="icon" type="image/svg+xml" href="/favicon-lab.svg" />
+<link rel="icon" href="/favicon-lab.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon-lab.png" />

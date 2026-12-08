@@ -4,19 +4,20 @@ import AdBanner from '../components/AdBanner.astro';
 import BlogAuthor from '../components/BlogAuthor.astro';
 import BlogBreadcrumbs from '../components/BlogBreadcrumbs.astro';
 import { blogArticlePath, blogPillarPath, PILAR_NAMES, type BlogEntry } from '../lib/blog';
+import { SITE_ORIGIN } from '../lib/seo';
 
 interface Props { entry: BlogEntry }
 const { entry } = Astro.props;
 const { title, seoTitle, metaDescription, pilar, slug, autor, datePublished, dateModified, heroImage } = entry.data;
-const canonical = new URL(blogArticlePath(pilar, slug), 'https://vet24cr.com').href;
-const heroImageUrl = heroImage ? new URL(heroImage.src, 'https://vet24cr.com').href : undefined;
+const canonical = new URL(blogArticlePath(pilar, slug), SITE_ORIGIN).href;
+const heroImageUrl = heroImage ? new URL(heroImage.src, SITE_ORIGIN).href : undefined;
 const heroSrcset = heroImage?.srcset.map(({ src, width }) => `${src} ${width}w`).join(', ');
 const breadcrumbs = {
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Inicio', item: 'https://vet24cr.com/' },
-    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://vet24cr.com/blog/' },
-    { '@type': 'ListItem', position: 3, name: PILAR_NAMES[pilar], item: new URL(blogPillarPath(pilar), 'https://vet24cr.com').href },
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog/` },
+    { '@type': 'ListItem', position: 3, name: PILAR_NAMES[pilar], item: new URL(blogPillarPath(pilar), SITE_ORIGIN).href },
     { '@type': 'ListItem', position: 4, name: title, item: canonical },
   ],
 };

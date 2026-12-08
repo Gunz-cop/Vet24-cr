@@ -1,6 +1,8 @@
 # Primer aprovisionamiento remoto de Vet24CR Laboratorio
 
-**Estado de esta revisión** · `authorization: not_granted` · `lab_deployment_authorization: not_granted` · H-11 abierta
+**Estado de esta revisión** · `authorization: not_granted` · `lab_deployment_authorization: granted` (solo LAB-04) · H-11 abierta
+
+**LAB-04 / LAB-04.5 (2026-12-08):** los pasos 4 y 6 ya se ejecutaron. Leído en remoto por la auditoría LAB-04.2/04.3: versión activa `55c1b0a1-5f46-41ea-afdc-d585fd2cdf48`, deployment `20b6d349-6d8b-473e-ad17-7cd4012ec583`, dominio `laboratorio.vet24cr.com` conectado, Access con una IdP y MFA desactivado por decisión del propietario, alias apagados y reversión `e4fca367` disponible. Del paso 7 se hizo la parte anónima (redirección a Access en 35 casos); **la parte con identidad admitida sigue pendiente**. La credencial de la subida tuvo lectura de toda la cuenta (desviación de mínimo privilegio) y está **pendiente de revocación**. Estado consolidado en [README.md](README.md#estado-actual-lab-045-2026-12-08).
 
 **LAB-03.5 (2026-12-08):** los pasos 2 y 3 (D1, KV, Worker de arranque `e4fca367-a743-4cea-9d61-77da45380226` y aplicación de Access con denegación total) y la migración del paso 5 ya se ejecutaron y están registrados en [captura-produccion-2026-12-08.md](captura-produccion-2026-12-08.md). No se repiten. Lo que sigue pendiente es el paso 4 (build remoto, que exige `granted`), el 6 y el 7: ver [lab-03-5-procedimiento.md](lab-03-5-procedimiento.md).
 
