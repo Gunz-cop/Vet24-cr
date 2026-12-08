@@ -211,6 +211,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 | 2026-12-06 | **H34** (rama `fix/h34-consolidacion-h33`, sin desplegar): merge de `main` (#64) en el candidato del motor conservando el escritor legacy cerrado; el cron de `main` y `scheduled()` quedan fuera del candidato por servir solo al ejecutor legacy; correcciones H33-01…H33-09 en código local simulado. Sin cambios en Cloudflare, D1 remota ni producción. Ver §H34. |
 | 2026-12-07 | **H36 · F4.0** (rama `feat/f4-0-dossier-domain`, sin fusionar ni desplegar): correcciones H35-01…H35-05 en código local simulado; expediente privado reorganizado en núcleo puro, puertos y servicio con contrato asíncrono; **nuevo control de CI `check:engine-boundary` / `check:engine-bundle`** (el runtime no puede importar ni alcanzar el motor). H33-04 reclasificado. Sin cambios en Cloudflare, D1 remota, producción ni runtime. Ver §H36. |
 | 2026-12-07 | **H40 · continuidad integral F4** (rama local `fix/h40-f4-continuidad-invariantes`, sin push, sin PR, sin desplegar): correcciones H39-01…H39-07 solo en fixture local. Migración privada `scripts/clinics/dossier/migrations/0011_fixture_continuity.sql` fuera de `migrations/`; sin cambios en `src/`, `public/`, `wrangler.toml`, workflows, Cloudflare, D1 remota ni producción. Ver §H40. |
+| 2026-12-08 | **H40.1 · cierre técnico** (rama `fix/h40-f4-continuidad-invariantes`, **publicada** con autorización explícita, solo esa rama; sin PR, sin fusionar, sin desplegar). **Cambio de CI:** `.github/workflows/ci.yml` añade la rama a `on.push.branches`; ningún otro paso, permiso ni disparador cambia. Antes de publicar, el responsable confirmó por la API de Cloudflare que solo existe el disparador de producción sobre `main`, que las compilaciones de ramas no productivas están desactivadas y que `ADMIN_ENABLED=false`. CI oficial en Linux en verde. Campaña de mutación: 269 mutantes, 0 supervivientes no equivalentes. Sin cambios de código del fixture, ni en `src/`, `public/`, `wrangler.toml`, Cloudflare, D1 remota o producción. Ver §H40. |
 | 2026-12-07 | **H37 · F4.1** (rama `feat/f4-1-dossier-d1`, espejo `claude/dossier-d1-persistence-bc778z`; sin fusionar ni desplegar): adaptador D1 **local** del expediente privado probado solo en Miniflare. Migración privada `scripts/clinics/dossier/migrations/0009_private_dossier.sql`, **fuera** de `migrations/` y sin binding en `wrangler.toml`. Manifiesto de filas sellado en la cabecera, retiros del registro como marcas hasheadas compatibles con 0003, guarda del registro y auditoría dentro de la confirmación, taxonomía de fallos y `commit_outcome_unknown`, reloj de servidor y testigo externo de retroceso. Sin cambios en `src/`, `public/`, Cloudflare, D1 remota ni producción. Ver §H37. |
 
 ### Candidato de control de adquisición P1 (inactivo)
@@ -388,4 +389,20 @@ El adaptador opera sobre repositorios bare temporales y el protocolo usa Minifla
 
 Rama local `fix/h40-f4-continuidad-invariantes`, sin push ni despliegue. Controles nuevos, **solo en fixture**: el expediente, el registro de protecciones y retiros, los retiros 0003 y el diario Git forman una unidad de continuidad con identidad y secuencia; cada escritura y lectura cubierta se compara con un testigo externo (en memoria); el respaldo operativo es un sobre integral que se rechaza si es antiguo, ajeno, parcial o documental; una restauración documental nunca produce proyección utilizable; el derecho a enviar la ref de un fixture se consume una sola vez y no vuelve con una restauración, un reinicio ni un UUID nuevo; la evidencia negativa Git es pegajosa. La aprobación de un sustituto invalida de forma permanente la aprobación sustituida; el registro propio es un reemplazo serializable con CAS e id de transición; D15 se comprueba sobre la UPDATE de la cabecera. `authorization: 'not_granted'`. **H-11 sigue abierta.** [ADR-F4-004 §11](admin/f4/adr-f4-004-continuidad-integral.md) · [Informe H40](admin/auditorias/h40/implementacion-h40.md)
 
-**Sin verificar.** Ver la lista general («H40»): testigo real, D1 remota, durabilidad, autenticación de escritores y de quien llama al testigo, Workers Builds ante una rama nueva.
+**H40.1 (2026-12-08).** Rama publicada (solo esa rama) y añadida a la CI oficial. En Linux pasan, en verde:
+- unitarias completas;
+- paridad D1 sin omisiones;
+- admin;
+- e2e con AR3;
+- aceptación sintética;
+- ensayo integral;
+- los cuatro controles de frontera.
+
+La campaña de mutación sobre los controles H40 da 258 muertos, 11 equivalentes justificados y 0 supervivientes, y D15 queda cubierto. Las pruebas nuevas K01–K03 aíslan cada barrera de defensa en profundidad: guarda de secuencia, paso único, identidad, reexportación, derecho de envío y evidencia negativa. Los riesgos residuales explícitos, como los eventos de revisión 0003 y `dossier_audit` fuera del sobre integral, o el historial completo sin retención, están en [riesgos-residuales.md](admin/auditorias/h40/riesgos-residuales.md). [ADR-F4-004 §12](admin/f4/adr-f4-004-continuidad-integral.md)
+
+**Sin verificar.** Ver la lista general («H40»).
+- Testigo real.
+- D1 remota.
+- Durabilidad.
+- Autenticación de escritores y de quien llama al testigo.
+- Configuración de Workers Builds: la confirmó el responsable por la API de Cloudflare; no se observó en esta tarea.

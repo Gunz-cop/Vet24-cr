@@ -1,0 +1,3 @@
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 a later foreign update or deletion is not undone and the receipt proves an earlier effect\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\",\"h40-continuidad\"],null,\"sim\"]","failures":["H38 interruption after intent resumes prepared with the same operation in a new executor","H38 interruption after Git and before result leaves a recoverable checkpoint","H38 reopens persisted Miniflare and Git after interruption without dispatching again"],"tests":59,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E02-E03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}

@@ -1,0 +1,42 @@
+{"key":"[[\"h34-correcciones\"],\"^H33-09 M11 una ingesta marcada interrumpida no escribe nada aunque reciba entradas\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 la derivación exige que los bytes sean de la sede del snapshot y compara ambas coordenadas\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-02b un hallazgo sobre otro valor o en otro campo no invalida la aprobación\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-05 \\\\(invertido\\\\) la puerta de enlaces rechaza familias semánticamente ajenas al campo\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h31-expediente-privado\"],\"^H31\\\\.1 retention is explicit: expired dossiers refuse every operation and are purged whole\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-03 un expediente lleno sigue registrando hallazgos \\\\(reserva\\\\) y, saturado, no deja salir nada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-03 sin espacio, una corrida registra sus hallazgos \\\\(primero, en el espacio regular y luego en la reserva\\\\) y omite candidatos, nunca al revés\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-04 una copia firmada con la misma clave pero otro identificador de clave \\\\(rotación\\\\) se rechaza\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h32-identidad\"],\"^H32 la ingesta es atómica \\\\(una sola transición\\\\) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^O-1 las protecciones y retiros salen del registro, no solo de la corrida\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-05 \\\\(invertido\\\\) familias de Google Maps en dominios regionales y g\\\\.page se rechazan para web\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.6 integridad estructural: borrar una fila auténtica se detecta en lecturas y en operaciones de lista\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.4 una vista sin efectos que consulta el registro refleja el expediente vigente en el instante de esa consulta\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.3 auditoría: si falla dentro de la confirmación no se aplica nada; si falla sin efectos responde audit_unavailable\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.7 respuesta perdida tras aplicar: el servicio confirma por la versión y el sello y no duplica\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^Atomicidad: una transición que falla una precondición no aplica nada\",\"d1\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.1/2\\\\.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 registro persistente: los retiros de 0003 \\\\(href y host\\\\) se respetan por hash, sin valores en claro, y protected queda desconocido\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 refuses an injected canary before creating even an unreachable blob\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 mutating a projected buffer while a guard waits cannot write a private Git object\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 recovery rejects lost or corrupt object evidence despite a matching receipt and branch\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 journal guards enforce the dossier revision and one-way transitions\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 an authentic legacy D1 row at the byte ceiling is already closed to projection\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-04 claves degeneradas o de longitud distinta de 32 bytes se rechazan\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-04 \\\\(invertido\\\\) una muestra escogida a mano no verifica: el verificador re-deriva la selección\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-06 un nodo híbrido con señales secundarias de otra sede en el mismo documento se abstiene\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-08 \\\\(invertido\\\\) una revisión de horario solo se aplica sobre la línea base con la que se calculó\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C04\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C05\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\",\"h38-git-reconciliation\"],null,\"sim\"]","failures":["H38 interruption after intent resumes prepared with the same operation in a new executor","H38 interruption after Git and before result leaves a recoverable checkpoint","H38 reopens persisted Miniflare and Git after interruption without dispatching again"],"tests":56,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C08\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C09-C10\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C02-C03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C06\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 W01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 G02-G03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 G01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E02-E03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 R01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}

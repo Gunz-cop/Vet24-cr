@@ -1,0 +1,45 @@
+{"key":"[[\"h34-correcciones\"],\"^H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 la derivación exige\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 \\\\(invertido\\\\) una línea base obsoleta o vacía\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 la derivación exige\",\"d1\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 \\\\(invertido\\\\) una línea base obsoleta o vacía\",\"d1\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\",\"h34-correcciones\",\"h31-expediente-privado\",\"h31-flujo-editorial\",\"h31-frontera-marcadores\",\"h32-identidad\",\"auditoria-regresiones\",\"h37-f4-1-paridad\",\"h40-continuidad\"],null,\"sim\"]","failures":["H31.2 the legacy writer is inert: no env read, no network, fixed result, no cron and no Git write endpoint anywhere in runtime code","H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them"],"tests":120,"infrastructure":false}
+{"key":"[[\"h31-expediente-privado\",\"h31-flujo-editorial\",\"h31-frontera-marcadores\",\"h32-identidad\",\"h34-correcciones\",\"h36-f4-0\",\"auditoria-regresiones\",\"h37-f4-1-paridad\",\"h37-f4-1-d1\"],null,\"d1\"]","failures":["H31.2 the legacy writer is inert: no env read, no network, fixed result, no cron and no Git write endpoint anywhere in runtime code","H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them","H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"],"tests":107,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-02b \\\\(invertido\\\\) evidencia negativa posterior invalida la aprobación sin borrar historial ni revocaciones\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-05 \\\\(invertido\\\\) la puerta de enlaces rechaza familias semánticamente ajenas al campo\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-02 irreversibilidad conservada: un reloj ACEPTADO más allá de la retención vence para siempre; los roles sin atestación no mueven el reloj\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-03 ningún límite de representación deja sobrevivir una aprobación contradicha\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-04 restauración: una copia auténtica pero antigua \\\\(rollback\\\\) solo se detecta con una referencia externa confiable\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^Atomicidad: una transición que falla una precondición no aplica nada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-05 \\\\(invertido\\\\) familias de Google Maps en dominios regionales y g\\\\.page se rechazan para web\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^O-1 las protecciones y retiros salen del registro, no solo de la corrida\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.6 integridad estructural: quitar una fila Y su entrada del manifiesto se detecta por el sello de la cabecera\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.1/2\\\\.2 CAS en el puerto: dos confirmaciones con la misma versión, exactamente una gana; la revisión obsoleta no aplica ni la cabecera\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 respaldo D1: restaurar en una base vacía, nunca sobre un almacén vivo; el cuerpo exportado conserva marcadores solo dentro del expediente\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 adapter rejects a noncanonical base tree that a flat listing would hide\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 revalidates a retirement before each Git object, leaving only previously written objects\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 reference changes during final observation block confirmation\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 exact 0003 retirement blocks an equivalent differently spelled approval\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-09 M15 cada compromiso usa su propia etiqueta de dominio \\\\(vector conocido\\\\) y no son intercambiables\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-04 \\\\(invertido\\\\) una muestra escogida a mano no verifica: el verificador re-deriva la selección\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-01 las sedes de ajuste \\\\(tuning\\\\) no forman parte del pool ni del catálogo comprometidos, estén o no en la evidencia\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\",\"clinic-acquisition\",\"branch-identity\",\"clinic-simulation\",\"h40-continuidad\"],null,\"sim\"]","failures":[],"tests":69,"infrastructure":false}
+{"key":"[[\"h30-congelacion\"],\"^H30\\\\.3 any later change to a reference, stratum or the manifest is detected without saying which value changed\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-01 positivo: el catálogo completo verifica como `catalog`; exclusiones autorizadas como `catalog_with_authorized_exclusions`\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E02-E03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C08\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 W01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\",\"h38-git-reconciliation\"],null,\"sim\"]","failures":["H38 interruption after intent resumes prepared with the same operation in a new executor","H38 interruption after Git and before result leaves a recoverable checkpoint","H38 reopens persisted Miniflare and Git after interruption without dispatching again"],"tests":56,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C02-C03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C05\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C06\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C04\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 G01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 R02\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}

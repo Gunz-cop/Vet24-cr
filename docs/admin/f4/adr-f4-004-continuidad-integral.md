@@ -1,6 +1,6 @@
 # ADR-F4-004 · Continuidad integral, respaldo y reconciliación F4
 
-**Estado:** propuesta de diseño H40, **implementada en fixture local** en `fix/h40-f4-continuidad-invariantes` (ver §11); pendiente de revisión independiente. No aceptada. 2026-12-07.
+**Estado:** propuesta de diseño H40, **implementada en fixture local** en `fix/h40-f4-continuidad-invariantes` (ver §11), con cierre técnico H40.1 (ver §12). Pendiente de la revisión independiente H41. No aceptada. 2026-12-07 · 2026-12-08.
 
 **Base exacta:** candidato `9e27e5a4c12a6fc8829e34c8510b63d5a1979005`; evidencia `0a2107b482069ec54a9813549a3375312d6fbe87` (hijo directo, 21 archivos añadidos). Complementa ADR-F4-001/002/003 y el contrato del expediente. No autoriza F5, escritor real, migración remota ni publicación. H-11 abierta; `authorization: not_granted`.
 
@@ -119,3 +119,20 @@ Concreción adoptada en `fix/h40-f4-continuidad-invariantes`. Solo Miniflare loc
 - **Coordinador Git:** solo se construye sobre un `ContinuityStore`. La asociación testigo↔intención se crea desde la fila **ya reservada**; fila ausente con asociación previa bloquea siempre. El derecho de despacho se consume **antes** de mover el diario a `ref_pending`. Negativos (`base_diverged`, `ref_diverged`, `receipt_lost`, `objects_lost`, `dossier_or_registry_changed`) se registran en el testigo antes de intentar la compensación y no se borran por ABA ni restauración. Un CAS final perdido no se registra como negativo (puede ser solo una generación vencida).
 - **H39-01:** la decisión de aprobación lleva `supersedes`, generado por el núcleo (nunca aceptado del llamador) con las aprobaciones propias del mismo campo enmascaradas por el registro; binding v2 lo cubre. Las sustituidas pasan a `invalidated`; dos aprobaciones efectivas de un campo fallan cerradas (`integrity_failure`).
 - **H39-06:** `d1Registry.set` es un reemplazo con CAS sobre la revisión del registro y un id de transición; respuesta perdida se resuelve por ese id. **H39-07:** D15 localiza la UPDATE de la cabecera por índice; `fullCommitLog` conserva todas las confirmaciones en el almacén de continuidad.
+
+## 12. Cierre técnico H40.1 (2026-12-08)
+
+Sin cambios de diseño ni de código de producción del fixture. La campaña no demostró ningún defecto: cada supervivencia era una barrera que ninguna prueba aislaba.
+
+- **CI oficial.** La rama se añade solo a `on.push.branches` de `ci.yml`. Linux, Node 24, trabajo `verify` en verde: unitarias completas, paridad D1 100/100 sin omisiones, admin, e2e con AR3, aceptación sintética, ensayo integral y los cuatro controles de frontera. Los fallos de Windows no aparecen.
+- **Mutación.** 269 mutantes: 15 de H38 reutilizados con justificación, 184 de H38 reejecutados y 70 nuevos sobre continuidad, identidad, respaldo, restauración, despacho, cuarentena, `supersedes`, CAS del registro y D15. Resultado: 258 muertos, 11 equivalentes justificados y 0 supervivientes. D15 deja de ser equivalente y lo mata `M01`.
+- **Barreras aisladas por las pruebas nuevas `K01`–`K03`.** Estas barreras ya existían y son independientes entre sí:
+  - la guarda de secuencia en el lote;
+  - la comprobación del paso único;
+  - la comparación de identidad;
+  - la segunda lectura del testigo al exportar;
+  - el derecho de envío en el testigo frente a un diario rebobinado;
+  - el resumen de intención de la asociación;
+  - la evidencia negativa del diario cuando falla la marca del testigo.
+- **Contrato del testigo.** La equivalencia `RS-03` depende de una propiedad que cualquier testigo real debe cumplir: `prepare` devuelve `null` mientras haya una transición pendiente, y como máximo hay una.
+- **Riesgos residuales explícitos.** Están en [riesgos-residuales.md](../auditorias/h40/riesgos-residuales.md). La matriz de cierre está en [implementacion-h40.md §6](../auditorias/h40/implementacion-h40.md) y el encargo de revisión en [encargo-h41.md](../auditorias/h40/encargo-h41.md).

@@ -1,0 +1,43 @@
+{"key":"[[\"h34-correcciones\"],\"^H33-01 sin bytes o con bytes de otro blob la línea base queda sin verificar; con la base auténtica se ingiere\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-01 una ingesta directa en un expediente ligado sin verificación, o con una verificación no plana, se rechaza\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-02a \\\\(invertido\\\\) un retiro sin candidato llega al expediente como hallazgo tipado y la cobertura lo nombra\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-05 \\\\(invertido\\\\) la puerta de enlaces rechaza familias semánticamente ajenas al campo\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"auditoria-regresiones\"],\"^AUD-01 a restored snapshot cannot carry counters behind its own ids \\\\(no id collision, no silent overwrite\\\\)\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-03 un valor retirado no representable deja el hallazgo incompleto \\\\(cubre todo el campo\\\\)\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^Integridad: una fila, la cabecera o un intercambio de filas manipulados en el almacenamiento se detectan\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h31-expediente-privado\"],\"^H31\\\\.1 simulated persistence round-trips through the same validation; any tampering refuses the whole snapshot\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^Atomicidad: una transición que falla una precondición no aplica nada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^O-1 un retiro registrado invalida una aprobación vigente y bloquea aprobar ese valor\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h36-f4-0\"],\"^H35-05 \\\\(invertido\\\\) familias de Google Maps en dominios regionales y g\\\\.page se rechazan para web\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 registro 0003 en el flujo: aprobación de un valor retirado, corrida sin base y carrera con una escritura de 0003\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.6/2\\\\.8 retroceso completo: sin referencia externa pasa \\\\(límite declarado\\\\); con testigo, rollback_detected\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.2 fallos de infraestructura: lectura inaccesible → storage_unavailable; fallos repetidos sin aplicar no se presentan como conflicto\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-paridad\"],\"^\\\\[simulated\\\\] H37 2\\\\.5 carrera: un retiro registrado entre la lectura del registro y la confirmación de una aprobación la hace fallar\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.1/2\\\\.2 CAS en el puerto\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.1/2\\\\.2 CAS en el puerto\",\"d1\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\",\"h37-f4-1-paridad\",\"h36-f4-0\",\"h31-expediente-privado\",\"h40-continuidad\"],null,\"sim\"]","failures":[],"tests":83,"infrastructure":false}
+{"key":"[[\"h31-expediente-privado\",\"h31-flujo-editorial\",\"h31-frontera-marcadores\",\"h32-identidad\",\"h34-correcciones\",\"h36-f4-0\",\"auditoria-regresiones\",\"h37-f4-1-paridad\",\"h37-f4-1-d1\"],null,\"d1\"]","failures":["H31.2 the legacy writer is inert: no env read, no network, fixed result, no cron and no Git write endpoint anywhere in runtime code","H31.2 import graph: the dossier and the editorial bridge are local and pure, and no runtime or public module can reach them","H32 la ingesta es atómica (una sola transición) y se abstiene ante corrida interrumpida; sin espacio, los candidatos se omiten y se cuentan"],"tests":107,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.2 restricciones inesperadas e integridad de columnas: cuerpo de más de 1 MiB, revisión o slug de columna manipulados, cabecera borrada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 2\\\\.7 lote real: respuesta perdida después de aplicar y conexión cortada antes de enviar, sin duplicados\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h37-f4-1-d1\"],\"^H37 reloj de servidor: el now del llamador se ignora, todos los roles atestiguan y un reloj que retrocede no confirma nada\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 native CAS detects a base move after adapter observation and creates neither ref\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 parity and privacy: inspect every actual object, ref, commit message and draft metadata\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 lost reply before Git effect leaves an ambiguous ref and objects outside any ref\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 expired generation guard remains effective before takeover\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h38-git-reconciliation\"],\"^H38 oversized negative evidence seals a sticky capacity hold under the SQLite byte limit\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-09 M15 cada compromiso usa su propia etiqueta de dominio \\\\(vector conocido\\\\) y no son intercambiables\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-04 \\\\(invertido\\\\) una muestra escogida a mano no verifica: el verificador re-deriva la selección\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h34-correcciones\"],\"^H33-07 \\\\(invertido\\\\) un horario retirado sin normalizar bloquea su equivalente normalizado\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h30-congelacion\"],\"^H30\\\\.3 any later change to a reference, stratum or the manifest is detected without saying which value changed\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C09-C10\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C08\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 W01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C05\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C06\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\",\"h38-git-reconciliation\"],null,\"sim\"]","failures":["H38 interruption after intent resumes prepared with the same operation in a new executor","H38 interruption after Git and before result leaves a recoverable checkpoint","H38 reopens persisted Miniflare and Git after interruption without dispatching again"],"tests":56,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 G01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 G02-G03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 E02-E03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 M01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}

@@ -1,0 +1,5 @@
+{"key":"[[\"h40-continuidad\"],\"^H40 K01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 C02-C03\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 W01\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}
+{"key":"[[\"h40-continuidad\",\"h38-git-reconciliation\"],null,\"sim\"]","failures":["H38 interruption after intent resumes prepared with the same operation in a new executor","H38 interruption after Git and before result leaves a recoverable checkpoint","H38 reopens persisted Miniflare and Git after interruption without dispatching again"],"tests":59,"infrastructure":false}
+{"key":"[[\"h40-continuidad\"],\"^H40 K02\",\"sim\"]","failures":[],"tests":1,"infrastructure":false}

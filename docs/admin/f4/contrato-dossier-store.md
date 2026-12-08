@@ -149,3 +149,7 @@ El presupuesto compartido reserva espacio antes de 1 MiB para guardar una marca 
 - Códigos nuevos y cerrados: `continuity_required`, `continuity_mismatch`, `identity_mismatch`, `partial_restore`, `reconcile_required`. Un rechazo de continuidad conserva su código; nunca se convierte en `commit_outcome_unknown`, `storage_unavailable` ni `invalid_entry`.
 - Un almacén restaurado desde el formato documental 3 puede leerse, anexarse y serializarse, pero `editorialView`, `approvedLinkPatch` y las propuestas responden `continuity_required`. La restauración operativa es solo la integral de [ADR-F4-004 §11](adr-f4-004-continuidad-integral.md).
 - Una aprobación que sustituye a otra del mismo campo (retirada por el registro) registra `supersedes`, generado por el núcleo; el llamador no puede aportarlo. La sustituida queda `invalidated` aunque el retiro se limpie después; solo una decisión explícita nueva la vuelve a aprobar.
+- **H40.1 (sin cambios de comportamiento).**
+  - La decisión que sustituye a otra se valida en el respaldo con el mismo reductor. `supersedes` debe estar ordenado, no estar vacío, no nombrar la propia decisión y nombrar solo aprobaciones propias efectivas del mismo campo, todas las que compiten.
+  - El binding v2 cubre la sustitución: la misma decisión sin `supersedes` tiene otro binding.
+  - Las garantías y los límites del replay sin la revisión histórica del registro están en [riesgos residuales §4](../auditorias/h40/riesgos-residuales.md).
