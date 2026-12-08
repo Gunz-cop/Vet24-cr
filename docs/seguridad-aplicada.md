@@ -155,7 +155,7 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 - Aplicaciones y políticas de Cloudflare Access: **ya comprobadas para Vet24** (ver §4, 2026-11-29). Siguen sin comprobarse las de los otros sitios (no hay aplicaciones de Access para ellos).
 - Reglas del WAF a nivel de cuenta y ajustes de Bot Fight Mode.
 - Qué headers añade Ezoic, si se usa (hay un registro de verificación en el DNS).
-- Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).
+- ~~Si existe una URL `vet24-cr.<cuenta>.workers.dev` activa (y si las vistas previas están activas).~~ **Comprobado el 2026-12-08 (solo lectura, API):** ambas están **activas** (`enabled: true`, `previews_enabled: true`). Sigue pendiente la decisión del dueño (§7.6); no se cambió.
 - Las cabeceras en producción: ya se comprobaron en producción el 2026-11-29 (ver §6b).
 - Si Cloudflare o Ezoic añaden o duplican alguna de estas cabeceras en el borde, y cómo se comporta HSTS con el proxy de Ezoic, si lo hay.
 - El efecto real de `REPORT_IP_SALT` sobre un reporte guardado (el secreto existe, comprobado en la lista de secretos del Worker, pero no se escribió un reporte de prueba).
@@ -194,10 +194,14 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
 | 2026-12-06 | **Dictamen predespliegue** (detalle en [dictamen-predespliegue.md](admin/auditorias/dictamen-predespliegue.md); sin cambios en Cloudflare, producción ni D1 remota; solo lectura): la aplicación de Access «Vet24 administración por rutas» sigue con los destinos `vet24cr.com/admin/*` y `vet24cr.com/api/admin/*` (faltan `/admin` y `/api/admin` sin barra); el Worker sigue con el panel apagado, sin `GITHUB_*` ni `ADMIN_BASE_COMMIT`; la D1 de producción tiene 3 tablas (`clinic_overrides`, `reports`, `search_analytics`) y ninguna de administración. Veredicto: **GO condicionado** para desplegar la rama con el panel apagado, **NO-GO** para encender el panel hasta cerrar los seis requisitos del dictamen. Comprobado con Miniflare que repetir una solicitud idéntica de `proposal()` tras cambiar el catálogo da 202 (repetición servida) si el cliente envía la ficha completa, y 409 `IDEMPOTENCY_CONFLICT` si cambia un campo no enviado o el serializador de horarios; no se crea ninguna operación nueva. |
 
+| 2026-12-08 | **LAB-03.5**: inventario remoto del laboratorio y captura de producción en solo lectura; `workers.dev` y vistas previas de `vet24-cr` comprobados como activos (sin cambios). Sin cambios en Cloudflare. |
+
 ## LAB-02 · Controles del laboratorio
 
 Verificados en la rama local `feat/lab-vet24cr`. Configuración y build independientes, D1/KV de emulación, rutas de escritura cerradas, alias deshabilitados en Wrangler y cabecera de no indexación en las respuestas del Worker. El diseño remoto usa Access y una audiencia propia en la cuenta compartida. Ver [inventario, procedimientos y límites del aislamiento](laboratorio/README.md).
 
 La preparación del despliegue exige `lab_deployment_authorization: granted` en inventario revisado y compara D1, KV y audiencias experimentales con los bindings efectivos de producción. En esta entrega ambos permisos están denegados.
 
-**Sin verificar en remoto:** hostname, política de Access, roles efectivos, alias, recursos y recuperación. `authorization: not_granted`. H-11 abierta.
+**LAB-03.5 (2026-12-08, solo lectura):** aprovisionados y cotejados el Worker de arranque `vet24-cr-laboratorio` (versión `e4fca367-a743-4cea-9d61-77da45380226`, sin bindings, cron ni alias), la D1 `vet24_db_laboratorio` (dos migraciones, una fila sintética), el KV `vet24_sessions_laboratorio` y la aplicación de Access `Vet24CR Laboratorio` con una única política de denegación total. Sus IDs y su audiencia no coinciden con los de producción (versión activa `15d7b693-a3fd-48ee-9f4d-99174dd7525c`). Producción conserva su cron, `EMAIL` e `IMAGES`; el laboratorio no tiene ninguno. Detalle en [captura-produccion-2026-12-08.md](laboratorio/captura-produccion-2026-12-08.md). El guard acepta ahora un inventario remoto preparado sin autorización, pero el build remoto sigue exigiendo `granted`.
+
+**Sin verificar en remoto:** política Allow de Access (no existe), roles efectivos del token de publicación, hostname y DNS (libres, sin asociar), JWKS del emisor desde el Worker, artefacto remoto (no compilado) y recuperación. `authorization: not_granted`. `lab_deployment_authorization: not_granted`. H-11 abierta.

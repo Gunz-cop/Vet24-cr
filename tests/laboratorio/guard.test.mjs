@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "smol-toml";
 import { createLabAccess, labRequestAllowed } from "../../src/lib/lab-access.ts";
 import { runProposalRunner } from "../../src/lib/admin/proposal-runner.ts";
+import { buildManifest } from "../../scripts/laboratorio/manifest.mjs";
 import { readLabInputs, resolveLabConfig, validateRemoteFiles, validateBundle, validateInventory, validateCredentials, validateSource } from "../../scripts/laboratorio/guard.mjs";
 
 const inventory = JSON.parse(readFileSync("docs/laboratorio/inventario.json", "utf8"));
@@ -45,6 +49,23 @@ test("distingue despliegue experimental de autorización del motor", () => {
   }
   assert.throws(() => validateInventory({ ...candidate, lab_deployment_authorization: "not_granted" }, production, "remote"));
   assert.throws(() => validateInventory({ ...candidate, remote: { ...candidate.remote, production_effective: null } }, production, "remote"), /bindings efectivos/);
+});
+
+test("un inventario remoto preparado sin autorización se valida pero nunca compila en remoto", () => {
+  assert.equal(inventory.authorization, "not_granted");
+  assert.equal(inventory.lab_deployment_authorization, "not_granted");
+  validateInventory(inventory, production, "local");
+  assert.deepEqual(readLabInputs("local"), local);
+  assert.throws(() => validateInventory(inventory, production, "remote"), /lab_deployment_authorization: not_granted/);
+  assert.throws(() => readLabInputs("remote"), /lab_deployment_authorization: not_granted/);
+  assert.throws(() => validateInventory({ ...inventory, lab_deployment_authorization: "otro" }, production, "local"), /desconocido/);
+  // Un inventario a medias o que choque con producción se rechaza aunque siga sin autorizar.
+  const { production_effective: effective } = inventory.remote;
+  for (const edit of [
+    { d1_id: null }, { production_effective: null },
+    { d1_id: effective.d1_ids[0] }, { kv_id: effective.kv_ids[0] },
+    { access_audience: effective.access_audiences[1] }, { account_id: "0".repeat(32) },
+  ]) assert.throws(() => validateInventory({ ...inventory, remote: { ...inventory.remote, ...edit } }, production, "local"));
 });
 
 test("rechaza IDs efectivos de producción aunque difieran del TOML versionado", () => {
@@ -154,4 +175,20 @@ test("valida la firma RS256, el emisor, la audiencia y la vigencia de Access", a
   await assert.rejects(verify(await token("b".repeat(64), issuer, "5m")));
   await assert.rejects(verify(await token(audience, "https://otro.cloudflareaccess.com", "5m")));
   await assert.rejects(verify(await token(audience, issuer, "1 second ago")));
+});
+
+test("el manifiesto SHA-256 es determinista, ordenado y detecta cualquier cambio", () => {
+  const base = mkdtempSync(join(tmpdir(), "lab-manifest-"));
+  mkdirSync(join(base, "dist-laboratorio/client/sub"), { recursive: true });
+  writeFileSync(join(base, "dist-laboratorio/client/b.txt"), "b");
+  writeFileSync(join(base, "dist-laboratorio/client/sub/a.txt"), "a");
+  writeFileSync(join(base, "wrangler.laboratorio.remoto.json"), "{}");
+  const first = buildManifest(base);
+  assert.equal(first, buildManifest(base));
+  assert.deepEqual(first.trim().split("\n").map((line) => line.split("  ")[1]), [
+    "dist-laboratorio/client/b.txt", "dist-laboratorio/client/sub/a.txt", "wrangler.laboratorio.remoto.json",
+  ]);
+  assert.match(first, /^[a-f0-9]{64} {2}dist-laboratorio\/client\/b\.txt$/m);
+  writeFileSync(join(base, "dist-laboratorio/client/b.txt"), "c");
+  assert.notEqual(first, buildManifest(base));
 });

@@ -8,11 +8,27 @@
   "kv": "vet24_sessions_laboratorio",
   "access_application": "Vet24CR Laboratorio",
   "remote": {
-    "account_id": null,
-    "d1_id": null,
-    "kv_id": null,
-    "access_issuer": null,
-    "access_audience": null,
-    "production_effective": null
+    "account_id": "972ab3666747a93c084965dd4585d4cc",
+    "d1_id": "4b8a14c1-54b5-4f7d-97fe-86389b0cfe92",
+    "kv_id": "385b0e70afe44b75b436e402c33b3495",
+    "access_issuer": "https://long-base-d235.cloudflareaccess.com",
+    "access_audience": "6bb9409d5d5c3b7597e5c490d36469454c284781b031f3c02b7107458f2230e5",
+    "production_effective": {
+      "account_id": "972ab3666747a93c084965dd4585d4cc",
+      "worker": "vet24-cr",
+      "version_ids": [
+        "15d7b693-a3fd-48ee-9f4d-99174dd7525c"
+      ],
+      "d1_ids": [
+        "7b4ee52b-a58a-403b-a05a-6d406a2c93b3"
+      ],
+      "kv_ids": [
+        "b58bf278db0e4f4da22b87d1f21c0d29"
+      ],
+      "access_audiences": [
+        "4bd4d3b8747780a13f292ef53d97aef534cbf93bf06da26e4ce822c357864620",
+        "841c344a27865fd2b1c616a8c43bb525f19073dbc8c0a44e4451c93b53f83320"
+      ]
+    }
   }
 }

@@ -42,11 +42,11 @@ export function validateInventory(inventory, production, mode) {
   assert.deepEqual(Object.keys(remote).sort(), remoteFields);
   assert(["local", "remote"].includes(mode), "Modo desconocido");
   assert.equal(authorization, "not_granted", "La autorización del motor debe permanecer en not_granted");
-  if (mode === "local" && lab_deployment_authorization === "not_granted") {
-    assert(Object.values(remote).every((value) => value === null), "Inventario local con IDs remotos");
-    return;
-  }
-  assert.equal(lab_deployment_authorization, "granted", "lab_deployment_authorization: not_granted");
+  assert(["granted", "not_granted"].includes(lab_deployment_authorization), "Valor de lab_deployment_authorization desconocido");
+  // Con la autorización denegada, el build remoto nunca procede. El inventario puede ir vacío o,
+  // si ya se preparó, completo y cotejado con producción (se valida igual que uno autorizado).
+  if (mode === "remote") assert.equal(lab_deployment_authorization, "granted", "lab_deployment_authorization: not_granted");
+  if (lab_deployment_authorization === "not_granted" && Object.values(remote).every((value) => value === null)) return;
   const { account_id, d1_id, kv_id, access_issuer, access_audience, production_effective } = remote;
   assert(id32.test(account_id) && uuid.test(d1_id) && id32.test(kv_id), "IDs remotos incompletos");
   assert.notEqual(d1_id, expected.d1_databases[0].database_id, "D1 local");
