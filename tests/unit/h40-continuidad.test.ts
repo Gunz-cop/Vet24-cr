@@ -5,13 +5,13 @@ import {createHash, randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {d1DatabaseClock, d1Registry, d1Storage, restoreD1DossierStore, createD1DossierStore, D1_COMMIT_LOG_WINDOW} from '../../scripts/clinics/dossier/d1.ts';
-import {createContinuityStore, exportContinuity, initializeContinuity, memoryContinuityWitness, openContinuityStore, readContinuity,
+import {continuityDigest, createContinuityStore, exportContinuity, initializeContinuity, memoryContinuityWitness, openContinuityStore, readContinuity,
   restoreContinuityStore, type ContinuityStore, type MemoryContinuityWitness} from '../../scripts/clinics/dossier/continuity.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
 import {fixtureGitJournal} from '../../scripts/clinics/dossier/git-journal.ts';
 import {canonicalJson, candidateStates, decisionBinding, approvedLinkPatchOf, validateExportBody, INTEGRITY_DOMAINS, type Dossier} from '../../scripts/clinics/dossier/core.ts';
 import {sealStore} from '../../scripts/clinics/dossier/service.ts';
-import {fixtureIntegrity} from '../../scripts/clinics/dossier/simulated.ts';
+import {createSimulatedDossierStore, fixtureIntegrity, restoreSimulatedDossierStore} from '../../scripts/clinics/dossier/simulated.ts';
 import {createLocalGitFixture} from '../../scripts/clinics/git-fixtures/local.ts';
 import {GitFixtureFault} from '../../scripts/clinics/git-fixtures/fault.ts';
 import type {GitTarget} from '../../scripts/clinics/git-fixtures/ports.ts';
@@ -464,4 +464,150 @@ test('H40 P01: el testigo y las respuestas del coordinador no contienen valores 
   assert.equal(outcome.status, 'verified');
   const exposed = JSON.stringify([outcome, f.witness.inspect(), await f.store.audit()]);
   for (const token of [canary, web, f.id, editor.id, 'review-h40-fixture']) assert.equal(exposed.includes(token), false, token);
+});
+
+// ------------------------------------------------------------------ H40.1: coverage closed by the mutation campaign
+const componentDigest = (name: string, rows: unknown) =>
+  createHash('sha256').update(INTEGRITY_DOMAINS.continuity + '\0component\0' + name + '\0' + canonicalJson(rows)).digest('hex');
+async function reseal(env: Record<string, unknown>) {
+  const {mac: _, ...body} = env;
+  return JSON.stringify({...body, mac: await fixtureIntegrity().seal(INTEGRITY_DOMAINS.continuity, canonicalJson(body))});
+}
+
+test('H40 W01: testigo monótono y pegajoso; el sobre integral exige el punto vigente exacto, base vacía y manifiesto coherente; lo documental sigue documental', async t => {
+  // The witness on its own: genesis is never aborted, a point only moves forward, one pending at most.
+  const w = memoryContinuityWitness();
+  const sid = randomUUID();
+  const genesis = await w.registerGenesis(sid);
+  assert.equal(await code(async () => w.abort(genesis)), 'reconcile_required', 'a genesis is never aborted');
+  const d = (c: string) => c.repeat(64);
+  await w.finalize(genesis, {sequence: 1, digest: d('a')});
+  const step = (await w.prepare(sid, {sequence: 1, digest: d('a')}, 'mutation'))!;
+  assert.equal(await w.prepare(sid, {sequence: 1, digest: d('a')}, 'mutation'), null, 'one pending transition at most');
+  assert.equal(await code(async () => w.finalize(step, {sequence: 1, digest: d('b')})), 'continuity_mismatch', 'never the same or an older point');
+  await w.finalize(step, {sequence: 2, digest: d('b')});
+  assert.deepEqual(w.inspect().stores[sid].point, {sequence: 2, digest: d('b')});
+  const fixtureId = randomUUID();
+  const operationId = randomUUID();
+  assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('c')}), 'bound');
+  await w.markNegative(fixtureId, 'base_diverged');
+  await w.markNegative(fixtureId, 'receipt_lost');
+  assert.equal(w.inspect().fixtures[fixtureId].negative, 'base_diverged', 'the first negative stays');
+  assert.equal(await code(async () => w.markVerified(fixtureId, operationId)), 'reconcile_required', 'no confirmation over a negative');
+  assert.equal(await w.consumeDispatch(fixtureId, operationId), false, 'no dispatch over a negative');
+  assert.equal(await code(async () => initializeContinuity(await database(), {witness: w, storeId: 'no-es-un-uuid'})), 'identity_mismatch');
+  assert.equal(w.inspect().stores['no-es-un-uuid'], undefined, 'a malformed identity is never registered');
+
+  // The integral envelope: same sequence with other content, an incoherent manifest, a non-empty target.
+  const f = await fixture(t);
+  await f.registry.set('sede', {web: {protected: true, retired: []}});
+  const envelope = JSON.parse(await exportContinuity(f.cs));
+  const probe = async (text: string, target?: D1Database) => code(async () => restoreContinuityStore(target ?? await database(), text, {witness: f.witness, storeId: f.storeId}));
+  const point = structuredClone(f.witness.inspect().stores[f.storeId].point);
+  {
+    const forged = structuredClone(envelope);
+    forged.components.dossier_registry_events = forged.components.dossier_registry_events.slice(0, -1);
+    forged.digest = continuityDigest(f.storeId, forged.sequence, forged.components);
+    forged.manifest.dossier_registry_events = {count: forged.components.dossier_registry_events.length,
+      digest: componentDigest('dossier_registry_events', forged.components.dossier_registry_events)};
+    assert.equal(await probe(await reseal(forged)), 'continuity_mismatch', 'same sequence, other content: a fork, never current');
+  }
+  {
+    const forged = structuredClone(envelope);
+    forged.manifest.dossier_head = {...forged.manifest.dossier_head, count: forged.manifest.dossier_head.count + 1};
+    assert.equal(await probe(await reseal(forged)), 'invalid_snapshot', 'the manifest must describe the components');
+  }
+  {
+    const target = await database();
+    await target.prepare("INSERT INTO dossier_registry_events (seq,slug,field,kind,mark,actor_ref,recorded_at) VALUES (9999,'otra','web','protect',NULL,'actor-fixtureregistry',1)").run();
+    assert.equal(await probe(JSON.stringify(envelope), target), 'invalid_snapshot', 'never merged into a non-empty database');
+    assert.equal(await target.prepare('SELECT count(*) AS n FROM dossier_registry_events').first('n'), 1, 'nothing was written');
+  }
+  assert.deepEqual(f.witness.inspect().stores[f.storeId], {point, pending: null}, 'no refused envelope moved the witness');
+  // Control: the untouched envelope restores.
+  assert.equal(await probe(JSON.stringify(envelope)), null);
+
+  // A documental restore stays documental when reopened, in D1 and in the simulated store.
+  const plain = await freshD1();
+  const store = await createD1DossierStore(plain);
+  const id = await store.open(editor, 'sede', f.now, 90);
+  const serialized = await store.serialize(editor, f.now);
+  assert.deepEqual(await store.approvedLinkPatch(editor, id, f.now), {}, 'control');
+  const documental = await freshD1();
+  await restoreD1DossierStore(documental, serialized);
+  assert.equal(await code(async () => (await createD1DossierStore(documental)).approvedLinkPatch(editor, id, f.now)), 'continuity_required');
+  const simulated = await createSimulatedDossierStore();
+  const sid2 = await simulated.open(editor, 'sede', f.now, 90);
+  const restored = await restoreSimulatedDossierStore(await simulated.serialize(editor, f.now));
+  assert.equal(await code(async () => restored.approvedLinkPatch(editor, sid2, f.now)), 'continuity_required');
+  assert.equal(await code(async () => restored.editorialView(editor, sid2, f.now)), 'continuity_required');
+});
+
+test('H40 E04 (H39-01): aprobación en carrera con un retiro propio o 0003 nunca deja un valor retirado aprobado; una escritura obsoleta se rechaza', async t => {
+  for (const [via, order] of [['registry', 'race'], ['0003', 'race'], ['registry', 'approval_first'], ['0003', 'approval_first']] as const) {
+    const f = await fixture(t);
+    const c = await f.add(fb, 'facebook');
+    const stale = (await f.read()).revision;
+    const retire = via === 'registry'
+      ? () => f.registry.set('sede', {facebook: {protected: false, retired: [fb]}})
+      : () => recordLinkRetirement(f.cs.db, {slug: 'sede', field: 'facebook', scope: 'href', href: fb, reason: 'unrelated_content',
+        actorRef: 'actor-hsynthetic', reviewRef: 'review-retiring', provenanceRef: 'src-synthetic'}, f.now);
+    // The race (both in flight) and the order the race rarely produces locally (approval applied first).
+    const [approval, retirement] = order === 'race' ? await Promise.allSettled([f.decide(c), retire()])
+      : [await Promise.allSettled([f.decide(c)]).then(r => r[0]), await Promise.allSettled([retire()]).then(r => r[0])];
+    if (order === 'approval_first') assert.equal(approval.status, 'fulfilled', via);
+    assert.equal(retirement.status, 'fulfilled', via);
+    if (approval.status === 'rejected') assert.equal((approval.reason as {code?: string}).code, 'value_retired', via);
+    const patch = await f.store.approvedLinkPatch(editor, f.id, f.now);
+    assert.equal(patch.facebook, undefined, via + ': a retired value is never approved, whatever the order');
+    assert.equal((await f.store.editorialView(editor, f.id, f.now)).approvedPatch.facebook, undefined, via);
+    // A write prepared before the race (stale revision) is refused, never applied over the new state.
+    assert.equal(await code(async () => f.store.append(editor, f.id, {kind: 'decision', candidateId: c, outcome: 'approve',
+      reviewRef: 'review-h40-stale'}, f.now, {expectedRevision: stale})), approval.status === 'fulfilled' ? 'revision_conflict' : 'value_retired', via);
+  }
+});
+
+test('H40 G04 (H39-05): revocación entre la última guarda y Git; un envío, cuarentena pegajosa y nunca verified', async t => {
+  const f = await fixture(t);
+  let calls = 0;
+  const git: GitTarget = {...f.repo.target, async stageRef(plan) { calls++; return f.repo.target.stageRef(plan); }};
+  const outcome = await f.run({git, checkpoint: async step => {
+    if (step === 'before_ref') await f.registry.set('sede', {web: {protected: false, retired: [web]}});
+  }});
+  // The physical window between the last guard and the ref transaction cannot be closed locally: the
+  // ref is created, but its confirmation is refused and the fixture is quarantined.
+  assert.equal(calls, 1);
+  assert.deepEqual([outcome.status, outcome.reason, outcome.authorization], ['reconcile_required', 'dossier_or_registry_changed', 'not_granted']);
+  assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, 'dossier_or_registry_changed');
+  await f.registry.set('sede', {});
+  await f.expire();
+  assert.equal((await f.run({git})).status, 'reconcile_required', 'clearing the retirement does not lift the quarantine');
+  assert.equal(calls, 1, 'never a second dispatch');
+});
+
+test('H40 C11: base y testigo perdidos a la vez: todo bloquea; una génesis nueva no puede repetir el efecto Git', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.run()).status, 'verified');
+  const refs = f.git(['for-each-ref', '--format=%(refname) %(objectname)']).toString();
+  // Both lost: the empty database and a fresh witness prove nothing about the old identity.
+  const lost = memoryContinuityWitness();
+  const raw = await database();
+  assert.equal(await code(async () => openContinuityStore(raw, {witness: lost, storeId: f.storeId})), 'continuity_required');
+  // A genesis in a new witness is indistinguishable from a first genesis (ADR-F4-004 §3). Even then,
+  // the reference that was already created can never be created or moved again: Git's own CAS refuses.
+  const cs = await createContinuityStore(raw, {witness: lost, storeId: f.storeId, clock: d1DatabaseClock(raw)});
+  const id = await cs.store.open(editor, f.snapshot.slug, f.now, 90, f.snapshot);
+  await cs.store.ingest(engine, id, f.snapshot.slug, f.snapshot, [{kind: 'candidate', field: 'web', value: web, sourceRef: 's1',
+    sources: [{id: 's1', provenanceId: 'p1'}]}], false, f.now, {source: clinicBytes, baseline: {web: {current: 'https://old.example.org/', protected: false, retired: []},
+    facebook: {current: '', protected: false, retired: []}}});
+  const candidate = (await cs.store.read(editor, id, f.now)).entries.find(e => e.kind === 'candidate')!.id;
+  await cs.store.append(editor, id, {kind: 'decision', candidateId: candidate, outcome: 'approve', reviewRef: 'review-h40-fixture'}, f.now,
+    {expectedRevision: (await cs.store.read(editor, id, f.now)).revision});
+  let calls = 0;
+  const git: GitTarget = {...f.repo.target, async stageRef(plan) { calls++; return f.repo.target.stageRef(plan); }};
+  const outcome = await fixtureGitReconciliation({continuity: cs, git, editor})({...f.request, dossierId: id});
+  assert.equal(calls, 0, 'the pre-existing reference stops the coordinator before any dispatch');
+  assert.notEqual(outcome.status, 'verified', 'a lost history never confirms again');
+  assert.equal(outcome.authorization, 'not_granted');
+  assert.equal(f.git(['for-each-ref', '--format=%(refname) %(objectname)']).toString(), refs, 'no reference created or moved');
 });
