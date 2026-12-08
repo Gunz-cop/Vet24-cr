@@ -6,7 +6,10 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node
 import { basename, join, relative } from "node:path";
 
 /** Variables de entorno que el build experimental hereda; el resto se descarta. */
-const ENV_ALLOWLIST = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|LANG|LC_[A-Z]+|TZ|NODE_OPTIONS|NODE_ENV|CI|TERM|SYSTEMROOT|COMSPEC|PATHEXT|WINDIR|APPDATA|LOCALAPPDATA|USERPROFILE|HTTPS?_PROXY|NO_PROXY|https?_proxy|no_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|VET24_LAB_CONFIG|WRANGLER_SEND_METRICS)$/;
+// Nombres cortos o comunes (CI, TZ, LANG, TERM…) se excluyen a propósito: basta
+// con que aparezcan como subcadena en un módulo para que Astro los incruste
+// (en GitHub Actions, `CI` acabó como `{ CI: "true" }` en el bundle).
+const ENV_ALLOWLIST = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|NODE_OPTIONS|SYSTEMROOT|COMSPEC|PATHEXT|WINDIR|APPDATA|LOCALAPPDATA|USERPROFILE|HTTPS?_PROXY|NO_PROXY|https?_proxy|no_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|VET24_LAB_CONFIG|WRANGLER_SEND_METRICS)$/;
 
 /**
  * Astro inlinea en el bundle de servidor toda variable de process.env cuyo

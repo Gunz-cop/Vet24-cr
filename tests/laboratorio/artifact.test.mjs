@@ -20,8 +20,8 @@ function folder(files) {
   return base;
 }
 
-test("buildEnv conserva solo variables de sistema y descarta credenciales y `_`", () => {
-  const env = buildEnv({ PATH: "/bin", HOME: "/h", _: "/usr/bin/env", CLOUDFLARE_API_TOKEN: "x", GITHUB_TOKEN: "y",
+test("buildEnv conserva solo variables de sistema y descarta credenciales, `_` y nombres cortos como CI", () => {
+  const env = buildEnv({ PATH: "/bin", HOME: "/h", _: "/usr/bin/env", CI: "true", TZ: "UTC", LANG: "C", CLOUDFLARE_API_TOKEN: "x", GITHUB_TOKEN: "y",
     REPORT_IP_SALT: "z", PUBLIC_ALGO: "p" }, { VET24_LAB_CONFIG: "c" });
   assert.deepEqual(env, { PATH: "/bin", HOME: "/h", VET24_LAB_CONFIG: "c" });
 });
