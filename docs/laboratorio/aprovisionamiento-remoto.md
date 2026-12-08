@@ -1,12 +1,12 @@
 # Primer aprovisionamiento remoto de Vet24CR Laboratorio
 
-**Estado de esta revisión** · `authorization: not_granted` · H-11 abierta
+**Estado de esta revisión** · `authorization: not_granted` · `lab_deployment_authorization: not_granted` · H-11 abierta
 
-El procedimiento requiere aprobación explícita antes del primer cambio en Cloudflare. El primer despliegue será manual, con dos operaciones separadas de upload y activación. El push de `feat/lab-vet24cr` solo ejecuta validación en GitHub Actions. El trigger de producción en Cloudflare se mantiene en `main`, según la verificación directa del propietario.
+El procedimiento requiere aprobación explícita antes del primer cambio en Cloudflare. `authorization` corresponde al motor de publicación y permanece en `not_granted`. Una revisión posterior registra `lab_deployment_authorization: granted` para el laboratorio. Ese campo permite al guard preparar y validar Wrangler, sin ejecutar el aprovisionamiento ni habilitar el motor. El primer despliegue será manual, con dos operaciones separadas de upload y activación. El push de `feat/lab-vet24cr` solo ejecuta validación en GitHub Actions. El trigger de producción en Cloudflare se mantiene en `main`, según la verificación directa del propietario.
 
 ## 1. Fijar alcance y capturar el estado inicial
 
-Trabajar en un checkout limpio del SHA revisado. Ejecutar `npm ci` y verificar el run verde de **Vet24CR Laboratorio** para ese SHA. Confirmar el ID de la cuenta existente y de la zona `vet24cr.com`. En el panel, guardar el estado inicial del Worker `vet24-cr` y su deployment ID, dominios, rutas, cron, nombres y IDs de bindings, Access y fuente de Workers Builds. Registrar los IDs de los recursos productivos y el SHA remoto de `main`. No leer contenido de D1 productiva ni valores de secretos.
+Trabajar en un checkout limpio del SHA revisado. Ejecutar `npm ci` y verificar el run verde de **Vet24CR Laboratorio** para ese SHA. Confirmar el ID de la cuenta existente y de la zona `vet24cr.com`. En el panel, guardar el estado inicial del Worker `vet24-cr` y su deployment ID, dominios, rutas, cron, nombres y IDs de bindings, Access y fuente de Workers Builds. Registrar los IDs de los recursos productivos y el SHA remoto de `main`. En **Workers & Pages → vet24-cr → Deployments** identificar el deployment actual y todas las versiones con tráfico. Inspeccionar los bindings de esas versiones y anotar el nombre y UUID de cada D1 y el nombre e ID de cada namespace KV. Cotejar con los recursos de almacenamiento en la cuenta. En **Zero Trust → Access controls → Applications**, recoger las audiencias efectivas de las aplicaciones productivas. Si el panel de configuración muestra cambios pendientes, tomar como referencia las versiones que sirven tráfico. No leer contenido de D1 productiva ni valores de secretos.
 
 ```powershell
 git status --short
@@ -65,11 +65,13 @@ Solo en ese escenario, autorizar por separado el arranque y ejecutar `npx --no-i
 
 ## 4. Aprobar inventario y preparar el artefacto
 
-Registrar autorización y los cinco valores remotos en una revisión separada de [inventario.json](inventario.json). Antes de compilar, dos personas cotejan D1 y KV contra los inventarios del panel, incluida la lista de IDs productivos, y verifican emisor y audiencia. Desde una sesión sin tokens operativos:
+Registrar solo `lab_deployment_authorization: granted` en una revisión separada de [inventario.json](inventario.json). Completar los IDs y la audiencia del laboratorio y `remote.production_effective` con `worker`, `account_id`, `version_ids`, `d1_ids`, `kv_ids` y `access_audiences` de la captura anterior. Antes de compilar, dos personas cotejan D1, KV y Access del lab con las versiones y aplicaciones productivas efectivas, además de los valores versionados. El guard rechaza capturas ausentes o incompletas, otra cuenta y cualquier coincidencia de D1, KV o audiencia. Si cambian las versiones activas, repetir la captura y revisar el inventario antes de publicar. Desde una sesión sin tokens operativos:
 
 ```powershell
 node scripts/laboratorio/build.mjs remote
-if ($LASTEXITCODE -ne 0) { throw 'Validación de laboratorio fallida' }
+if ($LASTEXITCODE -ne 0) { throw 'Build de laboratorio fallido' }
+node scripts/laboratorio/verify-remote.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Configuraciones fuera del inventario aprobado' }
 $labCfg = 'dist-laboratorio/server/wrangler.json'
 $labEffective = Get-Content $labCfg -Raw | ConvertFrom-Json
 $labEffective | Select-Object name, account_id, workers_dev, preview_urls, assets, d1_databases, kv_namespaces
@@ -100,7 +102,7 @@ Detenerse ante cualquier fallo. Esperar cero migraciones pendientes, y una fila 
 
 ## 6. Subir, activar y abrir el dominio
 
-En una sesión con Editor individual, comprobar nombre, cuenta y hashes. Subir la versión sin alias. Comparar el ID y los bindings de la versión que devuelve Cloudflare con el inventario antes de activarla. La segunda orden es una decisión manual explícita.
+Inmediatamente antes de publicar, repetir `node scripts/laboratorio/verify-remote.mjs` en la sesión sin credenciales. Comprueba tanto el JSON de migraciones como el Wrangler efectivo contra el inventario aprobado. En una sesión con Editor individual, comprobar nombre, cuenta y hashes. Subir la versión sin alias. Comparar el ID y los bindings de la versión que devuelve Cloudflare con el inventario antes de activarla. La segunda orden es una decisión manual explícita.
 
 ```powershell
 $labCfg = 'dist-laboratorio/server/wrangler.json'

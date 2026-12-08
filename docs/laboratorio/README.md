@@ -1,6 +1,6 @@
 # LAB-02 · Laboratorio Vet24CR
 
-`authorization: not_granted` · H-11 abierta · base `c482c8de2d6e58d8252c2e1d94bcccfa71b5e2d4`
+`authorization: not_granted` · `lab_deployment_authorization: not_granted` · H-11 abierta · base `c482c8de2d6e58d8252c2e1d94bcccfa71b5e2d4`
 
 La rama local `feat/lab-vet24cr` contiene esta implementación y conserva íntegros el [diseño](lab-01/README.md) y el [parche reproducible](lab-01/replica-local.patch) de LAB-01. El parche histórico se aplica a la base indicada, antes de aplicar LAB-02. La decisión de LAB-02 usa la cuenta y zona actuales de Cloudflare, con recursos nuevos para el laboratorio y sin cambios de plan.
 
@@ -18,7 +18,7 @@ La rama local `feat/lab-vet24cr` contiene esta implementación y conserva ínteg
 | Rama y config | `laboratorio`, `wrangler.laboratorio.toml` | Crear la rama de integración solo después de revisión y aprobación. Confirmar que los builds productivos no la incluyen. |
 | Credenciales | Identidad de publicación dedicada al Worker del lab | Confirmar alcance individual Editor y ausencia de roles de cuenta, DNS, Access, KV, D1 o escritura GitHub. Credenciales de administración y migración fuera de CI. |
 
-El [inventario verificable](inventario.json) define los nombres y deja a `null` los IDs remotos pendientes. Los IDs de `wrangler.laboratorio.toml` son ficticios y solo se usan en Miniflare. `wrangler.toml` conserva los mismos bytes que en el commit base.
+El [inventario verificable](inventario.json) define los nombres y deja a `null` los IDs remotos pendientes. La primera autorización corresponde al motor de publicación y el guard exige que siga denegada. La segunda solo permite preparar y verificar la configuración del Worker del lab tras una aprobación explícita. El build remoto requiere además una captura de D1, KV y audiencias efectivos de producción para comprobar colisiones, junto con el TOML versionado. Los IDs de `wrangler.laboratorio.toml` son ficticios y solo se usan en Miniflare. `wrangler.toml` conserva los mismos bytes que en el commit base.
 
 La primera fase admite lectura de catálogo y de estados sintéticos. Los métodos de escritura, panel, reportes, cron, analítica, publicidad y sitemap quedan bloqueados. Se desactiva el acortador y se usan las URLs públicas originales. El build verifica que los assets no incluyan Linkzip, Turnstile o Ezoic. Las pruebas de navegador bloquean cualquier solicitud externa durante el recorrido y registran intentos hacia integraciones. Las referencias públicas a terceros siguen siendo parte del catálogo. El Worker aplica cabecera global `X-Robots-Tag: noindex, nofollow, noarchive`, `Cache-Control: private, no-store` y el layout público muestra «Laboratorio Vet24CR · entorno experimental». El robots del lab excluye todo rastreo.
 
@@ -63,10 +63,11 @@ npx --no-install wrangler d1 create vet24_db_laboratorio --config wrangler.labor
 npx --no-install wrangler kv namespace create vet24_sessions_laboratorio --config wrangler.laboratorio.toml
 ```
 
-Proponer la revisión que registra la aprobación y los IDs reales en `inventario.json`. Verificar que todos los recursos pertenecen al laboratorio. Preparar Access antes de conectar el subdominio. En una sesión sin credenciales operativas, el siguiente comando genera el build remoto y valida su configuración efectiva. Con el inventario de esta entrega, aborta antes de compilar.
+Proponer la revisión que registra `lab_deployment_authorization: granted`, los IDs reales y la captura productiva en `inventario.json`. Conservar `authorization: not_granted`. Verificar que todos los recursos pertenecen al laboratorio. Preparar Access antes de conectar el subdominio. En una sesión sin credenciales operativas, el siguiente comando genera el build remoto y valida su configuración efectiva. Con el inventario de esta entrega, aborta antes de compilar.
 
 ```powershell
 node scripts/laboratorio/build.mjs remote
+node scripts/laboratorio/verify-remote.mjs
 ```
 
 Separar la sesión de migraciones de la sesión de publicación. Comparar en el panel nombre y UUID antes de ejecutar `--remote`. Aplicar la semilla solo sobre la D1 del laboratorio y solo si se acuerda conservar el fixture en remoto.
@@ -99,7 +100,7 @@ Para recuperar el lab, cerrar temporalmente el grupo de Access, registrar qué v
 Para retirar el lab, cerrar Access primero y deshabilitar el workflow de publicación si se habilitó. Revocar tokens y quitar solo el dominio personalizado del Worker experimental. Comprobar que el host y los alias no sirven contenido. Luego cotejar inventario, propiedad y referencias de cada recurso, y eliminar por separado Worker, KV y D1 después de aprobar retención o exportación del material sintético. Quitar al final la aplicación específica de Access y el entorno de GitHub del laboratorio. Registrar IDs retirados y comprobar que no hubo cambios en recursos productivos. No usar borrado por prefijos o comodines. Eliminar el estado local solo desde el worktree y con el emulador detenido.
 
 
-## Evidencia local del 7 de diciembre de 2026
+## Evidencia local de LAB-02 antes de separar las autorizaciones
 
 | Comprobación | Resultado |
 | --- | --- |

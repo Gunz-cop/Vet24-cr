@@ -25,40 +25,59 @@ const contract = {
   database: expected.d1_databases[0].database_name, kv: "vet24_sessions_laboratorio",
   access_application: "Vet24CR Laboratorio",
 };
-const remoteFields = ["access_audience", "access_issuer", "account_id", "d1_id", "kv_id"];
+const remoteFields = ["access_audience", "access_issuer", "account_id", "d1_id", "kv_id", "production_effective"];
 const id32 = /^[a-f0-9]{32}$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const audience = /^[a-f0-9]{64}$/;
+const productionFields = ["access_audiences", "account_id", "d1_ids", "kv_ids", "version_ids", "worker"];
+
+function validateIds(values, pattern, label) {
+  assert(Array.isArray(values) && values.length > 0 && values.every((id) =>
+    typeof id === "string" && pattern.test(id)), "Inventario efectivo incompleto: " + label);
+}
 
 export function validateInventory(inventory, production, mode) {
-  const { authorization, remote, ...identities } = inventory;
+  const { authorization, lab_deployment_authorization, remote, ...identities } = inventory;
   assert.deepEqual(identities, contract, "Inventario fuera de LAB-02");
   assert.deepEqual(Object.keys(remote).sort(), remoteFields);
   assert(["local", "remote"].includes(mode), "Modo desconocido");
-  if (mode === "local" && authorization === "not_granted") {
+  assert.equal(authorization, "not_granted", "La autorización del motor debe permanecer en not_granted");
+  if (mode === "local" && lab_deployment_authorization === "not_granted") {
     assert(Object.values(remote).every((value) => value === null), "Inventario local con IDs remotos");
     return;
   }
-  assert.equal(authorization, "granted", "LAB-02 conserva authorization: not_granted");
-  const { account_id, d1_id, kv_id, access_issuer, access_audience } = remote;
+  assert.equal(lab_deployment_authorization, "granted", "lab_deployment_authorization: not_granted");
+  const { account_id, d1_id, kv_id, access_issuer, access_audience, production_effective } = remote;
   assert(id32.test(account_id) && uuid.test(d1_id) && id32.test(kv_id), "IDs remotos incompletos");
-  assert(!production.d1_databases.some((db) => db.database_id.toLowerCase() === d1_id), "D1 productiva");
-  assert(!production.kv_namespaces.some((kv) => kv.id.toLowerCase() === kv_id), "KV productivo");
   assert.notEqual(d1_id, expected.d1_databases[0].database_id, "D1 local");
   assert.notEqual(kv_id, expected.kv_namespaces[0].id, "KV local");
   assert(/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(access_issuer), "Emisor Access incorrecto");
-  assert(/^[a-f0-9]{64}$/.test(access_audience), "Audiencia Access incorrecta");
-  assert.notEqual(access_audience, production.vars?.ACCESS_AUD, "Audiencia productiva");
+  assert(audience.test(access_audience), "Audiencia Access incorrecta");
+
+  assert(production_effective, "Falta captura de bindings efectivos de producción");
+  assert.deepEqual(Object.keys(production_effective).sort(), productionFields);
+  assert.equal(production_effective.worker, production.name, "Worker de la captura de producción");
+  assert.equal(production_effective.account_id, account_id, "Cuenta de producción y laboratorio distinta");
+  validateIds(production_effective.version_ids, uuid, "versiones activas");
+  validateIds(production_effective.d1_ids, uuid, "D1");
+  validateIds(production_effective.kv_ids, id32, "KV");
+  validateIds(production_effective.access_audiences, audience, "Access");
+  const productionD1 = [...production_effective.d1_ids, ...production.d1_databases.map((db) => db.database_id)];
+  const productionKV = [...production_effective.kv_ids, ...production.kv_namespaces.map((kv) => kv.id)];
+  const productionAudiences = [...production_effective.access_audiences, production.vars?.ACCESS_AUD ?? ""];
+  assert(!productionD1.some((id) => id.toLowerCase() === d1_id), "D1 productiva");
+  assert(!productionKV.some((id) => id.toLowerCase() === kv_id), "KV productivo");
+  assert(!productionAudiences.some((id) => id.toLowerCase() === access_audience), "Audiencia productiva");
 }
 
 export function validateSource(config) {
   assert.deepEqual(config, expected, "Wrangler local debe declarar únicamente recursos y variables del laboratorio");
 }
 
-export function readLabInputs(mode = "local") {
-  const config = parse(readFileSync(source, "utf8"));
-  const inventory = JSON.parse(readFileSync("docs/laboratorio/inventario.json", "utf8"));
-  validateSource(config);
-  validateInventory(inventory, parse(readFileSync("wrangler.toml", "utf8")), mode);
+export function resolveLabConfig(mode, sourceConfig, inventory, production) {
+  validateSource(sourceConfig);
+  validateInventory(inventory, production, mode);
+  const config = structuredClone(sourceConfig);
   if (mode === "remote") {
     const remote = inventory.remote;
     config.account_id = remote.account_id;
@@ -67,6 +86,17 @@ export function readLabInputs(mode = "local") {
     config.vars = { LAB_MODE: "access", LAB_ACCESS_ISSUER: remote.access_issuer, LAB_ACCESS_AUD: remote.access_audience };
   }
   return config;
+}
+
+export function readLabInputs(mode = "local") {
+  return resolveLabConfig(mode, parse(readFileSync(source, "utf8")),
+    JSON.parse(readFileSync("docs/laboratorio/inventario.json", "utf8")),
+    parse(readFileSync("wrangler.toml", "utf8")));
+}
+
+export function validateRemoteFiles(config, remoteConfig, bundle, folder) {
+  assert.deepEqual(remoteConfig, config, "Configuración remota distinta del inventario aprobado");
+  validateBundle(bundle, config, folder);
 }
 
 export function validateCredentials(env, paths) {

@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "smol-toml";
 import { createLabAccess, labRequestAllowed } from "../../src/lib/lab-access.ts";
-import { readLabInputs, validateBundle, validateInventory, validateCredentials, validateSource } from "../../scripts/laboratorio/guard.mjs";
+import { runProposalRunner } from "../../src/lib/admin/proposal-runner.ts";
+import { readLabInputs, resolveLabConfig, validateRemoteFiles, validateBundle, validateInventory, validateCredentials, validateSource } from "../../scripts/laboratorio/guard.mjs";
 
 const inventory = JSON.parse(readFileSync("docs/laboratorio/inventario.json", "utf8"));
 const production = parse(readFileSync("wrangler.toml", "utf8"));
@@ -24,18 +25,75 @@ test("rechaza configuración productiva, alias, cron y bindings adicionales", ()
   ]) assert.throws(() => validateSource({ ...local, ...edit }));
 });
 
-test("cierra el acceso remoto hasta aprobación y rechaza D1/KV productivos", () => {
-  assert.throws(() => readLabInputs("remote"), /not_granted/);
-  const candidate = { ...inventory, authorization: "granted", remote: {
-    account_id: "f".repeat(32), d1_id: "11111111-1111-4111-8111-111111111111",
-    kv_id: "e".repeat(32), access_issuer: "https://fixture.cloudflareaccess.com", access_audience: "d".repeat(64),
-  } };
+const candidate = { ...inventory, lab_deployment_authorization: "granted", remote: {
+  account_id: "f".repeat(32), d1_id: "11111111-1111-4111-8111-111111111111",
+  kv_id: "e".repeat(32), access_issuer: "https://fixture.cloudflareaccess.com", access_audience: "d".repeat(64),
+  production_effective: {
+    account_id: "f".repeat(32), worker: "vet24-cr",
+    version_ids: ["22222222-2222-4222-8222-222222222222"],
+    d1_ids: ["33333333-3333-4333-8333-333333333333"],
+    kv_ids: ["b".repeat(32)], access_audiences: ["c".repeat(64)],
+  },
+} };
+
+test("distingue despliegue experimental de autorización del motor", () => {
+  assert.throws(() => readLabInputs("remote"), /lab_deployment_authorization: not_granted/);
   validateInventory(candidate, production, "remote");
+  assert.deepEqual(resolveLabConfig("local", local, candidate, production), local);
+  for (const mode of ["local", "remote"]) {
+    assert.throws(() => validateInventory({ ...candidate, authorization: "granted" }, production, mode), /autorización del motor/);
+  }
+  assert.throws(() => validateInventory({ ...candidate, lab_deployment_authorization: "not_granted" }, production, "remote"));
+  assert.throws(() => validateInventory({ ...candidate, remote: { ...candidate.remote, production_effective: null } }, production, "remote"), /bindings efectivos/);
+});
+
+test("rechaza IDs efectivos de producción aunque difieran del TOML versionado", () => {
+  const effective = candidate.remote.production_effective;
   for (const [key, value] of [
     ["d1_id", production.d1_databases[0].database_id], ["kv_id", production.kv_namespaces[0].id],
+    ["d1_id", effective.d1_ids[0]], ["kv_id", effective.kv_ids[0]],
+    ["access_audience", effective.access_audiences[0]], ["account_id", "0".repeat(32)],
     ["access_issuer", "https://vet24cr.com"], ["access_audience", ""],
   ]) assert.throws(() => validateInventory({ ...candidate, remote: { ...candidate.remote, [key]: value } }, production, "remote"));
   assert.throws(() => validateInventory({ ...candidate, hostname: "vet24cr.com" }, production, "remote"));
+  assert.throws(() => validateInventory({ ...candidate, remote: { ...candidate.remote,
+    production_effective: { ...effective, d1_ids: [] },
+  } }, production, "remote"), /Inventario efectivo incompleto/);
+});
+
+test("vuelve a validar ambos archivos de despliegue contra el inventario aprobado", () => {
+  const folder = "dist-laboratorio/server";
+  const config = resolveLabConfig("remote", local, candidate, production);
+  const generated = JSON.parse(readFileSync(folder + "/wrangler.json", "utf8"));
+  const bundle = { ...generated, account_id: config.account_id, vars: config.vars, kv_namespaces: config.kv_namespaces,
+    d1_databases: [{ ...config.d1_databases[0], migrations_dir: "../../migrations" }] };
+  validateRemoteFiles(config, config, bundle, folder);
+  for (const edit of [
+    { d1_databases: [{ ...bundle.d1_databases[0], database_id: "44444444-4444-4444-8444-444444444444" }] },
+    { kv_namespaces: [{ ...bundle.kv_namespaces[0], id: "6".repeat(32) }] },
+    { account_id: "2".repeat(32) },
+    { routes: [{ pattern: "otro.vet24cr.com", custom_domain: true }] },
+    { services: [{ binding: "ENGINE", service: "vet24-cr" }] },
+    { triggers: { crons: ["* * * * *"] } },
+    { vars: { ...config.vars, GITHUB_TOKEN: "synthetic", ADMIN_ENABLED: "true" } },
+  ]) {
+    assert.throws(() => validateRemoteFiles(config, { ...config, ...edit }, bundle, folder));
+    assert.throws(() => validateRemoteFiles(config, config, { ...bundle, ...edit }, folder));
+  }
+});
+
+test("el motor real omite todas las operaciones con la configuración experimental autorizada", async () => {
+  const config = resolveLabConfig("remote", local, candidate, production);
+  assert.deepEqual(Object.keys(config.vars).sort(), ["LAB_ACCESS_AUD", "LAB_ACCESS_ISSUER", "LAB_MODE"]);
+  const blocked = () => assert.fail("El motor intentó tocar D1 o GitHub");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = blocked;
+  try {
+    assert.deepEqual(await runProposalRunner({ ...config.vars, DB: { prepare: blocked, batch: blocked } }),
+      { processed: 0, skipped: true, reason: "CONFIG_MISSING" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("rechaza credenciales heredadas y archivos de dotenv locales", () => {

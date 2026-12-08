@@ -198,4 +198,6 @@ No se comprobó en esta revisión; no se debe dar por aplicado ni por ausente:
 
 Verificados en la rama local `feat/lab-vet24cr`. Configuración y build independientes, D1/KV de emulación, rutas de escritura cerradas, alias deshabilitados en Wrangler y cabecera de no indexación en las respuestas del Worker. El diseño remoto usa Access y una audiencia propia en la cuenta compartida. Ver [inventario, procedimientos y límites del aislamiento](laboratorio/README.md).
 
+La preparación del despliegue exige `lab_deployment_authorization: granted` en inventario revisado y compara D1, KV y audiencias experimentales con los bindings efectivos de producción. En esta entrega ambos permisos están denegados.
+
 **Sin verificar en remoto:** hostname, política de Access, roles efectivos, alias, recursos y recuperación. `authorization: not_granted`. H-11 abierta.
