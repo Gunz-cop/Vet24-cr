@@ -99,7 +99,7 @@ test("identidad visual: franja integrada, favicon, theme-color y sin solapes", a
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
-    await page.mouse.wheel(0, 2000);
+    // Sin rueda del ratón: WebKit móvil no la admite.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(strip).toBeInViewport();
   }
@@ -133,6 +133,8 @@ test("mapa con Leaflet local y solo teselas OSM como tráfico externo", async ({
     await expect(element).toHaveAttribute("integrity", integrity);
   }
   expect((await request.get("/vendor/leaflet/1.9.4/images/marker-icon.png")).status()).toBe(200);
+  // Cerrar la página con peticiones en vuelo hacia wrangler dev puede tumbarlo; esperar a que se calme.
+  await page.waitForLoadState("networkidle");
   expect(outside.filter((host) => !allowedExternal.test(host))).toEqual([]);
 });
 
