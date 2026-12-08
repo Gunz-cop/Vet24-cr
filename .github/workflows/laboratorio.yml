@@ -34,9 +34,9 @@ jobs:
       - run: npm run check
       - run: env -i PATH="$PATH" HOME="$HOME" CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false npm run build:no-shorten
       - run: npm run check:runtime-boundary && npm run check:runtime-bundle
-      - run: node --test tests/laboratorio/*.test.mjs
       - name: Build experimental con canario sintético
         run: env -u GITHUB_API_URL VET24_LAB_CANARY=vet24-synthetic-marker-04-7-build node scripts/laboratorio/build.mjs
+      - run: node --test tests/laboratorio/*.test.mjs
       - name: Sellado y consumo simulado
         run: |
           package="$RUNNER_TEMP/vet24-lab-package.json"
