@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import {
-  autoloadedHosts, buildEnv, checkServerEnv, externalHosts, removeIndexNowKeys, scanClient,
+  assertClean, autoloadedHosts, buildEnv, checkServerEnv, externalHosts, removeIndexNowKeys, scanClient,
 } from "../../scripts/laboratorio/artifact.mjs";
 
 const created = [];
@@ -22,8 +22,8 @@ function folder(files) {
 
 test("buildEnv conserva solo variables de sistema y descarta credenciales, `_` y nombres cortos como CI", () => {
   const env = buildEnv({ PATH: "/bin", HOME: "/h", _: "/usr/bin/env", CI: "true", TZ: "UTC", LANG: "C", CLOUDFLARE_API_TOKEN: "x", GITHUB_TOKEN: "y",
-    REPORT_IP_SALT: "z", PUBLIC_ALGO: "p" }, { VET24_LAB_CONFIG: "c" });
-  assert.deepEqual(env, { PATH: "/bin", HOME: "/h", VET24_LAB_CONFIG: "c" });
+    REPORT_IP_SALT: "z", PUBLIC_ALGO: "p", HTTPS_PROXY: "fixture", https_proxy: "fixture", NODE_OPTIONS: "fixture" }, { VET24_LAB_CONFIG: "c" });
+  assert.deepEqual(env, { PATH: "/bin", HOME: "/h", VET24_LAB_CONFIG: "c", CLOUDFLARE_CF_FETCH_ENABLED: "false" });
 });
 
 test("retira solo claves IndexNow (archivo raíz cuyo contenido es su nombre)", () => {
@@ -71,9 +71,22 @@ test("autoloadedHosts separa cargas automáticas de enlaces navegables", () => {
 test("checkServerEnv rechaza variables del entorno de build inlineadas", () => {
   const ok = folder({ "chunks/a.mjs": 'if (Object.assign({\n "ASSETS_PREFIX": void 0,\n "SSR": true\n}, {})?.PROD) x();' });
   assert.deepEqual(checkServerEnv(ok), { blocks: 1, problems: [] });
-  const leak = folder({ "chunks/a.mjs": 'Object.assign({ "ASSETS_PREFIX": void 0, "SECRET_X": "s" }, { _: "/usr/bin/env" })' });
-  const { problems } = checkServerEnv(leak);
-  assert.equal(problems.length, 2);
-  assert.match(problems.join("\n"), /SECRET_X/);
-  assert.match(problems.join("\n"), /\/usr\/bin\/env/);
+  const marker = "vet24-synthetic-env-marker";
+  const invalid = folder({ "chunks/a.mjs": "Object.assign({ASSETS_PREFIX:void 0, SSR:true}, {});"
+    + "Object['assign'](({ SSR:true, ['ASSETS_PREFIX']:void 0, MODE:'" + marker + "' }),"
+    + " { extra: '" + marker + "' });" });
+  const { blocks, problems } = checkServerEnv(invalid);
+  assert.equal(blocks, 2);
+  assert.match(problems.join("\n"), /LAB_ENV_PROPERTY a\.mjs:/);
+  assert.match(problems.join("\n"), /LAB_ENV_INHERITED a\.mjs:/);
+  assert(!problems.join("\n").includes(marker));
+  assert.throws(() => assertClean([...problems, marker], "LAB_SERVER_ENV"),
+    (error) => error.message === "LAB_SERVER_ENV (3)" && !error.stack.includes(marker));
+});
+
+test("la inspección comprende variantes válidas y rechaza formas sin verificación", () => {
+  const valid = folder({ "a.js": "Object['assign'](({ SSR:true, ['ASSETS_PREFIX']:void (0) }), ({}));" });
+  assert.deepEqual(checkServerEnv(valid), { blocks: 1, problems: [] });
+  const invalid = folder({ "b.js": "const env = { ASSETS_PREFIX: void 0, SSR: true };" });
+  assert.match(checkServerEnv(invalid).problems.join("\n"), /LAB_ENV_SHAPE/);
 });

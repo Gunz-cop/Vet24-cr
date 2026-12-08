@@ -242,3 +242,5 @@ La preparación del despliegue exige `lab_deployment_authorization: granted` en 
 - **Producción (preexistente, fuera de LAB-04.5):** Astro incrusta en el bundle de servidor las variables de entorno de la máquina de build cuyo nombre aparece como subcadena en un módulo que usa `import.meta.env` sin punto (comprobado en el build local de producción con `{ _: "/usr/bin/env" }`; en GitHub Actions apareció `{ CI: "true" }` en el build del lab, y en el de producción no se comprobó). Hoy los valores son inocuos, pero conviene compilar producción con un entorno limitado, como ya hace el lab (`buildEnv` en `scripts/laboratorio/artifact.mjs`).
 
 `authorization: not_granted`. `lab_deployment_authorization: granted` (solo LAB-04). H-11 abierta.
+
+**LAB-04.7:** entorno reducido, inspección estructural, diagnósticos con códigos y simulación del consumo aprobado. Ver [procedimiento](laboratorio/lab-04-7.md). H-11 abierta.

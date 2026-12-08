@@ -62,12 +62,12 @@ function walk(base, relative, out) {
   }
 }
 
-export function listFiles(base = ".") {
+export function listFiles(base = ".", selectedRoots = roots, rootFiles = ["wrangler.laboratorio.remoto.json"]) {
   const out = [];
-  for (const root of roots) {
+  for (const root of selectedRoots) {
     assertSafeRelative(root);
     const stats = lstatSync(join(base, root));
-    if (root.endsWith(".json")) {
+    if (rootFiles.includes(root)) {
       assertRegularFile(join(base, root), root);
       out.push(root);
       continue;
@@ -99,7 +99,7 @@ if (process.argv[1]?.endsWith("manifest.mjs")) {
   } else {
     const reviewed = lstatSync(target);
     assert(reviewed.isFile(), "El manifiesto revisado debe ser un archivo regular");
-    assert.equal(current, readFileSync(target, "utf8"), "El artefacto difiere del manifiesto revisado");
+    assert(current === readFileSync(target, "utf8"), "El artefacto difiere del manifiesto revisado");
     console.log("El artefacto coincide con el manifiesto revisado.");
   }
 }

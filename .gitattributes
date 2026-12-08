@@ -1,1 +1,6 @@
 docs/laboratorio/lab-01/* text eol=lf
+
+# Fixtures y recursos que se verifican byte a byte.
+public/_headers -text
+vendor/laboratorio/leaflet-1.9.4/** -text
+vendor/laboratorio/fonts/*.woff2 -text

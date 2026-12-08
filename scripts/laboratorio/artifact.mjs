@@ -1,7 +1,8 @@
 // Postproceso y controles del artefacto experimental (LAB-04.5).
 // Todo lo de este módulo actúa solo sobre dist-laboratorio: el build de
 // producción no lo importa.
-import assert from "node:assert/strict";
+import { LabDiagnostic } from "./diagnostics.mjs";
+export { checkServerEnv } from "./server-env.mjs";
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 
@@ -9,7 +10,7 @@ import { basename, join, relative } from "node:path";
 // Nombres cortos o comunes (CI, TZ, LANG, TERM…) se excluyen a propósito: basta
 // con que aparezcan como subcadena en un módulo para que Astro los incruste
 // (en GitHub Actions, `CI` acabó como `{ CI: "true" }` en el bundle).
-const ENV_ALLOWLIST = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|NODE_OPTIONS|SYSTEMROOT|COMSPEC|PATHEXT|WINDIR|APPDATA|LOCALAPPDATA|USERPROFILE|HTTPS?_PROXY|NO_PROXY|https?_proxy|no_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|VET24_LAB_CONFIG|WRANGLER_SEND_METRICS)$/;
+const ENV_ALLOWLIST = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|SYSTEMROOT|COMSPEC|PATHEXT|WINDIR|APPDATA|LOCALAPPDATA|USERPROFILE)$/;
 
 /**
  * Astro inlinea en el bundle de servidor toda variable de process.env cuyo
@@ -21,7 +22,7 @@ const ENV_ALLOWLIST = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|NODE_OPTIONS|SYSTEMROOT|COM
 export function buildEnv(env, extra = {}) {
   const out = {};
   for (const [key, value] of Object.entries(env)) if (ENV_ALLOWLIST.test(key)) out[key] = value;
-  return { ...out, ...extra };
+  return { ...out, ...Object.fromEntries(Object.entries(extra).filter(([key]) => key === "VET24_LAB_CONFIG" || key === "WRANGLER_SEND_METRICS")), CLOUDFLARE_CF_FETCH_ENABLED: "false" };
 }
 
 const TEXT = /\.(?:html|m?js|css|json|md|txt|xml|svg|webmanifest)$|^_headers$|^api-catalog$/i;
@@ -112,29 +113,6 @@ export function autoloadedHosts(client, ownHost = "laboratorio.vet24cr.com") {
   return new Map([...hosts].sort(([a], [b]) => a.localeCompare(b)));
 }
 
-/**
- * El objeto de entorno que Astro inyecta (`Object.assign({ "ASSETS_PREFIX": … }, {…})`)
- * solo puede llevar variables públicas conocidas y un segundo objeto vacío.
- */
-export function checkServerEnv(server) {
-  const allowed = new Set(["ASSETS_PREFIX", "BASE_URL", "DEV", "MODE", "PROD", "SITE", "SSR",
-    "PUBLIC_VET24_LAB", "PUBLIC_VET24_LAB_SHA", "PUBLIC_VET24_LAB_DIRTY"]);
-  const problems = [];
-  let blocks = 0;
-  for (const entry of readdirSync(server, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/\.m?js$/.test(entry.name)) continue;
-    const body = readFileSync(join(entry.parentPath, entry.name), "utf8");
-    for (const match of body.matchAll(/Object\.assign\(\{\s*("ASSETS_PREFIX"[\s\S]*?)\},\s*(\{[^{}]*\})\)/g)) {
-      blocks++;
-      for (const key of match[1].matchAll(/"([A-Za-z0-9_]+)":/g)) {
-        if (!allowed.has(key[1])) problems.push(`variable pública inesperada ${key[1]} en ${entry.name}`);
-      }
-      if (match[2].replace(/\s/g, "") !== "{}") problems.push(`entorno de build filtrado en ${entry.name}: ${match[2]}`);
-    }
-  }
-  return { blocks, problems };
-}
-
 /** Copia iconos y dependencias alojadas localmente al cliente experimental. */
 export function installLabAssets(client, vendor = "vendor/laboratorio") {
   const icons = join(vendor, "iconos");
@@ -155,6 +133,6 @@ export function installLabAssets(client, vendor = "vendor/laboratorio") {
   }
 }
 
-export function assertClean(problems, what) {
-  assert.equal(problems.length, 0, `${what}:\n  ${problems.join("\n  ")}`);
+export function assertClean(problems, code) {
+  if (problems.length) throw new LabDiagnostic(code + " (" + problems.length + ")");
 }

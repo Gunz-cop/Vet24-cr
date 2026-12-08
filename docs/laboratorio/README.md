@@ -180,3 +180,7 @@ Rama `fix/lab-04-5-consolidacion` sobre `feat/lab-vet24cr` `2c9d0bf`. Nada de es
 | Accesibilidad | axe WCAG 2.1 AA: 0 infracciones en 9 páginas, temas claro y oscuro, 1366 px y 390 px (antes: 688 nodos con contraste insuficiente) |
 | e2e de producción | 104 superadas, 11 fallidas, 11 omitidas, **las mismas 11 que en `main`**: pruebas del mapa que no pueden cargar Leaflet desde jsDelivr porque la red de la sesión lo bloquea |
 | Determinismo | Dos builds seguidos: 348 de 349 archivos idénticos; el restante difiere solo en la clave de server islands y el orden de `assets` |
+
+## Seguridad del artefacto LAB-04.7
+
+Ver [procedimiento local y modelo de amenaza](lab-04-7.md).
