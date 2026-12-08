@@ -1,0 +1,232 @@
+{
+ "access_apps": {
+  "CuidaTuPerroViejo administraci\u00f3n": "841c344a27865fd2b1c616a8c43bb525f19073dbc8c0a44e4451c93b53f83320",
+  "Vet24 administraci\u00f3n por rutas": "4bd4d3b8747780a13f292ef53d97aef534cbf93bf06da26e4ce822c357864620",
+  "Vet24CR Laboratorio": "6bb9409d5d5c3b7597e5c490d36469454c284781b031f3c02b7107458f2230e5"
+ },
+ "d1_ids": [
+  [
+   "caminoalmil",
+   "bef61d52-6f90-43d1-b088-6ae508630d87"
+  ],
+  [
+   "cuidatuperroviejo-contact",
+   "99649da3-f224-47be-b0d6-1e037234d9b2"
+  ],
+  [
+   "genexuswiki_db",
+   "ae77261b-63f4-4e84-913b-c831e659334d"
+  ],
+  [
+   "linkzip-db",
+   "ffdb6dbc-6028-4e7d-ad26-603f7da3ab7c"
+  ],
+  [
+   "vet24_db",
+   "7b4ee52b-a58a-403b-a05a-6d406a2c93b3"
+  ],
+  [
+   "vet24_db_laboratorio",
+   "4b8a14c1-54b5-4f7d-97fe-86389b0cfe92"
+  ]
+ ],
+ "dns_lab": [],
+ "domains": [
+  [
+   "caminoalmil.com",
+   "caminoalmil"
+  ],
+  [
+   "cuidatuperroviejo.com",
+   "cuidatuperroviejo"
+  ],
+  [
+   "decidelo.app",
+   "azares"
+  ],
+  [
+   "fuenteai.com",
+   "fuenteai"
+  ],
+  [
+   "housegatitos.com",
+   "housegatitos"
+  ],
+  [
+   "linkzip.uk",
+   "linkzip"
+  ],
+  [
+   "vet24cr.com",
+   "vet24-cr"
+  ],
+  [
+   "www.decidelo.app",
+   "azares"
+  ]
+ ],
+ "kv": [
+  [
+   "HW_CACHE",
+   "0b8817010be342c89053895a59054508"
+  ],
+  [
+   "LIMITS_KV",
+   "e4964a4a7474448f9dba6873c5c10875"
+  ],
+  [
+   "cuidatuperroviejo-kv",
+   "707dd02ce0434005a78d89fd138d0647"
+  ],
+  [
+   "cuidatuperroviejo-session",
+   "5ddddc3cfd974b47a261fe067dbaa885"
+  ],
+  [
+   "genexuswiki-session",
+   "142c0d82fcb84bcdae9db01ece3e8446"
+  ],
+  [
+   "linkzip-kv",
+   "a03cc5d5136c40b0b41db0c883236105"
+  ],
+  [
+   "linkzip-session",
+   "ad69360b0cf74451815c368d8951844f"
+  ],
+  [
+   "search-console-mcp-oauth-kv",
+   "d86c155d20f1401bb14ab4accf9ef738"
+  ],
+  [
+   "vet24-cr-session",
+   "b58bf278db0e4f4da22b87d1f21c0d29"
+  ],
+  [
+   "vet24_sessions_laboratorio",
+   "385b0e70afe44b75b436e402c33b3495"
+  ]
+ ],
+ "lab_access_destinations": [
+  "laboratorio.vet24cr.com"
+ ],
+ "lab_access_policies": [
+  [
+   "LAB-03.3 \u2014 Denegacion inicial total",
+   "deny",
+   [
+    {
+     "everyone": {}
+    }
+   ]
+  ]
+ ],
+ "lab_aud_match": true,
+ "lab_bindings": [],
+ "lab_cron": [],
+ "lab_deployments": [
+  {
+   "annotations": {
+    "workers/message": "Automatic deployment on upload.",
+    "workers/triggered_by": "upload"
+   },
+   "author_email": "g1721m@icloud.com",
+   "created_on": "2026-12-08T05:43:18.390551Z",
+   "id": "73eb3791-e0f8-4c91-b288-15e4ba33e90a",
+   "source": "api",
+   "strategy": "percentage",
+   "versions": [
+    {
+     "percentage": 100,
+     "version_id": "e4fca367-a743-4cea-9d61-77da45380226"
+    }
+   ]
+  }
+ ],
+ "lab_subdomain": {
+  "enabled": false,
+  "previews_enabled": false
+ },
+ "lab_versions": [
+  [
+   "e4fca367-a743-4cea-9d61-77da45380226",
+   1
+  ]
+ ],
+ "prod_active_deployment": "d7a83384-c9eb-4153-91fe-a870cf67c259",
+ "prod_active_version_match": true,
+ "prod_active_versions": [
+  {
+   "percentage": 100,
+   "version_id": "15d7b693-a3fd-48ee-9f4d-99174dd7525c"
+  }
+ ],
+ "prod_aud_match": true,
+ "prod_binding_types": [
+  [
+   "ACCESS_AUD",
+   "plain_text"
+  ],
+  [
+   "ACCESS_TEAM_DOMAIN",
+   "plain_text"
+  ],
+  [
+   "ADMIN_ENABLED",
+   "plain_text"
+  ],
+  [
+   "ADMIN_ORIGIN",
+   "plain_text"
+  ],
+  [
+   "ADMIN_SUBJECTS",
+   "plain_text"
+  ],
+  [
+   "ASSETS",
+   "assets"
+  ],
+  [
+   "DB",
+   "d1"
+  ],
+  [
+   "EMAIL",
+   "send_email"
+  ],
+  [
+   "IMAGES",
+   "images"
+  ],
+  [
+   "REPORT_IP_SALT",
+   "secret_text"
+  ],
+  [
+   "SESSION",
+   "kv_namespace"
+  ],
+  [
+   "TURNSTILE_SECRET_KEY",
+   "secret_text"
+  ]
+ ],
+ "prod_cron": [
+  "* * * * *"
+ ],
+ "prod_d1": [
+  "7b4ee52b-a58a-403b-a05a-6d406a2c93b3"
+ ],
+ "prod_d1_match": true,
+ "prod_deployments_n": 10,
+ "prod_kv": [
+  "b58bf278db0e4f4da22b87d1f21c0d29"
+ ],
+ "prod_kv_match": true,
+ "prod_subdomain": {
+  "enabled": true,
+  "previews_enabled": true
+ },
+ "zone_routes": []
+}
