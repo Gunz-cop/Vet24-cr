@@ -29,7 +29,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node scripts/laboratorio/build.mjs
+      - run: env -u GITHUB_API_URL node scripts/laboratorio/build.mjs
       - run: node --test tests/laboratorio/guard.test.mjs
       - run: npx --no-install wrangler d1 migrations apply vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio
       - run: npx --no-install wrangler d1 execute vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio --file scripts/laboratorio/seed.sql

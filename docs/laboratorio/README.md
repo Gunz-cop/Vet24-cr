@@ -51,6 +51,8 @@ Crear una aplicación autoalojada para `laboratorio.vet24cr.com` completo, con s
 
 ## Aprovisionamiento propuesto
 
+El [procedimiento de primer aprovisionamiento](aprovisionamiento-remoto.md) fija los permisos, el orden, el punto de aprobación y la verificación de producción.
+
 Comandos para revisión. Requieren autorización posterior, operador autenticado, confirmación de cuenta en `wrangler whoami` y comprobación de nombres disponibles. Revisar la salida de cada comando antes de pasar al siguiente. La configuración local se pasa explícitamente para evitar seleccionar Wrangler productivo. El Worker se crea vacío en el panel, sin conectar dominio ni habilitar rutas, de forma que las credenciales posteriores puedan restringirse al Worker existente.
 
 ```powershell
