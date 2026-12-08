@@ -46,8 +46,8 @@ const restoreInto = async (envelope: string, witness: MemoryContinuityWitness, s
   return {raw, cs: await restoreContinuityStore(raw, envelope, {witness, storeId, clock: d1DatabaseClock(raw)})};
 };
 
-async function fixture(t: TestContext) {
-  const base = await continuity();
+async function fixture(t: TestContext, witness?: MemoryContinuityWitness) {
+  const base = await continuity(witness);
   const {cs} = base;
   const repo = createLocalGitFixture('sede', clinicBytes);
   t.after(repo.dispose);
@@ -138,7 +138,21 @@ test('H40 E02-E03 (H39-01): competidor efectivo rechazado; sustitución falsific
     ['substitution of a non-approval', x => rebind({...x, supersedes: [d.entries.find(e => e.kind === 'decision')!.id]})],
     ['substitution of itself', x => rebind({...x, supersedes: [second]})],
     ['binding not covering the substitution', x => ({...x, supersedes: [f.candidate, second].sort()})],
+    // H40.1 (SU-05): every competitor named, plus an entry that is not an approval of the field.
+    ['substitution naming an extra non-approval', x => rebind({...x, supersedes: [f.candidate, d.entries.find(e => e.kind === 'decision')!.id]
+      .sort((a, b) => parseInt(a.slice(2), 16) - parseInt(b.slice(2), 16))})],
+    // H40.1 (SU-08): a re-approval of A that names A itself (the replay alone would accept it).
+    ['substitution of its own target', x => { const a = d.entries.find(e => e.kind === 'candidate' && e.id === f.candidate)!;
+      const decision = {...x, candidateId: f.candidate, supersedes: [f.candidate]};
+      return {...decision, binding: decisionBinding(d.dossierId, d.snapshot!, a as never, decision as never)}; }],
   ];
+  // H40.1 (SU-04): the binding commits to the substitution (versioned domain), not only to the decision.
+  {
+    const x = d.entries[last] as Record<string, unknown>;
+    const {supersedes: _, ...without} = x;
+    assert.notEqual(decisionBinding(d.dossierId, d.snapshot!, target as never, x as never),
+      decisionBinding(d.dossierId, d.snapshot!, target as never, without as never));
+  }
   // Each variant is resealed with the AUTHENTIC fixture key: the semantic validation rejects it,
   // not the MAC (E03).
   const integrity = fixtureIntegrity();
@@ -411,7 +425,9 @@ test('H40 G01 (H39-04): falla la compensación tras una divergencia; el negativo
   assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, 'ref_diverged');
   f.git(['update-ref', f.ref, sha, f.snapshot.baseCommit]);
   await f.expire();
+  const quarantined = await f.row();
   assert.equal((await f.run()).status, 'reconcile_required', 'no confirmation after the ABA');
+  assert.deepEqual(await f.row(), quarantined, 'a quarantined fixture is not even leased');
 });
 
 test('H40 G02-G03 (H39-05): base con el mismo blob y testigo Git perdido son cuarentena pegajosa; tip_only inicial sigue incierto', async t => {
@@ -436,6 +452,7 @@ test('H40 G02-G03 (H39-05): base con el mismo blob y testigo Git perdido son cua
     f.git(['update-ref', f.receipt, sha]);
     assert.equal((await f.run()).status, 'reconcile_required', 'a recreated receipt does not clear lost evidence');
     assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, 'receipt_lost');
+    assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].observing, true, 'the observation of a confirmed result was opened first');
     assert.ok(f.git(['for-each-ref', '--format=%(refname)']).toString().includes(f.ref.replace('refs/heads/', '')), 'refs preserved');
   }
   {
@@ -490,6 +507,9 @@ test('H40 W01: testigo monótono y pegajoso; el sobre integral exige el punto vi
   const fixtureId = randomUUID();
   const operationId = randomUUID();
   assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('c')}), 'bound');
+  assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('c')}), 'same');
+  assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId: randomUUID(), intentDigest: d('c')}), 'conflict', 'one association per fixture');
+  assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('d')}), 'conflict');
   await w.markNegative(fixtureId, 'base_diverged');
   await w.markNegative(fixtureId, 'receipt_lost');
   assert.equal(w.inspect().fixtures[fixtureId].negative, 'base_diverged', 'the first negative stays');
@@ -610,4 +630,113 @@ test('H40 C11: base y testigo perdidos a la vez: todo bloquea; una génesis nuev
   assert.notEqual(outcome.status, 'verified', 'a lost history never confirms again');
   assert.equal(outcome.authorization, 'not_granted');
   assert.equal(f.git(['for-each-ref', '--format=%(refname) %(objectname)']).toString(), refs, 'no reference created or moved');
+});
+
+test('H40 K01: guarda de continuidad, paso único, identidad y punto exportado son comprobaciones independientes', async () => {
+  // The guard refuses a batch whose expected sequence moved under it (a race the witness did not see).
+  {
+    const {raw, witness, storeId, cs} = await continuity();
+    let armed = false;
+    const racing = {prepare: (sql: string) => raw.prepare(sql), async batch(list: D1PreparedStatement[]) {
+      if (armed && list.length === 5) { armed = false; await raw.prepare('UPDATE dossier_continuity SET sequence=sequence+1 WHERE id=1').run(); }
+      return raw.batch(list);
+    }} as unknown as D1Database;
+    const g = cs.over(racing);
+    armed = true;
+    assert.equal(await code(async () => g.db.prepare("INSERT INTO dossier_registry_events (slug,field,kind,mark,actor_ref,recorded_at) VALUES ('sede','web','protect',NULL,'actor-fixtureregistry',1)").run()),
+      'continuity_mismatch');
+    assert.equal(await raw.prepare('SELECT count(*) AS n FROM dossier_registry_events').first('n'), 0, 'nothing applied');
+    assert.notEqual(witness.inspect().stores[storeId].pending, null, 'never finalized');
+  }
+  // A covered write that moves the continuity row itself is never confirmed as one step.
+  {
+    const {witness, storeId, cs} = await continuity();
+    assert.equal(await code(async () => cs.db.prepare('UPDATE dossier_continuity SET sequence=sequence+5 WHERE id=1').run()), 'reconcile_required');
+    assert.notEqual(witness.inspect().stores[storeId].pending, null, 'stays pending');
+    assert.equal(await cs.gate.reconcile(), 'blocked');
+  }
+  // Another registered identity at the same sequence is an identity mismatch, not just another point.
+  {
+    const witness = memoryContinuityWitness();
+    const a = await continuity(witness);
+    const b = await continuity(witness);
+    assert.equal(await code(async () => openContinuityStore(a.raw, {witness, storeId: b.storeId})), 'identity_mismatch');
+  }
+  // The export checks the witness again after reading: a transition started meanwhile refuses it.
+  {
+    const {cs} = await continuity();
+    const point = await cs.gate.verify();
+    const moving = {...cs.witness, read: async () => ({point, pending: {expected: point, purpose: 'mutation' as const}})};
+    assert.equal(await code(async () => exportContinuity({...cs, witness: moving})), 'reconcile_required');
+  }
+});
+
+test('H40 K02: el derecho de envío vive en el testigo: un diario rebobinado no compra otro envío; una intención reescrita es integridad', async t => {
+  {
+    const f = await fixture(t);
+    let calls = 0;
+    const git: GitTarget = {...f.repo.target, async stageRef() { calls++; throw new GitFixtureFault('outcome_unknown', 'ref_possible'); }};
+    assert.equal((await f.run({git})).status, 'reconcile_required');
+    // A coordinated rewind of the journal (a defect or a manual edit) back to 'prepared'.
+    await f.cs.db.prepare("UPDATE dossier_git_fixture_operations SET state='prepared',ref_attempted=0,objects_verified=0,lease_until=0,reason='intent',observation='unobserved'").run();
+    const outcome = await f.run({git});
+    assert.deepEqual([outcome.status, outcome.reason, outcome.authorization], ['reconcile_required', 'dispatch', 'not_granted']);
+    assert.equal(calls, 1, 'the consumed right is never handed out again');
+  }
+  {
+    const f = await fixture(t);
+    assert.equal((await f.run()).status, 'verified');
+    await f.cs.db.prepare("UPDATE dossier_git_fixture_operations SET registry_revision='otra-revision',lease_until=0").run();
+    const before = await f.row();
+    assert.deepEqual(await f.run(), {status: 'reconcile_required', reason: 'integrity', observation: 'matching', authorization: 'not_granted'});
+    assert.deepEqual(await f.row(), before, 'refused before any journal step');
+    assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, null);
+  }
+});
+
+test('H40 K03: cuarentena sin marca previa: negativo concurrente, marca fallida con ABA posterior y divergencia en el primer envío', async t => {
+  // A negative recorded by another executor between the first read and the settlement is honoured.
+  {
+    const f = await fixture(t);
+    assert.equal((await f.run()).status, 'verified');
+    await f.expire();
+    let fired = false;
+    const racing = {...f.witness, async fixture(id: string) {
+      const flags = await f.witness.fixture(id);
+      if (!fired) { fired = true; await f.witness.markNegative(id, 'ref_diverged'); }
+      return flags;
+    }};
+    const outcome = await f.run({continuity: {...f.cs, witness: racing}});
+    assert.deepEqual([outcome.status, outcome.reason], ['reconcile_required', 'conflict']);
+    assert.equal((await f.row())!.state, 'reconcile_required', 'never confirmed over a negative');
+  }
+  // The witness mark fails when the divergence is observed; the ref then comes back (ABA). The
+  // journal's own observation keeps it quarantined, and the next settlement makes it sticky.
+  {
+    let failMark = false;
+    const f = await fixture(t, memoryContinuityWitness({fault: op => failMark && op === 'markNegative'}));
+    assert.equal((await f.run()).status, 'verified');
+    const sha = (await f.row())!.commit_sha;
+    f.git(['update-ref', f.ref, f.snapshot.baseCommit, sha]);
+    await f.expire();
+    failMark = true;
+    assert.deepEqual([(await f.run()).observation, f.witness.inspect().fixtures[f.repo.target.fixtureId].negative], ['receipt_only', null]);
+    failMark = false;
+    f.git(['update-ref', f.ref, sha, f.snapshot.baseCommit]);
+    await f.expire();
+    assert.equal((await f.run()).status, 'reconcile_required', 'an ABA after an unrecorded divergence never confirms');
+    assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, 'ref_diverged');
+  }
+  // On the first observation after the dispatch: another tip, or a receipt without the tip.
+  for (const kind of ['diverged', 'receipt_only'] as const) {
+    const f = await fixture(t);
+    const git: GitTarget = {...f.repo.target, async stageRef(plan) {
+      if (kind === 'diverged') f.git(['update-ref', plan.ref, f.snapshot.baseCommit]);
+      else f.git(['update-ref', f.receipt, plan.objects.commitSha]);
+      throw new GitFixtureFault('outcome_unknown', 'ref_possible');
+    }};
+    const outcome = await f.run({git});
+    assert.deepEqual([outcome.status, outcome.observation], ['reconcile_required', kind], kind);
+    assert.equal(f.witness.inspect().fixtures[f.repo.target.fixtureId].negative, 'ref_diverged', kind);
+  }
 });
