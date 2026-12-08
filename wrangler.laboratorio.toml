@@ -1,0 +1,26 @@
+name = "vet24-cr-laboratorio"
+main = "src/worker-laboratorio.ts"
+compatibility_date = "2026-06-09"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./dist-laboratorio"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+LAB_MODE = "local"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vet24_db_laboratorio"
+database_id = "00000000-0000-4000-8000-000000000001"
+migrations_dir = "migrations"
+remote = false
+
+[[kv_namespaces]]
+binding = "SESSION"
+id = "00000000000040008000000000000002"
+remote = false

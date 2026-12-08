@@ -1,0 +1,16 @@
+{
+  "authorization": "not_granted",
+  "integration_branch": "laboratorio",
+  "worker": "vet24-cr-laboratorio",
+  "hostname": "laboratorio.vet24cr.com",
+  "database": "vet24_db_laboratorio",
+  "kv": "vet24_sessions_laboratorio",
+  "access_application": "Vet24CR Laboratorio",
+  "remote": {
+    "account_id": null,
+    "d1_id": null,
+    "kv_id": null,
+    "access_issuer": null,
+    "access_audience": null
+  }
+}

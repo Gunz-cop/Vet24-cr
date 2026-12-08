@@ -3,7 +3,9 @@ import { AGENT_LINK_HEADER, isAgentDiscoverableHtmlPath } from "./lib/agent-disc
 import { env as workerEnv } from "cloudflare:workers";
 import { guardAdmin, isAdminPath, protectResponse, type AdminIdentity } from "./lib/admin/auth";
 
-const CANONICAL_HOST = "vet24cr.com";
+import { SITE_ORIGIN } from "./lib/seo";
+
+const CANONICAL_HOST = new URL(SITE_ORIGIN).hostname;
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);

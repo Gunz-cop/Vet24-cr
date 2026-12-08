@@ -1,0 +1,37 @@
+name: Vet24CR Laboratorio
+
+on:
+  push:
+    branches: [feat/lab-vet24cr, laboratorio]
+  pull_request:
+    branches: [laboratorio]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laboratorio-validacion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/laboratorio/build.mjs
+      - run: node --test tests/laboratorio/guard.test.mjs
+      - run: npx --no-install wrangler d1 migrations apply vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio
+      - run: npx --no-install wrangler d1 execute vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio --file scripts/laboratorio/seed.sql
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright test --config playwright.laboratorio.config.ts

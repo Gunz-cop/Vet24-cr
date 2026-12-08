@@ -36,6 +36,7 @@ const shareImageUrl = new URL(shareImage, Astro.url.origin).href;
 <html lang="es" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
+    {import.meta.env.PUBLIC_VET24_LAB && <meta name="robots" content="noindex, nofollow, noarchive" />}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
 
@@ -308,6 +309,11 @@ const shareImageUrl = new URL(shareImage, Astro.url.origin).href;
           ezstandalone.cmd.push(() => ezstandalone.showAds(...ids));
         })();
       </script>
+    )}
+    {import.meta.env.PUBLIC_VET24_LAB && (
+      <aside aria-label="Entorno experimental" class="fixed bottom-2 left-1/2 z-[100] w-max max-w-[95vw] -translate-x-1/2 rounded-md border border-amber-300 bg-stone-950 px-3 py-1.5 text-center text-xs font-semibold text-amber-100 pointer-events-none">
+        Laboratorio Vet24CR · entorno experimental
+      </aside>
     )}
   </body>
 </html>

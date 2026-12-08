@@ -35,3 +35,8 @@ service-account.json
 
 # Claude Code: aprobaciones locales de MCP, no se comparten
 .claude/settings.local.json
+
+# Vet24CR laboratorio
+/dist-laboratorio/
+/.wrangler-laboratorio*/
+/wrangler.laboratorio.remoto.json

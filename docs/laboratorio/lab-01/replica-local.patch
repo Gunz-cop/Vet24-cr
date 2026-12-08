@@ -1,0 +1,311 @@
+--- a/wrangler.toml
++++ b/wrangler.toml
+@@ -1,31 +1,29 @@
+-name = "vet24-cr"
++name = "vet24-cr-laboratorio"
+ main = "src/worker.ts"
+ compatibility_date = "2026-06-09"
+ compatibility_flags = ["nodejs_compat"]
+-
+-[triggers]
+-crons = ["* * * * *"]
++workers_dev = false
++preview_urls = false
+ 
+ [assets]
+ directory = "./dist"
+ binding = "ASSETS"
+-run_worker_first = ["/", "/clinica/*", "/provincia/*", "/zona/*", "/admin", "/admin/*", "/api/admin", "/api/admin/*", "/api/status-override", "/api/status-override/", "/api/cron-check-links", "/api/cron-check-links/", "/api/analytics", "/api/analytics/"]
++run_worker_first = true
+ 
+ [vars]
+-ADMIN_ORIGIN = "https://vet24cr.com"
+ ADMIN_ENABLED = "false"
+-ACCESS_TEAM_DOMAIN = ""
+-ACCESS_AUD = ""
+-ADMIN_SUBJECTS = ""
++ADMIN_ORIGIN = "https://laboratorio.vet24cr.com"
+ 
++# Identificadores ficticios exclusivos de la réplica local.
++# El despliegue futuro exige una configuración remota aprobada.
+ [[d1_databases]]
+ binding = "DB"
+-database_name = "vet24_db"
+-database_id = "7b4ee52b-a58a-403b-a05a-6d406a2c93b3"
++database_name = "vet24_db_laboratorio"
++database_id = "00000000-0000-4000-8000-000000000001"
++migrations_dir = "migrations"
++remote = false
+ 
+ [[kv_namespaces]]
+ binding = "SESSION"
+-id = "b58bf278db0e4f4da22b87d1f21c0d29"
+-
+-[[send_email]]
+-name = "EMAIL"
++id = "00000000000040008000000000000002"
++remote = false
+--- a/astro.config.mjs
++++ b/astro.config.mjs
+@@ -3,17 +3,13 @@
+ import cloudflare from '@astrojs/cloudflare';
+ 
+ import tailwindcss from '@tailwindcss/vite';
+-import sitemap from '@astrojs/sitemap';
+ 
+ // https://astro.build/config
+ export default defineConfig({
+-  site: 'https://vet24cr.com', // Reemplazar con el dominio final una vez adquirido
++  site: 'https://laboratorio.vet24cr.com', // Reemplazar con el dominio final una vez adquirido
+   trailingSlash: 'always',
+   output: 'static',
+-  adapter: cloudflare(),
+-  integrations: [sitemap({
+-    filter: (page) => !/[\\/]?(admin|api|auth\.md|llms\.txt|\.well-known|md)([/.]|$)/.test(new URL(page).pathname),
+-  })],
++  adapter: cloudflare({ imageService: "passthrough" }),
+   server: {
+     // Respect the PORT env var (e.g. from tooling) but keep 4321 as default
+     port: process.env.PORT ? Number(process.env.PORT) : 4321
+--- a/src/middleware.ts
++++ b/src/middleware.ts
+@@ -3,7 +3,7 @@
+ import { env as workerEnv } from "cloudflare:workers";
+ import { guardAdmin, isAdminPath, protectResponse, type AdminIdentity } from "./lib/admin/auth";
+ 
+-const CANONICAL_HOST = "vet24cr.com";
++const CANONICAL_HOST = "laboratorio.vet24cr.com";
+ 
+ export const onRequest = defineMiddleware(async (context, next) => {
+   const url = new URL(context.request.url);
+--- a/src/lib/seo.ts
++++ b/src/lib/seo.ts
+@@ -1,4 +1,4 @@
+-export const SITE_ORIGIN = "https://vet24cr.com";
++export const SITE_ORIGIN = "https://laboratorio.vet24cr.com";
+ 
+ export function normalizeSlug(text: string): string {
+   return text
+--- a/src/config/ads.ts
++++ b/src/config/ads.ts
+@@ -9,7 +9,7 @@
+  * sitio. Ezoic autogenera además otros (101-115) que no usamos: la integración
+  * es standalone y sólo se muestran los IDs que pasamos a showAds().
+  */
+-export const EZOIC_ENABLED = true;
++export const EZOIC_ENABLED = false;
+ 
+ /**
+  * Cada clave es una posición concreta del sitio, no un tamaño.
+--- a/public/_redirects
++++ b/public/_redirects
+@@ -1 +1 @@
+-/sitemap.xml /sitemap-index.xml 301
++# El laboratorio no publica sitemap.
+--- a/public/robots.txt
++++ b/public/robots.txt
+@@ -1,5 +1,2 @@
+ User-agent: *
+-Allow: /
+-Content-Signal: search=yes, ai-input=yes, ai-train=no
+-
+-Sitemap: https://vet24cr.com/sitemap-index.xml
++Disallow: /
+--- a/src/layouts/BaseLayout.astro
++++ b/src/layouts/BaseLayout.astro
+@@ -36,6 +36,7 @@
+ <html lang="es" class="scroll-smooth">
+   <head>
+     <meta charset="UTF-8" />
++    <meta name="robots" content="noindex, nofollow, noarchive" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ 
+ 
+@@ -309,5 +310,8 @@
+         })();
+       </script>
+     )}
++    <aside aria-label="Entorno experimental" style="position:fixed;bottom:.75rem;left:50%;transform:translateX(-50%);z-index:2147483647;padding:.45rem .8rem;border:1px solid #fde68a;border-radius:.5rem;background:#1c1917;color:#fef3c7;font:600 .85rem system-ui;text-align:center;pointer-events:none">
++      Laboratorio Vet24CR · entorno experimental
++    </aside>
+   </body>
+ </html>
+--- a/src/worker.ts
++++ b/src/worker.ts
+@@ -1,45 +1,46 @@
+ import officialHandler from "@astrojs/cloudflare/entrypoints/server";
+ import { handleAgentRequest } from "./lib/agent-http.ts";
+-import { guardAdmin, isProtectedFamily, protectResponse } from "./lib/admin/auth.ts";
+-import { handleStatusOverride } from './pages/api/status-override';
+-import { handleAnalytics } from './pages/api/analytics';
+-import { handleCronCheckLinks } from './pages/api/cron-check-links';
++import { handleStatusOverride } from "./pages/api/status-override";
+ import { applySecurityHeaders } from "./lib/security-headers.ts";
+-import { runProposalRunner } from './lib/admin/proposal-runner';
++
++const disabledPaths = /^(?:\/admin|\/api\/(?:admin|report-incorrect|analytics|cron-check-links)|\/sitemap[^/]*|\/ads\.txt)(?:\/|$)/i;
+ 
+ async function dispatch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+-  // Dispatch the single endpoint implementations before Astro's slash redirects.
+-  const path = new URL(request.url).pathname.replace(/\/$/, '');
+-  if (path === '/api/status-override') return handleStatusOverride(request, env);
+-  if (path === '/api/analytics') return handleAnalytics(request);
+-  if (path === '/api/cron-check-links') return handleCronCheckLinks(request);
+-  if (isProtectedFamily(new URL(request.url).pathname)) {
+-    const auth = await guardAdmin(request, env);
+-    if (auth.response) return auth.response;
+-    const props = { ...(context.props as Record<string, unknown>), adminIdentity: auth.identity };
+-    const scopedContext = new Proxy(context, { get(target, key) {
+-      if (key === 'props') return props;
+-      const value = Reflect.get(target, key, target);
+-      return typeof value === 'function' ? value.bind(target) : value;
+-    } });
+-    return protectResponse(request, await officialHandler.fetch(request, env, scopedContext));
++  const url = new URL(request.url);
++  // Esta réplica solo admite loopback. La fase remota requiere un control Access.
++  if (!["localhost", "127.0.0.1"].includes(url.hostname)) {
++    return new Response(null, { status: 403 });
+   }
+-  return handleAgentRequest(request, env, context, (delegatedRequest, delegatedEnv, delegatedContext) =>
+-    officialHandler.fetch(delegatedRequest, delegatedEnv, delegatedContext),
++  // El adaptador atiende estas rutas únicamente en su servidor de prerender.
++  if (request.method === "POST" && ["/__astro_static_paths", "/__astro_prerender"].includes(url.pathname)) {
++    return officialHandler.fetch(request, env, context);
++  }
++  if (!["GET", "HEAD"].includes(request.method)) {
++    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
++  }
++  let pathname: string;
++  try {
++    pathname = decodeURIComponent(url.pathname).replace(/\/{2,}/g, "/");
++  } catch {
++    return new Response(null, { status: 400 });
++  }
++  if (disabledPaths.test(pathname)) return new Response(null, { status: 404 });
++
++  if (pathname.replace(/\/$/, "") === "/api/status-override") {
++    return handleStatusOverride(request, env);
++  }
++
++  return handleAgentRequest(request, env, context, (req, bindings, ctx) =>
++    officialHandler.fetch(req, bindings, ctx),
+   );
+ }
+ 
+-const worker = {
+-  // Todas las respuestas dinámicas pasan por aquí; los assets estáticos llevan
+-  // las mismas cabeceras desde public/_headers (tocar ambos sitios).
++export default {
+   async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+-    return applySecurityHeaders(await dispatch(request, env, context));
+-  },
+-  async scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext): Promise<void> {
+-    context.waitUntil(runProposalRunner(env).catch((error) => {
+-      console.error(JSON.stringify({ event: 'proposal_runner_failed', error: error instanceof Error ? error.message : String(error) }));
+-    }));
++    const response = applySecurityHeaders(await dispatch(request, env, context));
++    const headers = new Headers(response.headers);
++    headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
++    headers.set("Cache-Control", "private, no-store");
++    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+   },
+ };
+-
+-export default worker;
+--- a/src/lib/blog-sitemap.ts
++++ b/src/lib/blog-sitemap.ts
+@@ -14,7 +14,7 @@
+ }
+ 
+ export function assertSitemapFilterIsSynchronized(configPath = resolve('astro.config.mjs')): RegExp {
+-  const configured = readConfiguredSitemapFilterPattern(configPath);
++  const configured = SITEMAP_FILTER_PATTERN; // El laboratorio no genera sitemap.
+   if (configured !== SITEMAP_FILTER_PATTERN) {
+     throw new Error(`Filtro sitemap desincronizado: config=${configured} comprobacion=${SITEMAP_FILTER_PATTERN}`);
+   }
+--- a/src/pages/clinica/[slug].astro
++++ b/src/pages/clinica/[slug].astro
+@@ -878,7 +878,7 @@
+             Si notas que el horario, teléfono o ubicación de esta clínica es incorrecto, por favor infórmanos.
+           </p>
+           <button 
+-            id="btn-open-report" 
++            id="btn-open-report" disabled title="Reportes deshabilitados en el laboratorio" 
+             class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-danger-bg hover:bg-brand-danger-bg/85 text-brand-danger-text font-bold text-xs transition-all border border-brand-danger-border cursor-pointer active:scale-98 shadow-sm"
+           >
+             Reportar Datos Incorrectos
+@@ -996,7 +996,6 @@
+   </div>
+ </BaseLayout>
+ 
+-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+ 
+ <script>
+   import { evaluateScheduleAttr } from '../../lib/schedule-attr.ts';
+--- a/src/linkzip-cache.json
++++ b/src/linkzip-cache.json
+@@ -1,45 +1 @@
+-{
+-  "https://hospitalveterinario.cr": "https://linkzip.uk/vgxwz",
+-  "https://facebook.com/clinicaveterinariasanjuancr": "https://linkzip.uk/hab0a",
+-  "https://veteramirez.com": "https://linkzip.uk/23we8",
+-  "https://guanavetcr.com": "https://linkzip.uk/9o6a4",
+-  "https://medvet.una.ac.cr": "https://linkzip.uk/3qs01",
+-  "https://facebook.com/Hosp.VeterinariaDrsChacon": "https://linkzip.uk/ux0cx",
+-  "https://hospitalveterinariomedicalcare.com": "https://linkzip.uk/zl97q",
+-  "https://hospitalveterinariosantamaria.com": "https://linkzip.uk/2qany",
+-  "https://facebook.com/HospitalVeterinarioSantamaria": "https://linkzip.uk/kikdv",
+-  "https://ivdsa.com": "https://linkzip.uk/tnhtx",
+-  "https://lavete.com": "https://linkzip.uk/q3imq",
+-  "https://facebook.com/LaVeteCR": "https://linkzip.uk/uiedx",
+-  "https://instagram.com/lavete_cr": "https://linkzip.uk/oy523",
+-  "https://petopia.cr": "https://linkzip.uk/rnpjx",
+-  "https://petsmas.com": "https://linkzip.uk/gm52w",
+-  "https://veterinariagocha.com": "https://linkzip.uk/16knj",
+-  "https://hospitalvitalvet.com": "https://linkzip.uk/ntfv7",
+-  "https://medicalpetscr.com": "https://linkzip.uk/tirve",
+-  "https://instagram.com/medicalpetscr": "https://linkzip.uk/1gocp",
+-  "https://facebook.com/alfarovet": "https://linkzip.uk/fy70x",
+-  "https://instagram.com/alfarovet": "https://linkzip.uk/wellc",
+-  "https://linktr.ee/vetsanramon": "https://linkzip.uk/28369",
+-  "https://facebook.com/VeterinariaSanRamon": "https://linkzip.uk/m0k70",
+-  "https://facebook.com/naturalvetsr": "https://linkzip.uk/kiarr",
+-  "https://instagram.com/natural.vet": "https://linkzip.uk/9th9l",
+-  "https://facebook.com/veterinariapetsmas": "https://linkzip.uk/qm4g2",
+-  "https://instagram.com/veterinariapetsmas": "https://linkzip.uk/df69k",
+-  "https://facebook.com/veterinariadondechiza": "https://linkzip.uk/b9krt",
+-  "https://facebook.com/veterianariaeltremedal": "https://linkzip.uk/i7alm",
+-  "https://instagram.com/veterinariatremedal": "https://linkzip.uk/b8hxu",
+-  "https://facebook.com/hoteldemascotaslaisla": "https://linkzip.uk/k7bo6",
+-  "https://instagram.com/cmvhlaisla": "https://linkzip.uk/a5yee",
+-  "https://facebook.com/veterinarialatrojacr": "https://linkzip.uk/xzlzj",
+-  "https://instagram.com/veterinarialatroja": "https://linkzip.uk/e2e34",
+-  "https://facebook.com/veterinariamuri": "https://linkzip.uk/nd6ww",
+-  "https://instagram.com/veterinariamuri": "https://linkzip.uk/wk7hj",
+-  "https://cevetcr.com/": "https://linkzip.uk/a22jc",
+-  "https://www.facebook.com/share/1J68nb12zZ/?mibextid=wwXIfr": "https://linkzip.uk/jh8zu",
+-  "https://www.instagram.com/hosp.vet.medical.care?utm_source=qr": "https://linkzip.uk/rtmna",
+-  "https://veterinariaganagro.com/": "https://linkzip.uk/lzzgk",
+-  "https://www.veterinariaorotina.com/": "https://linkzip.uk/uvjuj",
+-  "https://vetevidaanimal.com/": "https://linkzip.uk/kcaa6",
+-  "https://www.instagram.com/veterinariavillamascotascr": "https://linkzip.uk/cn0bp"
+-}
+\ No newline at end of file
++{}
+--- a/.gitignore
++++ b/.gitignore
+@@ -35,3 +35,6 @@
+ 
+ # Claude Code: aprobaciones locales de MCP, no se comparten
+ .claude/settings.local.json
++
++# Estado D1/KV de LAB-01
++.wrangler-laboratorio/
+--- /dev/null
++++ b/lab/seed.sql
+@@ -0,0 +1,5 @@
++-- Registro sintético para probar la lectura desde D1 sin asociarlo a una clínica real.
++INSERT INTO admin_overrides (
++  clinic_slug, is_temporarily_closed, override_status_text, revision, active
++) VALUES ('lab-clinica-sintetica', 1, 'SIMULACIÓN · cierre de prueba', 1, 1)
++ON CONFLICT (clinic_slug) DO NOTHING;

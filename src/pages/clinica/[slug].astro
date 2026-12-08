@@ -6,7 +6,7 @@ import { getPublishedBlogEntries } from '../../lib/blog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BadgeHorario from '../../components/BadgeHorario.astro';
 import linkzipCacheData from '../../linkzip-cache.json';
-const linkzipCache: Record<string, string> = linkzipCacheData;
+const linkzipCache: Record<string, string> = import.meta.env.PUBLIC_VET24_LAB ? {} : linkzipCacheData;
 import { absoluteUrl, canonicalUrl, normalizeSlug } from '../../lib/seo';
 import { getClinicZoneSlug, getPriorityZoneBySlug, publishedProvinces } from '../../lib/zones';
 import { buildClinicMetaDescription, buildClinicEntityDescription } from '../../lib/metaDescription';
@@ -878,6 +878,7 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
             Si notas que el horario, teléfono o ubicación de esta clínica es incorrecto, por favor infórmanos.
           </p>
           <button 
+            disabled={import.meta.env.PUBLIC_VET24_LAB}
             id="btn-open-report" 
             class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-danger-bg hover:bg-brand-danger-bg/85 text-brand-danger-text font-bold text-xs transition-all border border-brand-danger-border cursor-pointer active:scale-98 shadow-sm"
           >
@@ -996,7 +997,9 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
   </div>
 </BaseLayout>
 
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+{!import.meta.env.PUBLIC_VET24_LAB && (
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+)}
 
 <script>
   import { evaluateScheduleAttr } from '../../lib/schedule-attr.ts';
