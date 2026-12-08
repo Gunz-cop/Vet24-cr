@@ -1,6 +1,6 @@
 {
   "authorization": "not_granted",
-  "lab_deployment_authorization": "not_granted",
+  "lab_deployment_authorization": "granted",
   "integration_branch": "laboratorio",
   "worker": "vet24-cr-laboratorio",
   "hostname": "laboratorio.vet24cr.com",

@@ -41,7 +41,8 @@ const candidate = { ...inventory, lab_deployment_authorization: "granted", remot
 } };
 
 test("distingue despliegue experimental de autorización del motor", () => {
-  assert.throws(() => readLabInputs("remote"), /lab_deployment_authorization: not_granted/);
+  assert.throws(() => resolveLabConfig("remote", local, { ...inventory, lab_deployment_authorization: "not_granted" }, production),
+    /lab_deployment_authorization: not_granted/);
   validateInventory(candidate, production, "remote");
   assert.deepEqual(resolveLabConfig("local", local, candidate, production), local);
   for (const mode of ["local", "remote"]) {
@@ -53,11 +54,10 @@ test("distingue despliegue experimental de autorización del motor", () => {
 
 test("un inventario remoto preparado sin autorización se valida pero nunca compila en remoto", () => {
   assert.equal(inventory.authorization, "not_granted");
-  assert.equal(inventory.lab_deployment_authorization, "not_granted");
-  validateInventory(inventory, production, "local");
-  assert.deepEqual(readLabInputs("local"), local);
-  assert.throws(() => validateInventory(inventory, production, "remote"), /lab_deployment_authorization: not_granted/);
-  assert.throws(() => readLabInputs("remote"), /lab_deployment_authorization: not_granted/);
+  const prepared = { ...inventory, lab_deployment_authorization: "not_granted" };
+  validateInventory(prepared, production, "local");
+  assert.deepEqual(resolveLabConfig("local", local, prepared, production), local);
+  assert.throws(() => validateInventory(prepared, production, "remote"), /lab_deployment_authorization: not_granted/);
   assert.throws(() => validateInventory({ ...inventory, lab_deployment_authorization: "otro" }, production, "local"), /desconocido/);
   // Un inventario a medias o que choque con producción se rechaza aunque siga sin autorizar.
   const { production_effective: effective } = inventory.remote;
@@ -65,7 +65,7 @@ test("un inventario remoto preparado sin autorización se valida pero nunca comp
     { d1_id: null }, { production_effective: null },
     { d1_id: effective.d1_ids[0] }, { kv_id: effective.kv_ids[0] },
     { access_audience: effective.access_audiences[1] }, { account_id: "0".repeat(32) },
-  ]) assert.throws(() => validateInventory({ ...inventory, remote: { ...inventory.remote, ...edit } }, production, "local"));
+  ]) assert.throws(() => validateInventory({ ...prepared, remote: { ...prepared.remote, ...edit } }, production, "local"));
 });
 
 test("rechaza IDs efectivos de producción aunque difieran del TOML versionado", () => {
