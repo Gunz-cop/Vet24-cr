@@ -38,6 +38,7 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.60.0",
     "@types/node": "^26.4.1",
+    "miniflare": "5.20260903.0-alpha",
     "smol-toml": "1.8.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.125.0"

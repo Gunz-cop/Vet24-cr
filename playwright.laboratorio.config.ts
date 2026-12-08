@@ -19,7 +19,9 @@ export default defineConfig({
     { name: "webkit-iphone", use: { ...devices["iPhone 15 Pro"] } },
   ],
   webServer: {
-    command: "npx --no-install wrangler dev --config dist-laboratorio/server/wrangler.json --ip 127.0.0.1 --port 8797 --persist-to .wrangler-laboratorio",
+    command: "node scripts/laboratorio/test-server.mjs",
+    stderr: "ignore",
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120000,
