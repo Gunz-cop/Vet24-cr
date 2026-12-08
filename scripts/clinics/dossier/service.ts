@@ -1,5 +1,5 @@
 import {actorOk,canonicalJson,clone,DossierError,exactKeys,INTEGRITY_DOMAINS,needsCommit,plain,planAppend,planApprovedPatch,planEditorialView,planExport,planIngest,
- planOpen,planPurge,planRead,requireActor,dossierLimits,validateExportBody,type ClockReading,type Dossier,type DossierActor,type DossierOp,type Plan,
+ planOpen,planPurge,planRead,requireActor,requireRole,dossierLimits,validateExportBody,type ClockReading,type Dossier,type DossierActor,type DossierOp,type Plan,
  type RegistryRecord,type StoreHead} from './core.ts';
 import {StorageFault,type AuditEntry,type AuditSink,type Commit,type DossierStorage,type DossierStore,type IntegrityPort,type ProtectionRegistry,
  type RollbackReference,type RollbackWitness,type RowManifest,type Sealed,type SealedHead,type TrustedClock} from './ports.ts';
@@ -20,7 +20,11 @@ import {StorageFault,type AuditEntry,type AuditSink,type Commit,type DossierStor
  * adapter and the D1 adapter both run through this code, so no rule is duplicated. */
 export type DossierPorts={storage:DossierStorage;clock:TrustedClock;integrity:IntegrityPort;registry:ProtectionRegistry;audit:AuditSink;
  /** H37: external rollback reference (optional; without it a full rollback is undetectable). */
- witness?:RollbackWitness};
+ witness?:RollbackWitness;
+ /** H40 (H39-02): a store filled from a DOCUMENTAL export (format 3). It holds the dossiers but not the
+  * registry, 0003 retirements or Git journal they were decided against, so no projection of it is
+  * usable: `editorialView` and `approvedLinkPatch` fail closed with `continuity_required`. */
+ documental?:boolean};
 export const MAX_COMMIT_ATTEMPTS=16;
 
 /** A row the head does not vouch for: either the head we read is already stale (a race, resolved by
@@ -70,7 +74,8 @@ export async function verifiedExport(serialized:string,integrity:IntegrityPort,r
 }
 
 export function createDossierService(ports:DossierPorts):DossierStore{
- const {storage,clock,integrity,registry,audit,witness}=ports;
+ const {storage,clock,integrity,registry,audit,witness,documental}=ports;
+ const notDocumental=(a:DossierActor,op:'editorial_view'|'approved_patch')=>{requireRole(a,op);if(documental)throw new DossierError('continuity_required');};
  const sealHead=(h:StoreHead,m:RowManifest)=>integrity.seal(INTEGRITY_DOMAINS.head,headText(h,m));
  const sealRow=(d:Dossier)=>integrity.seal(INTEGRITY_DOMAINS.row,canonicalJson(d));
  type Loaded={head:StoreHead;manifest:RowManifest};
@@ -154,6 +159,9 @@ export function createDossierService(ports:DossierPorts):DossierStore{
     let applied:boolean;
     try{applied=await storage.commit(commit);}
     catch(error){
+     // H40: a continuity refusal (continuity_*, rollback_detected, reconcile_required…) is the
+     // protocol's own answer about this transition; it is never re-asked as an unknown commit.
+     if(error instanceof DossierError)throw error;
      const kind=error instanceof StorageFault?error.kind:'outcome_unknown';
      if(kind==='constraint')throw new DossierError('storage_constraint');
      if(kind==='unavailable')throw new DossierError('storage_unavailable');
@@ -198,10 +206,12 @@ export function createDossierService(ports:DossierPorts):DossierStore{
   read:(actor,dossierId,now)=>execute('read',actor,now,async({head,reading,actor:a,load})=>
    planRead({actor:a,dossier:a.role==='engine'?null:await load(dossierId),reading,head})),
   editorialView:(actor,dossierId,now)=>execute('editorial_view',actor,now,async({head,reading,actor:a,load,registryFor})=>{
+   notDocumental(a,'editorial_view');
    const dossier=a.role==='editor'?await load(dossierId):null;
    return planEditorialView({actor:a,dossier,reading,head,registry:await registryFor(dossier)});
   }),
   approvedLinkPatch:(actor,dossierId,now)=>execute('approved_patch',actor,now,async({head,reading,actor:a,load,registryFor})=>{
+   notDocumental(a,'approved_patch');
    const dossier=a.role==='editor'?await load(dossierId):null;
    return planApprovedPatch({actor:a,dossier,reading,head,registry:await registryFor(dossier)});
   }),

@@ -51,10 +51,13 @@ export type DossierEntry=
  |{kind:'finding';id:string;field:CandidateField;reason:FindingReason;values:string[];complete:boolean}
  |{kind:'raw_evidence';id:string;sourceRef:string;content:string}
  |{kind:'informant';id:string;contact:{name?:string;phone?:string;email?:string}}
- |{kind:'decision';id:string;candidateId:string;outcome:'approve'|'reject';reviewRef:string;binding?:string};
+ |{kind:'decision';id:string;candidateId:string;outcome:'approve'|'reject';reviewRef:string;binding?:string;
+  /** H40 (H39-01): approvals of the same field this approval irreversibly replaces. Derived by the
+   * core when they were masked by a registry retirement; never accepted from a caller. */
+  supersedes?:string[]};
 type DistributiveOmit<T,K extends keyof never>=T extends unknown?Omit<T,K>:never;
 /** A new entry as a caller submits it. A finding's `complete` defaults to true. */
-export type NewEntry=DistributiveOmit<Exclude<DossierEntry,{kind:'finding'}>,'id'|'binding'>|
+export type NewEntry=DistributiveOmit<Exclude<DossierEntry,{kind:'finding'}>,'id'|'binding'|'supersedes'>|
  {kind:'finding';field:CandidateField;reason:FindingReason;values:string[];complete?:boolean};
 /** `revision` counts committed transitions of this dossier: it is the optimistic
  * concurrency token a caller passes back as `expectedRevision`. */
@@ -75,7 +78,10 @@ export type DossierErrorCode='invalid_actor'|'not_permitted'|'invalid_slug'|'inv
  // H37 (F4.1): infrastructure outcomes, distinct from a CAS conflict and from a rule. Every one but
  // `commit_outcome_unknown` means NOTHING was applied; that one means the outcome could not be
  // established and the caller must re-read before retrying (see ADR-F4-002).
- 'storage_unavailable'|'storage_constraint'|'commit_outcome_unknown'|'audit_unavailable';
+ 'storage_unavailable'|'storage_constraint'|'commit_outcome_unknown'|'audit_unavailable'|
+ // H40 (ADR-F4-004): continuity of the whole fixture store. None of them is a rule outcome and none
+ // means "nothing happened" except where stated: `reconcile_required` means a transition may be pending.
+ 'continuity_required'|'continuity_mismatch'|'identity_mismatch'|'partial_restore'|'reconcile_required';
 /** Only a fixed code; never a value, slug, identifier or marker. */
 export class DossierError extends Error{readonly code:DossierErrorCode;constructor(code:DossierErrorCode){super(code);this.code=code;}}
 
@@ -141,6 +147,7 @@ const ACTOR=/^[a-z0-9][a-z0-9-]{3,39}$/;
 const SOURCE_REF=/^[a-z0-9][a-z0-9_-]{0,31}$/;
 const REVIEW_REF=/^review-[a-z0-9-]{1,48}$/;
 const ENTRY_ID=/^e-(?:[0-9a-f]{4}|[1-9a-f][0-9a-f]{4,7})$/;
+const entryNumber=(id:string)=>parseInt(id.slice(2),16);
 export const MAX_ID=0xffffffff;
 const SHA1=/^[a-f0-9]{40}$/;
 const SOURCE_ID=/^[a-zA-Z0-9_-]{1,32}$/;
@@ -213,10 +220,15 @@ export function validateEntry(raw:unknown,withId:boolean):DossierEntry|null{
   }
   case 'decision':{
    const bound=withId&&Object.hasOwn(raw,'binding');
+   // H40: only a STORED approval may carry a substitution, as a sorted, non-empty set of entry ids.
+   const sup=withId&&Object.hasOwn(raw,'supersedes');
+   if(sup&&(!Array.isArray(raw.supersedes)||raw.supersedes.length<1||raw.supersedes.length>dossierLimits.maxEntries||raw.outcome!=='approve'||
+    raw.supersedes.some((x,n,a)=>typeof x!=='string'||!ENTRY_ID.test(x)||x===raw.candidateId||(n>0&&!(entryNumber(a[n-1] as string)<entryNumber(x))))))return null;
    if((bound&&(typeof raw.binding!=='string'||!/^[a-f0-9]{64}$/.test(raw.binding)))||
-    !exactKeys(raw,[...base,'candidateId','outcome','reviewRef',...(bound?['binding']:[])])||typeof raw.candidateId!=='string'||!ENTRY_ID.test(raw.candidateId)||
+    !exactKeys(raw,[...base,'candidateId','outcome','reviewRef',...(bound?['binding']:[]),...(sup?['supersedes']:[])])||typeof raw.candidateId!=='string'||!ENTRY_ID.test(raw.candidateId)||
     (raw.outcome!=='approve'&&raw.outcome!=='reject')||typeof raw.reviewRef!=='string'||!REVIEW_REF.test(raw.reviewRef))return null;
-   return {kind:'decision',id,candidateId:raw.candidateId,outcome:raw.outcome,reviewRef:raw.reviewRef,...(bound?{binding:raw.binding as string}:{})};
+   return {kind:'decision',id,candidateId:raw.candidateId,outcome:raw.outcome,reviewRef:raw.reviewRef,...(bound?{binding:raw.binding as string}:{}),
+    ...(sup?{supersedes:[...raw.supersedes as string[]]}:{})};
   }
   default:return null;
  }
@@ -295,13 +307,21 @@ const findingCovers=(f:{field:string;values:readonly string[];complete?:boolean}
  * incomplete finding about the field), appended AFTER an approval, makes it `invalidated`;
  * only a later human decision can approve it again. With a registry record, an approval of a
  * value the registry retires is `invalidated` whatever its position: the registry is the
- * authority on retirements, not the engine (H35 O-1). Rejections are never changed. */
+ * authority on retirements, not the engine (H35 O-1). Rejections are never changed.
+ *
+ * H40 (H39-01): an approval that `supersedes` earlier approvals makes them `invalidated` at that
+ * point of the history, for good: removing the registry retirement that masked them (a `clear`),
+ * or rejecting the replacement later, never revives them. Only a new explicit decision does. This
+ * single reducer serves writes, replay, restore and projection. */
 export function candidateStates(entries:readonly DossierEntry[],registry?:RegistryRecord):Map<string,Exclude<CandidateState,'pending'>>{
  const state=new Map<string,Exclude<CandidateState,'pending'>>();
  const candidates=new Map<string,Extract<DossierEntry,{kind:'candidate'}>>();
  for(const e of entries){
   if(e.kind==='candidate')candidates.set(e.id,e);
-  else if(e.kind==='decision')state.set(e.candidateId,e.outcome);
+  else if(e.kind==='decision'){
+   state.set(e.candidateId,e.outcome);
+   for(const replaced of e.supersedes??[])if(state.get(replaced)==='approve')state.set(replaced,'invalidated');
+  }
   else if(e.kind==='finding')for(const [candidateId,current] of state){
    const c=candidates.get(candidateId);
    if(current==='approve'&&c&&findingCovers(e,c))state.set(candidateId,'invalidated');
@@ -332,11 +352,22 @@ function approvedFieldOf(entries:readonly DossierEntry[],registry?:RegistryRecor
 /** A dossier that could not record more negative evidence: nothing in it may leave (H35-03). */
 export const saturated=(d:Dossier)=>d.entries.length>=dossierLimits.maxEntries+dossierLimits.findingReserve||
  d.capacityBlocked===true||storedBytes(d)>maxActiveBytes;
+/** H40 (H39-01): two effective approvals of one field are an incoherent history, never a choice
+ * by traversal order: every projection fails closed. */
+function assertSingleApproval(approved:Map<string,CandidateField>){
+ const seen=new Set<CandidateField>();
+ for(const field of approved.values()){
+  if(seen.has(field))throw new DossierError('integrity_failure');
+  seen.add(field);
+ }
+}
 /** Approved web/facebook/instagram values, one per field at most. Not an authorization. */
 export function approvedLinkPatchOf(d:Dossier,registry?:RegistryRecord):Partial<Record<ClinicLinkField,string>>{
  const patch=Object.create(Object.prototype) as Partial<Record<ClinicLinkField,string>>;
+ const approved=approvedFieldOf(d.entries,registry);
+ assertSingleApproval(approved);
  if(saturated(d))return patch;
- for(const [candidateId,field] of approvedFieldOf(d.entries,registry)){
+ for(const [candidateId,field] of approved){
   if(!isLinkField(field))continue;
   const c=d.entries.find(e=>e.kind==='candidate'&&e.id===candidateId);
   if(c&&c.kind==='candidate'&&linkValueAllowed(c.field,c.value))patch[field]=c.value;
@@ -344,9 +375,18 @@ export function approvedLinkPatchOf(d:Dossier,registry?:RegistryRecord):Partial<
  return patch;
 }
 export function decisionBinding(dossierId:string,snapshot:SourceSnapshot,target:Extract<DossierEntry,{kind:'candidate'}>,decision:Extract<DossierEntry,{kind:'decision'}>){
- return createHash('sha256').update('vet24:simulated-dossier-decision:v1\0')
-  .update(JSON.stringify([dossierId,snapshot.slug,snapshot.baseCommit,snapshot.blobSha,target.id,target.field,
-   target.value,target.sourceRef,target.sources,decision.id,decision.outcome,decision.reviewRef])).digest('hex');
+ const tuple=[dossierId,snapshot.slug,snapshot.baseCommit,snapshot.blobSha,target.id,target.field,
+  target.value,target.sourceRef,target.sources,decision.id,decision.outcome,decision.reviewRef];
+ // H40: a substitution is bound too (versioned domain); a decision without one keeps the v1 binding.
+ if(decision.supersedes)return createHash('sha256').update('vet24:simulated-dossier-decision:v2\0').update(JSON.stringify([...tuple,decision.supersedes])).digest('hex');
+ return createHash('sha256').update('vet24:simulated-dossier-decision:v1\0').update(JSON.stringify(tuple)).digest('hex');
+}
+/** H40 (H39-01): the approvals of `field` that are effective in the dossier's own history but
+ * masked by a registry retirement. Approving another value of the field replaces them for good. */
+function maskedApprovals(entries:readonly DossierEntry[],registry:RegistryRecord,field:CandidateField,except:string):string[]{
+ const effective=approvedFieldOf(entries,registry);
+ return [...approvedFieldOf(entries)].filter(([id,f])=>f===field&&id!==except&&!effective.has(id)).map(([id])=>id)
+  .sort((a,b)=>entryNumber(a)-entryNumber(b));
 }
 
 // ---------------------------------------------------------------- registry vs run
@@ -419,7 +459,13 @@ export function planAppend(i:{actor:DossierActor;dossier:Dossier|null;entry:unkn
    if(d.snapshot&&i.precondition===undefined)throw new DossierError('precondition_required');
    if(registryRetires(i.registry,target.field,target.value))throw new DossierError('value_retired');
    // One effective approved value per field: never two competing links.
-   for(const [otherId,field] of approvedFieldOf(d.entries,i.registry))if(otherId!==target.id&&field===target.field)throw new DossierError('conflicting_approval');
+   const effective=approvedFieldOf(d.entries,i.registry);
+   assertSingleApproval(effective);
+   for(const [otherId,field] of effective)if(otherId!==target.id&&field===target.field)throw new DossierError('conflicting_approval');
+   // H40 (H39-01): an approval masked only by a registry retirement is replaced here, explicitly and
+   // irreversibly, so neither a later `clear` nor a restore can leave two approvals of one field.
+   const supersedes=maskedApprovals(d.entries,i.registry,target.field,target.id);
+   if(supersedes.length)clean.supersedes=supersedes;
   }
   if(d.snapshot)clean.binding=decisionBinding(d.dossierId,d.snapshot,target,{...clean,id});
  }
@@ -590,9 +636,14 @@ export function validateExportBody(raw:unknown):{head:StoreHead;dossiers:Dossier
    if(clean.kind!=='finding'&&!(clean.kind==='decision'&&clean.outcome==='reject')&&++regular>dossierLimits.maxEntries)throw bad();
    if(clean.kind==='decision'){
     const target=entries.find(x=>x.kind==='candidate'&&x.id===clean.candidateId);
+    // H40 (H39-01): replay with the same reducer. A competing approval is allowed only when this
+    // decision names it as replaced, and it may only name effective approvals of the same field.
+    const own=approvedFieldOf(entries);
+    const competing=[...own].filter(([id,field])=>id!==clean.candidateId&&field===(target?.kind==='candidate'?target.field:undefined)).map(([id])=>id);
+    const replaced=clean.supersedes??[];
     if(!target||target.kind!=='candidate'||clean.binding!==
      (validSnapshot(item.snapshot,item.slug)?decisionBinding(item.dossierId,item.snapshot,target,clean):undefined)||(clean.outcome==='approve'&&
-     [...approvedFieldOf(entries)].some(([id,field])=>id!==target.id&&field===target.field)))throw bad();
+     (competing.some(id=>!replaced.includes(id))||replaced.some(id=>own.get(id)!==target.field)))||(clean.outcome!=='approve'&&replaced.length))throw bad();
    }
    entryIds.add(clean.id);entries.push(clean);
   }
@@ -620,4 +671,5 @@ export function canonicalJson(value:unknown):string{
 }
 /** Integrity domains. Each tag is bound to what it covers and cannot be replayed elsewhere. */
 // H37: the head tag covers the head AND its row manifest (ADR-F4-002), hence v2.
-export const INTEGRITY_DOMAINS={head:'vet24:dossier:head:v2',row:'vet24:dossier:row:v1',export:'vet24:dossier:export:v1'} as const;
+// H40: the integral continuity envelope has its own domain; a documental export never verifies as one.
+export const INTEGRITY_DOMAINS={head:'vet24:dossier:head:v2',row:'vet24:dossier:row:v1',export:'vet24:dossier:export:v1',continuity:'vet24:fixture-continuity:v1'} as const;

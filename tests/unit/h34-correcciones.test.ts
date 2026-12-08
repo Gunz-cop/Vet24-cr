@@ -152,7 +152,9 @@ test('H33-02b (invertido) evidencia negativa posterior invalida la aprobación s
  assert.deepEqual(await store.approvedLinkPatch(editor,id,t2),{});
  // The state survives serialization and the strict restore.
  const restored=await restoreStore(await store.serialize(editor,t2));
- assert.equal((await editorQueue(restored,editor,id,t2)).find(i=>i.field==='web')!.state,'invalidated');
+ // H40 (H39-02): the restored history keeps the state; a documental restore is never projected.
+ assert.equal(D.candidateStates((await restored.read(editor,id,t2)).entries).get(item.candidateId),'invalidated');
+ await assert.rejects(async()=>await editorQueue(restored,editor,id,t2),{code:'continuity_required'});
  // Only a LATER human decision approves it again; a later rejection still revokes it.
  await store.append(editor,id,{kind:'decision',candidateId:item.candidateId,outcome:'approve',reviewRef:'review-bbb'},t2,await rev(store,id,t2));
  assert.equal((await proposeLinkChange(store,editor,id,snapshot,clinicBytes,t2)).status,'ready_for_authorization');

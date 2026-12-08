@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {candidateFields,DossierError,emptyRegistryRecord,type CandidateField,type Dossier,type FieldProtection,type RegistryRecord,type StoreHead} from './core.ts';
 import {createDossierService,sealStore,verifiedExport} from './service.ts';
 import {StorageFault,type AuditSink,type Commit,type DossierStorage,type DossierStore,type IntegrityPort,type ProtectionRegistry,type RollbackReference,
@@ -25,12 +26,14 @@ export const REGISTRY_REVISION="(SELECT count(*)||'.'||coalesce(max(rowid),0)||'
  "(SELECT coalesce(max(seq),0) FROM dossier_registry_events WHERE slug=?)";
 export const NOW_MS="CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4) AS INTEGER)";
 export const D1_COMMIT_LOG_WINDOW=1024;
+const REGISTRY_SET_ATTEMPTS=16;
 
 type HeadRow={version:number;last_time:number|null;counter_dossier:number;counter_entry:number;manifest:string;seal:string;key_id:string};
 type DossierRow={dossier_id:string;slug:string;revision:number;body:string;seal:string;key_id:string};
 
 async function reading<T>(fn:()=>Promise<T>):Promise<T>{
- try{return await fn();}catch(error){throw error instanceof StorageFault?error:new StorageFault('unavailable');}
+ // H40: a continuity refusal (DossierError) keeps its own code; it is not an unavailable storage.
+ try{return await fn();}catch(error){throw error instanceof StorageFault||error instanceof DossierError?error:new StorageFault('unavailable');}
 }
 function headOf(row:HeadRow|null):SealedHead{
  if(!row)throw new StorageFault('integrity');
@@ -52,6 +55,9 @@ export type D1StorageOptions={
  registryGuard?:boolean;
  /** Write the audit record of an applied commit inside its batch (the D1 audit table). */
  auditInCommit?:boolean;
+ /** H40 (C07): keep EVERY commit confirmation, so `committed` never mistakes an evicted version for
+  * an unknown one. The continuity store uses it; the 1024-row window stays the default elsewhere. */
+ fullCommitLog?:boolean;
 };
 export type D1Storage=DossierStorage&{db:D1Database};
 export function d1Storage(db:D1Database,options:D1StorageOptions={}):D1Storage{
@@ -86,11 +92,12 @@ export function d1Storage(db:D1Database,options:D1StorageOptions={}):D1Storage{
     }
    }
    // 4. The head, its manifest and seal, under the same version.
+   const headIndex=stmts.length;
    stmts.push(db.prepare('UPDATE dossier_head SET version=?,last_time=?,counter_dossier=?,counter_entry=?,manifest=?,seal=?,key_id=? WHERE id=1 AND version=?')
     .bind(h.version,h.lastTime,h.counters.dossier,h.counters.entry,JSON.stringify(c.head.manifest),c.head.seal,c.head.keyId,c.expectedVersion));
    // 5. The commit log (to settle a lost answer) and its window.
    stmts.push(db.prepare('INSERT INTO dossier_commit_log (version,seal) VALUES (?,?)').bind(h.version,c.head.seal));
-   stmts.push(db.prepare('DELETE FROM dossier_commit_log WHERE version<=?').bind(h.version-D1_COMMIT_LOG_WINDOW));
+   if(!options.fullCommitLog)stmts.push(db.prepare('DELETE FROM dossier_commit_log WHERE version<=?').bind(h.version-D1_COMMIT_LOG_WINDOW));
    // 6. The audit record of the accepted operation, in the same transaction.
    if(options.auditInCommit)stmts.push(db.prepare(`INSERT INTO dossier_audit (op,outcome,role,recorded_at) VALUES (?,?,?,${NOW_MS})`).bind(c.audit.op,c.audit.outcome,c.audit.role));
    // 7. The guard table is emptied inside the same batch.
@@ -98,6 +105,7 @@ export function d1Storage(db:D1Database,options:D1StorageOptions={}):D1Storage{
    let results:D1Result[];
    try{results=await db.batch(stmts);}
    catch(error){
+    if(error instanceof DossierError)throw error;
     const message=String((error as {message?:unknown})?.message??error);
     if(CAS_GUARD.test(message))return false;
     if(NEW_ROW_TAKEN.test(message)&&c.writes.some(w=>w.write.kind==='put'&&w.write.expectedRevision===null))return false;
@@ -105,7 +113,8 @@ export function d1Storage(db:D1Database,options:D1StorageOptions={}):D1Storage{
     throw new StorageFault('outcome_unknown');
    }
    // Never report success without having seen the whole batch confirmed and the head moved.
-   const headUpdate=results[stmts.length-(options.auditInCommit?5:4)];
+   // D15: the head UPDATE, located by its own index, must report exactly one changed row.
+   const headUpdate=results[headIndex];
    if(results.length!==stmts.length||results.some(r=>!r.success)||Number(headUpdate?.meta?.changes)!==1)throw new StorageFault('outcome_unknown');
    return true;
   },
@@ -181,20 +190,48 @@ export function d1Registry(db:D1Database):D1Registry{
    const fields=state(events,legacy);
    return Object.keys(fields).length?{source:'registry',fields,revision}:{...emptyRegistryRecord(),revision};
   },
+  /** H40 (H39-06): a serializable REPLACEMENT, never a union. The clear+events plan is computed from
+   * one reading of the registry revision and committed under that same revision (CAS, same batch);
+   * a lost race re-plans on a fresh reading. An unanswered batch is resolved by its transition id,
+   * never by a blind retry. The revision moves with every event, so it distinguishes two states
+   * whose projection happens to be equal. 0003 retirements are part of the revision, untouched. */
   async set(slug,fields,actorRef=FIXTURE_ACTOR){
    const target=registryMarks(fields);
-   const {events}=await lookupAll(slug);
    const insert=(field:string,kind:EventRow['kind'],mark:string|null=null)=>db.prepare(
     `INSERT INTO dossier_registry_events (slug,field,kind,mark,actor_ref,recorded_at) VALUES (?,?,?,?,?,${NOW_MS})`).bind(slug,field,kind,mark,actorRef);
-   const stmts:D1PreparedStatement[]=[];
-   for(const field of candidateFields){
-    if(field in ownKnown(events))stmts.push(insert(field,'clear'));
-    const t=target[field];
-    if(!t)continue;
-    if(t.protected!==null)stmts.push(insert(field,t.protected?'protect':'unprotect'));
-    for(const mark of t.retired)stmts.push(insert(field,'retire',mark));
+   for(let attempt=0;attempt<REGISTRY_SET_ATTEMPTS;attempt++){
+    const {events,revision}=await lookupAll(slug);
+    const stmts:D1PreparedStatement[]=[];
+    for(const field of candidateFields){
+     if(field in ownKnown(events))stmts.push(insert(field,'clear'));
+     const t=target[field];
+     if(!t)continue;
+     if(t.protected!==null)stmts.push(insert(field,t.protected?'protect':'unprotect'));
+     for(const mark of t.retired)stmts.push(insert(field,'retire',mark));
+    }
+    if(!stmts.length)return;
+    const transition=randomUUID();
+    try{
+     await db.batch([
+      db.prepare(`INSERT INTO dossier_cas_guard (ok) SELECT CASE WHEN ${REGISTRY_REVISION}=? THEN 1 ELSE NULL END`).bind(slug,slug,revision),
+      ...stmts,
+      db.prepare('INSERT INTO dossier_registry_transitions (transition_id,slug,revision_before) VALUES (?,?,?)').bind(transition,slug,revision),
+      db.prepare('DELETE FROM dossier_cas_guard')]);
+     return;
+    }catch(error){
+     if(error instanceof DossierError)throw error;
+     const message=String((error as {message?:unknown})?.message??error);
+     if(CAS_GUARD.test(message))continue;
+     if(CONSTRAINT.test(message))throw new DossierError('storage_constraint');
+     // No answer: only the transition id tells whether THIS replacement was applied.
+     let applied:unknown;
+     try{applied=await db.prepare('SELECT 1 AS ok FROM dossier_registry_transitions WHERE transition_id=?').bind(transition).first('ok');}
+     catch{throw new DossierError('commit_outcome_unknown');}
+     if(applied===1)return;
+     // Not applied (a D1 batch is atomic). A retry re-plans under the CAS: never a duplicate.
+    }
    }
-   if(stmts.length)await db.batch(stmts);
+   throw new DossierError('revision_conflict');
   }
  };
 }
@@ -203,19 +240,30 @@ export function d1Registry(db:D1Database):D1Registry{
 export type D1StoreOptions={clock?:TrustedClock;integrity?:IntegrityPort;witness?:RollbackWitness;
  /** Test hook: receives the storage (e.g. to interleave or count commits). */
  onStorage?:(storage:D1Storage)=>void};
-/** Applies the private schema: 0003 (retirements) then 0009 (dossier). Tests and local use only. */
-export async function applyPrivateDossierSchema(db:D1Database,migrations:{m0003:string;m0009:string}){
- for(const sql of [migrations.m0003,migrations.m0009].flatMap(text=>text.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean)))
+/** Applies the private schema: 0003 (retirements), 0009 (dossier) and, when given, 0011 (H40
+ * continuity, registry transitions and the documental mark). Tests and local use only. */
+export async function applyPrivateDossierSchema(db:D1Database,migrations:{m0003:string;m0009:string;m0010?:string;m0011?:string}){
+ const texts=[migrations.m0003,migrations.m0009,migrations.m0010,migrations.m0011].filter((t):t is string=>typeof t==='string');
+ for(const sql of texts.flatMap(text=>text.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean)))
   await db.prepare(sql).run();
 }
-function service(db:D1Database,options:D1StoreOptions,integrity:IntegrityPort):DossierStore{
- const storage=d1Storage(db,{registryGuard:true,auditInCommit:true});
+/** The one D1 service builder: every D1 store (plain, documental or continuity-bound) runs through it. */
+export function d1DossierService(db:D1Database,options:D1StoreOptions&{documental?:boolean;fullCommitLog?:boolean},integrity:IntegrityPort):DossierStore{
+ const storage=d1Storage(db,{registryGuard:true,auditInCommit:true,fullCommitLog:options.fullCommitLog});
  options.onStorage?.(storage);
- return createDossierService({storage,integrity,clock:options.clock??serverClock(),registry:d1Registry(db),audit:d1Audit(db),witness:options.witness});
+ return createDossierService({storage,integrity,clock:options.clock??serverClock(),registry:d1Registry(db),audit:d1Audit(db),witness:options.witness,
+  documental:options.documental});
+}
+/** H40 (H39-02): was this database filled from a documental export? Without migration 0011 no
+ * documental restore can have happened (it writes the mark in its own batch). */
+async function documentalMark(db:D1Database):Promise<boolean>{
+ const table=await db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='dossier_documental_restore'").first('ok');
+ if(table!==1)return false;
+ return (await db.prepare('SELECT 1 AS ok FROM dossier_documental_restore WHERE id=1').first('ok'))===1;
 }
 /** Opens the D1 store. A database with no head and no rows is initialised with an empty sealed
  * head; a database with rows (or a commit log) but no head is NOT re-initialised: that is an
- * integrity failure the service will report. */
+ * integrity failure the service will report. A database marked documental stays documental. */
 export async function createD1DossierStore(db:D1Database,options:D1StoreOptions={}):Promise<DossierStore>{
  const integrity=options.integrity??fixtureIntegrity();
  const empty:StoreHead={version:0,lastTime:null,counters:{dossier:0,entry:0}};
@@ -223,11 +271,18 @@ export async function createD1DossierStore(db:D1Database,options:D1StoreOptions=
  await db.prepare(`INSERT INTO dossier_head (id,version,last_time,counter_dossier,counter_entry,manifest,seal,key_id) SELECT 1,0,NULL,0,0,?,?,?
   WHERE NOT EXISTS (SELECT 1 FROM dossier_head) AND NOT EXISTS (SELECT 1 FROM dossier_rows) AND NOT EXISTS (SELECT 1 FROM dossier_commit_log)`)
   .bind(JSON.stringify(head.manifest),head.seal,head.keyId).run();
- return service(db,options,integrity);
+ return d1DossierService(db,{...options,documental:await documentalMark(db)},integrity);
 }
-/** Restores a keyed export into an EMPTY database (a new D1), through the shared verification. The
- * rollback reference is the stricter of the given one and the witness's; without either, restoring
- * an authentic older export is undetectable. Restoring over a live store is refused. */
+/** Restores a keyed DOCUMENTAL export (format 3) into an EMPTY database (a new D1), through the
+ * shared verification. The rollback reference is the stricter of the given one and the witness's;
+ * without either, restoring an authentic older export is undetectable. Restoring over a live store
+ * is refused.
+ *
+ * H40 (H39-02, ADR-F4-004 §5): format 3 authenticates the dossiers only, not the registry, the 0003
+ * retirements or the Git journal they were decided against. The restored database is therefore
+ * marked documental, persistently: it can be read, appended to and exported again, but no
+ * projection (editorial view, approved patch, proposal) and no Git coordination is ever opened on
+ * it. Restoring OPERATION needs the integral envelope (continuity.ts). Requires migration 0011. */
 export async function restoreD1DossierStore(db:D1Database,serialized:string,options:D1StoreOptions&{rollbackReference?:RollbackReference}={}):Promise<DossierStore>{
  const integrity=options.integrity??fixtureIntegrity();
  const reference=strictestReference(options.rollbackReference,options.witness?await options.witness.read():null);
@@ -241,11 +296,12 @@ export async function restoreD1DossierStore(db:D1Database,serialized:string,opti
     .bind(h.value.version,h.value.lastTime,h.value.counters.dossier,h.value.counters.entry,JSON.stringify(h.manifest),h.seal,h.keyId),
    ...sealed.rows.map(r=>db.prepare('INSERT INTO dossier_rows (dossier_id,slug,revision,body,seal,key_id) VALUES (?,?,?,?,?,?)')
     .bind(r.value.dossierId,r.value.slug,r.value.revision,JSON.stringify(r.value),r.seal,r.keyId)),
+   db.prepare(`INSERT INTO dossier_documental_restore (id,restored_at) VALUES (1,${NOW_MS})`),
    db.prepare(`INSERT INTO dossier_audit (op,outcome,role,recorded_at) VALUES ('restore','ok','system',${NOW_MS})`),
    db.prepare('DELETE FROM dossier_cas_guard')]);
  }catch(error){
   throw new DossierError(CAS_GUARD.test(String((error as {message?:unknown})?.message))?'invalid_snapshot':'storage_unavailable');
  }
  if(options.witness)await options.witness.observe(head);
- return service(db,options,integrity);
+ return d1DossierService(db,{...options,documental:true},integrity);
 }

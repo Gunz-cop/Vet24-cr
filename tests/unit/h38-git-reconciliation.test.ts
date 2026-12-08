@@ -9,6 +9,7 @@ import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {applyPrivateDossierSchema, d1Registry, createD1DossierStore, d1DatabaseClock, d1Storage, D1_COMMIT_LOG_WINDOW} from '../../scripts/clinics/dossier/d1.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
+import {createContinuityStore, memoryContinuityWitness, openContinuityStore} from '../../scripts/clinics/dossier/continuity.ts';
 import {fixtureGitJournal} from '../../scripts/clinics/dossier/git-journal.ts';
 import {createLocalGitFixture, reopenLocalGitFixture} from '../../scripts/clinics/git-fixtures/local.ts';
 import {GitFixtureFault} from '../../scripts/clinics/git-fixtures/fault.ts';
@@ -35,9 +36,14 @@ async function fixture(t: TestContext, beforeRefTransaction?: () => Promise<void
   const git = (args: string[], input?: string | Uint8Array) => execFileSync('git', args, {cwd: repo.directory, input});
   const base = await repo.target.readBase(slug);
   const snapshot = {slug, baseCommit: base.baseCommit, blobSha: base.blobSha};
-  const db = database ?? await freshD1();
-  for (const sql of schema.split(';').map(x => x.trim()).filter(Boolean)) await db.prepare(sql).run();
-  const store = await createD1DossierStore(db, {clock: d1DatabaseClock(db)});
+  const raw = database ?? await freshD1();
+  for (const sql of schema.split(';').map(x => x.trim()).filter(Boolean)) await raw.prepare(sql).run();
+  // H40 (ADR-F4-004): the coordinator only runs over a continuity store. Preparation only: every
+  // write of this fixture (journal expiry, registry, 0003, seeding) now goes through the protocol.
+  const witness = memoryContinuityWitness();
+  const storeId = randomUUID();
+  const continuity = await createContinuityStore(raw, {witness, storeId, clock: d1DatabaseClock(raw)});
+  const {db, store} = continuity;
   const now = new Date();
   const id = await store.open(editor, slug, now, 90, snapshot);
   const verification = {source: clinicBytes, baseline: {web: {current: 'https://old.example.org/', protected: false, retired: []}}};
@@ -49,7 +55,7 @@ async function fixture(t: TestContext, beforeRefTransaction?: () => Promise<void
     now, {expectedRevision: dossier.revision});
   const request = {slug, dossierId: id, operationId};
   const run = (extra: Partial<Parameters<typeof fixtureGitReconciliation>[0]> = {}) =>
-    fixtureGitReconciliation({store, db, git: repo.target, editor, ...extra})(request);
+    fixtureGitReconciliation({continuity, git: repo.target, editor, ...extra})(request);
   const observation = () => repo.target.observe(ref);
   const journal = () => fixtureGitJournal(db).get(repo.target.fixtureId);
   const expire = () => db.prepare('UPDATE dossier_git_fixture_operations SET lease_until=1').run();
@@ -64,7 +70,7 @@ async function fixture(t: TestContext, beforeRefTransaction?: () => Promise<void
     git(['update-ref', 'refs/heads/fixture-base', sha, base.baseCommit]);
     return sha;
   };
-  return {repo, db, git, base, snapshot, store, id, now, verification, request, run, observation, journal, expire, revoke, moveBase};
+  return {repo, db, raw, witness, storeId, continuity, git, base, snapshot, store, id, now, verification, request, run, observation, journal, expire, revoke, moveBase};
 }
 
 test('H38 parity and privacy: inspect every actual object, ref, commit message and draft metadata', async t => {
@@ -168,7 +174,7 @@ test('H38 lost reply before Git effect leaves an ambiguous ref and objects outsi
   }
   assert.equal((await f.run({git: target})).status, 'reconcile_required');
   assert.equal(sends, 1);
-  const reused = await fixtureGitReconciliation({db: f.db, store: f.store, git: target, editor})({...f.request, operationId: randomUUID()});
+  const reused = await fixtureGitReconciliation({continuity: f.continuity, git: target, editor})({...f.request, operationId: randomUUID()});
   assert.equal(reused.reason, 'conflict');
 });
 
@@ -543,7 +549,7 @@ test('H38 recovery binds the full reprojected plan to the reserved intention', a
     if ((await f.observation()).receipt) view.approvedPatch.web = 'https://different.example.org/';
     return view;
   }};
-  const outcome = await f.run({store});
+  const outcome = await f.run({continuity: {...f.continuity, store}});
   assert.deepEqual([outcome.status, outcome.reason, outcome.observation], ['reconcile_required', 'dossier_or_registry_changed', 'matching']);
 });
 
@@ -562,6 +568,7 @@ test('H38 reopens persisted Miniflare and Git after interruption without dispatc
   await applyPrivateDossierSchema(initial, {
     m0003: read('../../migrations/0003_private_link_reviews.sql'),
     m0009: read('../../scripts/clinics/dossier/migrations/0009_private_dossier.sql'),
+    m0011: read('../../scripts/clinics/dossier/migrations/0011_fixture_continuity.sql'),
   });
   const f = await fixture(t, undefined, initial);
   await f.run({checkpoint: async step => {if (step === 'after_ref') throw Error('exit');}});
@@ -570,10 +577,10 @@ test('H38 reopens persisted Miniflare and Git after interruption without dispatc
   await instance.dispose();
   instance = open();
   const db = await instance.getD1Database('DB') as unknown as D1Database;
-  const store = await createD1DossierStore(db, {clock: d1DatabaseClock(db)});
+  const continuity = await openContinuityStore(db, {witness: f.witness, storeId: f.storeId, clock: d1DatabaseClock(db)});
   const reopened = reopenLocalGitFixture(f.repo.directory);
   const git = {...reopened, async stageRef() { assert.fail('duplicate dispatch across restart'); }};
-  assert.equal((await f.run({db, store, git})).status, 'verified');
+  assert.equal((await f.run({continuity, git})).status, 'verified');
   assert.equal((await fixtureGitJournal(db).get(reopened.fixtureId))!.generation, 2);
 });
 

@@ -23,7 +23,9 @@ export const BACKEND:'simulated'|'d1'=process.env.VET24_DOSSIER_BACKEND==='d1'?'
 
 const migrations={
  m0003:readFileSync(new URL('../../migrations/0003_private_link_reviews.sql',import.meta.url),'utf8'),
- m0009:readFileSync(new URL('../../scripts/clinics/dossier/migrations/0009_private_dossier.sql',import.meta.url),'utf8')
+ m0009:readFileSync(new URL('../../scripts/clinics/dossier/migrations/0009_private_dossier.sql',import.meta.url),'utf8'),
+ // H40: registry transitions, continuity identity and the documental mark (still local and private).
+ m0011:readFileSync(new URL('../../scripts/clinics/dossier/migrations/0011_fixture_continuity.sql',import.meta.url),'utf8')
 };
 const PER_INSTANCE=256;
 const instances:Miniflare[]=[];

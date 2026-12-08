@@ -5,7 +5,8 @@ import type {GitFixturePlan, GitObservation, GitTarget} from '../git-fixtures/po
 import {planSimulatedDraftPr} from '../plan-simulated-draft-pr.ts';
 import {planSimulatedGitObjects} from '../plan-simulated-git-objects.ts';
 import {planSimulatedGitRef} from '../plan-simulated-git-ref.ts';
-import {DossierError, type DossierActor} from './core.ts';
+import {canonicalJson, DossierError, type DossierActor} from './core.ts';
+import type {ContinuityStore, NegativeReason} from './continuity.ts';
 import {fixtureGitJournal, type Intent, type JournalRow, type Observation, type Reason} from './git-journal.ts';
 import type {DossierStore} from './ports.ts';
 
@@ -23,12 +24,16 @@ const result = (status: Result['status'], reason: Reason, observation: Observati
   ({status, reason, observation, authorization: 'not_granted'});
 
 class Blocked extends Error {}
+/** H40: the one-time dispatch right of this fixture was already consumed (or could not be). */
+class Consumed extends Error {}
 function reasonOf(error: unknown): Reason {
   if (error instanceof Blocked) return 'dossier_or_registry_changed';
+  if (error instanceof Consumed) return 'dispatch';
   if (error instanceof GitFixtureFault) return error.kind;
   if (error instanceof DossierError) {
     if (['storage_unavailable','audit_unavailable','revision_conflict'].includes(error.code)) return 'unavailable';
-    if (['rollback_detected','integrity_failure'].includes(error.code)) return 'integrity';
+    if (['rollback_detected','integrity_failure','continuity_required','continuity_mismatch','identity_mismatch','partial_restore',
+      'reconcile_required'].includes(error.code)) return 'integrity';
     if (['dossier_expired','unknown_dossier'].includes(error.code)) return 'dossier_or_registry_changed';
   }
   return 'outcome_unknown';
@@ -41,15 +46,40 @@ function classify(row: Intent, seen: GitObservation): Observation {
   return seen.tip ? 'diverged' : 'absent';
 }
 
+const negativeReason: Record<NegativeReason, Reason> = {
+  base_diverged: 'conflict', ref_diverged: 'conflict', receipt_lost: 'integrity', objects_lost: 'integrity',
+  dossier_or_registry_changed: 'dossier_or_registry_changed',
+};
+const intentKeys = ['fixture_id', 'operation_id', 'dossier_id', 'slug', 'dossier_revision', 'registry_revision',
+  'base_commit', 'base_blob', 'blob', 'tree', 'commit_sha', 'ref'] as const;
+/** H40: the intent a fixture is associated with in the witness (no private value, only a digest). */
+export const intentDigest = (row: Intent) => createHash('sha256').update('vet24:fixture-intent:v1\0')
+  .update(canonicalJson(Object.fromEntries(intentKeys.map(key => [key, row[key]])))).digest('hex');
+
 /** Local fixture lifecycle. A durable ref checkpoint is a one-time dispatch capability.
- * A later generation may observe that checkpoint but can never dispatch from it. */
+ * A later generation may observe that checkpoint but can never dispatch from it.
+ *
+ * H40 (ADR-F4-004 §6): it only runs over a CONTINUITY store. Before anything, D1 must be proven at
+ * the witness's point; a fixture is associated in the witness BEFORE its journal row is reserved, so
+ * a lost or restored-away journal never reserves it again; the right to send the ref is consumed in
+ * the witness BEFORE the journal moves to ref_pending, so stageRef runs at most once per fixture,
+ * ever; any evidence lost after a confirmation, a diverged base or ref, or a changed dossier or
+ * registry is recorded in the witness as a sticky negative BEFORE the compensation is attempted. */
 export function fixtureGitReconciliation(options: {
-  db: D1Database; store: DossierStore; git: GitTarget; editor: DossierActor; leaseMs?: number;
+  continuity: ContinuityStore; store?: DossierStore;
+  /** The D1 handle used for the journal: the continuity database, or a test wrapper over it. */
+  db?: D1Database; git: GitTarget; editor: DossierActor; leaseMs?: number;
   // Fixture seams for deterministic interleavings. No hooks exist in any runtime entry point.
   checkpoint?: (step: 'prepared' | 'before_ref' | 'after_ref') => Promise<void>;
 }) {
-  const {git, store, editor, checkpoint} = options;
-  const journal = fixtureGitJournal(options.db, options.leaseMs);
+  const {git, editor, checkpoint, continuity} = options;
+  const store = continuity?.store as DossierStore;
+  const misconfigured = !continuity || (options.store !== undefined && options.store !== store);
+  const witness = continuity?.witness;
+  const journal = fixtureGitJournal((options.db ?? continuity?.db) as D1Database, options.leaseMs);
+  const negative = async (row: Intent, reason: NegativeReason) => {
+    try { await witness.markNegative(row.fixture_id, reason); } catch {}
+  };
 
   async function prepare(request: Request) {
     const base = await git.readBase(request.slug);
@@ -92,28 +122,63 @@ export function fixtureGitReconciliation(options: {
   }
 
   async function settle(row: JournalRow, request: Request, failure: Reason): Promise<Result> {
+    let flags;
+    try { flags = await witness.fixture(row.fixture_id); } catch { flags = null; }
+    if (!flags) return result('reconcile_required', 'integrity', row.observation);
+    if (flags.negative) {
+      try { await journal.advance(row, 'reconcile_required', row.reason, row.observation, false); } catch {}
+      return result('reconcile_required', negativeReason[flags.negative], row.observation);
+    }
     if (row.observation === 'receipt_only' || row.observation === 'diverged' || row.reason === 'dossier_or_registry_changed') {
+      await negative(row, row.reason === 'dossier_or_registry_changed' ? 'dossier_or_registry_changed' : 'ref_diverged');
       try { await journal.advance(row, 'reconcile_required', row.reason, row.observation, false); } catch {}
       return result('reconcile_required', row.reason, row.observation);
     }
+    const everVerified = flags.everVerified;
     let observation: Observation = 'unavailable';
     let reason = failure;
     let verifiedObjects = row.objects_verified === 1;
     try {
+      // A confirmed result about to be observed again opens a precautionary phase first.
+      if (everVerified) await witness.beginObservation(row.fixture_id);
       const first = await git.observe(row.ref);
       observation = classify(row, first);
+      // Evidence once confirmed and now missing or different is LOST evidence, never "not yet".
+      if (everVerified && observation !== 'matching') {
+        await negative(row, observation === 'receipt_only' || observation === 'diverged' ? 'ref_diverged' : 'receipt_lost');
+        throw new GitFixtureFault('conflict');
+      }
+      if (observation === 'diverged' || (row.ref_attempted && observation === 'receipt_only')) {
+        await negative(row, 'ref_diverged');
+        throw new GitFixtureFault('conflict');
+      }
       if (!row.ref_attempted) {
         const {plan} = await checkedPlan(row, request);
         verifiedObjects = await git.observeObjects(plan) === 'verified';
         throw new GitFixtureFault('outcome_unknown');
       }
       if (observation !== 'matching') throw new GitFixtureFault('outcome_unknown');
-      if (first.base !== row.base_commit) throw new GitFixtureFault('conflict');
-      const {plan, refPlanInput} = await checkedPlan(row, request);
-      if (await git.observeObjects(plan) !== 'verified') throw new GitFixtureFault('integrity');
+      if (first.base !== row.base_commit) {
+        await negative(row, 'base_diverged');
+        throw new GitFixtureFault('conflict');
+      }
+      let checked;
+      try { checked = await checkedPlan(row, request); }
+      catch (error) {
+        if (error instanceof Blocked) await negative(row, 'dossier_or_registry_changed');
+        throw error;
+      }
+      const {plan, refPlanInput} = checked;
+      if (await git.observeObjects(plan) !== 'verified') {
+        if (everVerified) await negative(row, 'objects_lost');
+        throw new GitFixtureFault('integrity');
+      }
       const final = await git.observe(row.ref);
       observation = classify(row, final);
-      if (observation !== 'matching' || final.base !== row.base_commit) throw new GitFixtureFault('conflict');
+      if (observation !== 'matching' || final.base !== row.base_commit) {
+        await negative(row, final.base !== row.base_commit ? 'base_diverged' : 'ref_diverged');
+        throw new GitFixtureFault('conflict');
+      }
 
       // The PR planner runs only on private fixture inputs. Its fixed metadata is never sent anywhere.
       const repository = 'Gunz-cop/Vet24-cr';
@@ -122,7 +187,14 @@ export function fixtureGitReconciliation(options: {
         observation: {status: 'complete', repository, headRef: row.ref, scope: 'all',
           baseRef: 'refs/heads/main', baseSha: row.base_commit, entries: []}});
       if (pr.status !== 'planned') throw new GitFixtureFault('integrity');
-      if (await journal.advance(row, 'verified', 'verified', observation, true)) return result('verified', 'verified', observation);
+      if (await journal.advance(row, 'verified', 'verified', observation, true)) {
+        // Only a full verification of the same intent under the journal CAS closes the phase.
+        try { await witness.markVerified(row.fixture_id, row.operation_id); }
+        catch { return result('reconcile_required', 'unavailable', observation); }
+        return result('verified', 'verified', observation);
+      }
+      // A lost CAS may only mean a stale generation: not a positive negative. A real change of the
+      // dossier or registry is detected (and made sticky) by checkedPlan on the next observation.
       reason = 'dossier_or_registry_changed';
     } catch (error) {
       if (!(error instanceof GitFixtureFault && error.kind === 'outcome_unknown')) reason = reasonOf(error);
@@ -137,10 +209,17 @@ export function fixtureGitReconciliation(options: {
     if (!uuid.test(request.operationId) || !/^dos-[a-f0-9]{4,8}$/.test(request.dossierId) || editor.role !== 'editor') {
       return result('stopped', 'integrity');
     }
+    if (misconfigured) return result('stopped', 'integrity');
     let row: JournalRow | null = null;
     try {
+      // No proven continuity, no coordination: not even a read of the journal is trusted.
+      await continuity.gate.verify();
       row = await journal.get(git.fixtureId);
+      let binding = await witness.fixture(git.fixtureId);
       if (!row) {
+        // An association without its journal row is a lost journal, never a fresh fixture: no new
+        // reservation, whatever the operation (relevo, tabla de diario).
+        if (binding) return result('reconcile_required', 'integrity');
         const prepared = await prepare(request);
         row = await journal.reserve(prepared.intent) ?? await journal.get(git.fixtureId);
         if (!row) return result('stopped', 'conflict');
@@ -150,6 +229,18 @@ export function fixtureGitReconciliation(options: {
         return result('stopped', 'conflict');
       }
       if (row.state === 'stopped') return result('stopped', row.reason, row.observation);
+      if (!binding) {
+        // The association is made from the RESERVED row, after it applied. A row without association
+        // never dispatched (the one-time right lives in the association), so binding it late is safe;
+        // a reservation that failed leaves no association behind.
+        const bound = await witness.bindFixture(git.fixtureId,
+          {storeId: continuity.storeId, operationId: row.operation_id, intentDigest: intentDigest(row)});
+        if (bound === 'conflict') return result('reconcile_required', 'integrity', row.observation);
+        binding = await witness.fixture(git.fixtureId);
+      }
+      if (!binding || binding.storeId !== continuity.storeId || binding.operationId !== row.operation_id ||
+        binding.intentDigest !== intentDigest(row)) return result('reconcile_required', 'integrity', row.observation);
+      if (binding.negative) return result('reconcile_required', negativeReason[binding.negative], row.observation);
       row = await journal.take(row);
       if (!row) return result('busy', 'lease');
       if (row.state !== 'prepared') return await settle(row, request, row.ref_attempted ? 'outcome_unknown' : 'interrupted_objects');
@@ -166,6 +257,9 @@ export function fixtureGitReconciliation(options: {
       row = staged;
 
       await preflight(row);
+      // The one-time right is consumed BEFORE the journal moves: an unanswered advance can never
+      // leave a second executor (or this one after a restore) with a right to send.
+      if (!await witness.consumeDispatch(row.fixture_id, row.operation_id)) throw new Consumed();
       const dispatch = await journal.advance(row, 'ref_pending', 'dispatch', 'unobserved', true);
       if (!dispatch) throw new Blocked();
       row = dispatch;

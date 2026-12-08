@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {dossierLimits,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
+import {approvedLinkPatchOf,dossierLimits,type DossierActor} from '../../scripts/clinics/private-dossier.ts';
 import {editorQueue,ingestEngineCandidates,proposeLinkChange} from '../../scripts/clinics/editorial-bridge.ts';
 import {projectReviewedLinkPatch} from '../../scripts/clinics/project-reviewed-link-patch.ts';
 import {clinicBytes,otherBytes,anchor,engineResult,now,other,resealedExport,withGit} from './h31-fixture.ts';
@@ -96,7 +96,9 @@ test('H32 restauración conserva base, procedencia y revocación; un cambio aisl
  const serialized=await store.serialize(editor,now);
  const restored=await restoreStore(serialized);
  assert.deepEqual(await restored.read(editor,id,now),await store.read(editor,id,now));
- assert.equal((await proposeLinkChange(restored,editor,id,snapshot,clinicBytes,now)).status,'nothing_approved');
+ // H40 (H39-02): a documental restore is never projected; the restored history still has nothing approved.
+ assert.deepEqual(approvedLinkPatchOf(await restored.read(editor,id,now)),{});
+ await assert.rejects(async()=>await proposeLinkChange(restored,editor,id,snapshot,clinicBytes,now),{code:'continuity_required'});
  const truncated=JSON.parse(serialized);
  truncated.dossiers[0].entries.pop();
  await assert.rejects(async()=>await restoreStore(JSON.stringify(truncated)),{code:'invalid_snapshot'});

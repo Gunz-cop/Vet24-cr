@@ -143,7 +143,7 @@ export type SimulatedStoreOptions={clock?:TrustedClock;integrity?:IntegrityPort;
  onStorage?:(storage:MemoryStorage)=>void};
 const emptyHead=():StoreHead=>({version:0,lastTime:null,counters:{dossier:0,entry:0}});
 
-async function build(head:StoreHead,dossiers:Dossier[],options:SimulatedStoreOptions):Promise<DossierStore>{
+async function build(head:StoreHead,dossiers:Dossier[],options:SimulatedStoreOptions,documental=false):Promise<DossierStore>{
  const integrity=options.integrity??fixtureIntegrity();
  const registry=options.registry??simulatedRegistry();
  const audit=options.audit??memoryAudit();
@@ -154,7 +154,7 @@ async function build(head:StoreHead,dossiers:Dossier[],options:SimulatedStoreOpt
   onCommittedAudit:'append' in audit?(audit as MemoryAudit).append:e=>{void audit.record(e);}
  });
  options.onStorage?.(storage);
- return createDossierService({storage,integrity,clock:options.clock??callerAttestedClock(),registry,audit,witness:options.witness});
+ return createDossierService({storage,integrity,clock:options.clock??callerAttestedClock(),registry,audit,witness:options.witness,documental});
 }
 
 export function createSimulatedDossierStore(options:SimulatedStoreOptions={}):Promise<DossierStore>{
@@ -171,7 +171,8 @@ export async function restoreSimulatedDossierStore(serialized:string,options:Sim
  const integrity=options.integrity??fixtureIntegrity();
  const reference=strictestReference(options.rollbackReference,options.witness?await options.witness.read():null);
  const {head,dossiers}=await verifiedExport(serialized,integrity,reference);
- const store=await build(head,dossiers,options);
+ // H40 (H39-02): a documental restore is readable and writable but never projected.
+ const store=await build(head,dossiers,options,true);
  if(options.witness)await options.witness.observe(head);
  return store;
 }
