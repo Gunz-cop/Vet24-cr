@@ -7,7 +7,7 @@ const noIndex = "noindex, nofollow, noarchive";
 const commit = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
 // Hosts externos que el laboratorio puede pedir: solo teselas de OpenStreetMap
 // (el mapa). Las peticiones se abortan igualmente: la prueba no genera tráfico real.
-const allowedExternal = /^(?:[abc]\.)?tile\.openstreetmap\.org$/;
+const allowedExternal = /^tile\.openstreetmap\.org$/;
 
 async function recordExternal(page: Page, baseURL: string | undefined) {
   const outside: string[] = [];
