@@ -69,8 +69,7 @@ const clinicasJson = JSON.stringify(clinicasConCoords);
 <script type="application/json" id="clinicas-map-data" set:html={clinicasJson}></script>
 
 <script>
-  import { IS_LAB } from '../lib/lab-flag';
-
+  const IS_LAB = import.meta.env.PUBLIC_VET24_LAB === true;
   const mapLoadTimeout = 8000;
   let mapInitialized = false;
 
