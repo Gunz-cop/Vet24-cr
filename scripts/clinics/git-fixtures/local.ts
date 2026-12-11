@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
 import {existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, dirname, join} from 'node:path';
+import {basename, dirname, join, sep} from 'node:path';
 import {verifyCommittedClinic, type GitTreeEntry} from '../plan-simulated-git-objects.ts';
 import type {GitFixturePlan, GitTarget} from './ports.ts';
 import {GitFixtureFault} from './fault.ts';
@@ -183,7 +183,9 @@ export function createLocalGitFixture(slug: string, publicFixture: Uint8Array, b
 export function reopenLocalGitFixture(directory: string): GitTarget {
   if (!/^vet24-h38-[a-zA-Z0-9]{6}$/.test(basename(directory)) || dirname(directory) !== realpathSync(tmpdir()) ||
     realpathSync(directory) !== directory ||
-    checked(directory, ['rev-parse', '--absolute-git-dir', '--is-bare-repository', '--show-object-format', '--show-ref-format']).toString() !==
+    checked(directory, ['rev-parse', '--absolute-git-dir', '--is-bare-repository', '--show-object-format', '--show-ref-format'])
+      // Git prints '/' on every platform; node:path uses the native separator.
+      .toString().replaceAll('/', sep) !==
       directory + '\ntrue\nsha1\nreftable\n' ||
     existsSync(join(directory, 'objects/info/alternates')) ||
     checked(directory, ['remote']).length !== 0) throw new GitFixtureFault('integrity');
