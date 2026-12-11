@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:8797";
+const baseURL = `http://127.0.0.1:${process.env.VET24_LAB_TEST_PORT ?? 8797}`;
 // En entornos con Chromium preinstalado fuera de Playwright (p. ej. contenedores de
 // agentes), PW_CHROMIUM apunta al ejecutable; en CI se usa el navegador instalado.
 const chromium = process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {};

@@ -1,0 +1,45 @@
+---
+import DemoLayout from "../fichas/DemoLayout.astro";
+import { demoPath } from "../fichas/model";
+import { directoryLocations, toDirectoryEntries } from "./catalog";
+import DirectoryFilters from "./DirectoryFilters.astro";
+import DirectorySearch from "./DirectorySearch.astro";
+import EmptyState from "./EmptyState.astro";
+import { getExperimentalProfiles } from "./provider";
+import ResultCard from "./ResultCard.astro";
+import "./directory.css";
+
+const entries = toDirectoryEntries(getExperimentalProfiles());
+---
+<DemoLayout title="Directorio veterinario experimental">
+  <div class="directory">
+    <div class="demo-intro directory-intro">
+      <h1>Directorio veterinario experimental</h1>
+    </div>
+    <div class="directory-layout">
+      <form id="directory-form" class="directory-form" role="search" aria-label="Buscar sucursales" hidden>
+        <DirectorySearch />
+        <DirectoryFilters locations={directoryLocations(entries)} />
+      </form>
+      <section class="directory-results" aria-labelledby="directory-results-title">
+        <div class="directory-results-heading">
+          <div>
+            <h2 id="directory-results-title">Sucursales</h2>
+            <p id="directory-count" role="status" aria-atomic="true">{entries.length} sucursales</p>
+          </div>
+          <button class="demo-control" id="directory-reset" type="reset" form="directory-form" hidden>Limpiar filtros</button>
+        </div>
+        <p class="directory-notice">Los horarios registrados pueden cambiar. Confirma la disponibilidad antes de trasladarte.</p>
+        <noscript><p>Activa JavaScript para buscar y filtrar. Puedes abrir todas las fichas de esta lista.</p></noscript>
+        <EmptyState />
+        <ul class="directory-results-list" aria-label="Sucursales del directorio">
+          {entries.map((entry) => <ResultCard entry={entry} />)}
+        </ul>
+      </section>
+    </div>
+    <a class="demo-back directory-samples" href={demoPath}>Comparar las fichas de muestra</a>
+  </div>
+</DemoLayout>
+<script>
+  import "./client";
+</script>

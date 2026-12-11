@@ -1,0 +1,8 @@
+---
+import { formatDate } from "../fichas/model";
+interface Props { date: string | null }
+const { date } = Astro.props;
+---
+<p class="directory-recency">
+  {date ? <>Última verificación simulada <time datetime={date}>{formatDate(date)}</time></> : "Sin fecha de verificación confirmada"}
+</p>

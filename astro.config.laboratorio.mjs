@@ -64,6 +64,7 @@ export default defineConfig({
     name: 'vet24-lab-fichas',
     hooks: {
       'astro:config:setup': ({ injectRoute }) => {
+        injectRoute({ pattern: '/experimental', entrypoint: './src/laboratorio/directorio/index.astro', prerender: true });
         injectRoute({ pattern: '/experimental/fichas', entrypoint: './src/laboratorio/fichas/index.astro', prerender: true });
         injectRoute({ pattern: '/experimental/fichas/[...ficha]', entrypoint: './src/laboratorio/fichas/profile.astro', prerender: true });
       },
