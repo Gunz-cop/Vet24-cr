@@ -2,7 +2,7 @@
 
 **Estado:** propuesta de diseño H40, **implementada en fixture local** en `fix/h40-f4-continuidad-invariantes` (ver §11), con cierre técnico H40.1 (ver §12). Pendiente de la revisión independiente H41. No aceptada. 2026-12-07 · 2026-12-08.
 
-> **Nota H41 (2026-12-10).** No aceptada. La revisión parcial H41 reabrió el despacho único y la cuarentena (§6, §11 y §12). Corrección propuesta: [plan H42](../auditorias/h41/plan-h42.md).
+> **Nota H41/H42 (2026-12-10).** No aceptada. La revisión parcial H41 refutó el despacho único y la cuarentena tal como se describen en §6, §11 y §12. Lo vigente está en [§13](#13-enmienda-correctiva-h421-2026-12-10), pendiente de revisión independiente (H42.2).
 
 **Base exacta:** candidato `9e27e5a4c12a6fc8829e34c8510b63d5a1979005`; evidencia `0a2107b482069ec54a9813549a3375312d6fbe87` (hijo directo, 21 archivos añadidos). Complementa ADR-F4-001/002/003 y el contrato del expediente. No autoriza F5, escritor real, migración remota ni publicación. H-11 abierta; `authorization: not_granted`.
 
@@ -138,3 +138,17 @@ Sin cambios de diseño ni de código de producción del fixture. La campaña no 
   - la evidencia negativa del diario cuando falla la marca del testigo.
 - **Contrato del testigo.** La equivalencia `RS-03` depende de una propiedad que cualquier testigo real debe cumplir: `prepare` devuelve `null` mientras haya una transición pendiente, y como máximo hay una.
 - **Riesgos residuales explícitos.** Están en [riesgos-residuales.md](../auditorias/h40/riesgos-residuales.md). La matriz de cierre está en [implementacion-h40.md §6](../auditorias/h40/implementacion-h40.md) y el encargo de revisión en [encargo-h41.md](../auditorias/h40/encargo-h41.md).
+
+## 13. Enmienda correctiva H42.1 (2026-12-10)
+
+Sustituye, donde se contradigan, a §6, §11 y §12. Sin migraciones ni cambios en el sobre integral. Pendiente de revisión independiente.
+
+- **Marca en el destino del efecto.** `GitTarget` incorpora `dispatchClaimed()` y `claimDispatch(operationId)`. La fixture guarda un archivo creado en modo exclusivo, que nunca se borra y sobrevive a la reapertura. Orden: testigo → marca → diario a `ref_pending` → `stageRef`.
+- **Fixture gastada.** Con marca y sin envío propio registrado, el coordinador responde `reconcile_required` (`dispatch`) antes de reservar o escribir objetos, con cualquier UUID. Una marca ilegible o una reclamación sin respuesta tampoco envía.
+- **Fase con propietario.** Tras el envío, cada intento abre su fase en el testigo antes de observar Git, también en la primera observación. Solo ese intento la cierra: al verificar por completo, o ante un resultado incierto sin evidencia adversa (Git o D1 no disponibles). Un conflicto, un fallo de integridad o un cambio del expediente o registro la dejan abierta.
+- **Fase ajena abierta:** `reconcile_required` sin mirar Git, aunque coincida.
+- **Coste aceptado por el dueño.** Un proceso que muere observando, o un testigo que no responde al cerrar o confirmar, deja la fixture en cuarentena permanente. Prima la consistencia: las fixtures son desechables.
+- **Contrato para un testigo real.** Abrir, cerrar y confirmar la fase son operaciones atómicas condicionadas al propietario. Para un destino Git real, la marca debe vivir en ese destino.
+- **Lecturas.** `.raw()` no tiene soporte en la base de continuidad.
+
+Pruebas, mutación y límites: [informe H42.1](../auditorias/h42/informe-h42-1.md).

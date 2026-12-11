@@ -1,12 +1,14 @@
 # LAB-05 · Propuesta de integración funcional experimental de F4
 
-**Estado:** diseño conceptual. Nada integrado. 2026-12-10.
+**Estado:** diseño conceptual. Nada integrado. 2026-12-10, actualizado con LAB-05.0 ([PR #67](https://github.com/Gunz-cop/Vet24-cr/pull/67), `4047c8f`).
 **Condición de entrada:** F4 aceptado por H42.2 sobre un SHA exacto ([criterios A1–A10](../auditorias/h41/consolidacion-h41.md#6-criterios-de-aceptación-de-f4-actualizados)).
 **H-11 abierta. `authorization: not_granted`.**
 
 ## 1. Propuesta
 
-LAB-05 ejecuta el recorrido completo de F4 como **herramienta local de Node**, con datos sintéticos, fuera del Worker del laboratorio. No crea rutas web, bindings ni migraciones remotas, y el sitio experimental queda igual.
+LAB-05.0 ya existe: es el prototipo visual de fichas verificadas, con seis organizaciones ficticias y su contrato de presentación. Este documento trata de lo que viene después: llevar F4 a ese laboratorio sin duplicar el prototipo.
+
+El piloto ejecuta el recorrido completo de F4 como **herramienta local de Node**, con datos sintéticos, fuera del Worker del laboratorio. No crea rutas web, bindings ni migraciones remotas, y el sitio experimental queda igual.
 
 El resultado útil es responder a una pregunta: ¿puede un editor recorrer de principio a fin la investigación, la decisión y la propuesta de cambio de una ficha, y entender cada resultado y cada bloqueo?
 
@@ -50,15 +52,15 @@ El resultado útil es responder a una pregunta: ¿puede un editor recorrer de pr
 
 | | Fusionar la rama F4 | Importar solo F4 |
 | --- | --- | --- |
-| Cambios | 356 archivos, 190 commits | 45 archivos nuevos; 2 ya existen idénticos |
+| Cambios | 356 archivos, 190 commits | 52 archivos nuevos; 2 ya existen idénticos |
 | Conflictos con el laboratorio | 4: `package.json`, lockfile, ficha de clínica y registro de seguridad | Ninguno de código |
 | Efectos ajenos a F4 | 36 fichas, panel, Turnstile, Worker y cron | Ninguno |
 
-Los 47 archivos son el cierre de dependencias del coordinador, la continuidad, el adaptador Git, el almacén de revisiones y los dos apoyos de prueba. A ellos se suman las suites, las migraciones privadas y el control de frontera.
+Los 54 archivos son el cierre de dependencias calculado sobre el candidato H42.1 y comparado con `4047c8f`: módulos, dos apoyos de prueba, cuatro esquemas SQL y las suites H38, H40 y H42. Ninguno existe en el laboratorio con otro contenido. Faltan dos paquetes de desarrollo, `parse5` 8.1.1 y `yaml` 2.9.0. El control de frontera se añade aparte. El cálculo se repite sobre el SHA que se acepte.
 
 Se copian desde el SHA aceptado y se comprueba que son idénticos a ese SHA. Las únicas adaptaciones previstas son las cuatro de la [consolidación §5](../auditorias/h41/consolidacion-h41.md#5-trabajo-pendiente-estrictamente-necesario). Cualquier otra corrección se hace en la rama F4 y se vuelve a importar.
 
-Esta vía se probó en una copia desechable: tipos, build experimental, frontera y recorrido completo aprobados.
+Esta vía se probó en una copia desechable de `b983fdb`, antes de H42.1 y de LAB-05.0: tipos, build experimental, frontera y recorrido completo aprobados.
 
 ## 4. Incrementos
 
@@ -66,11 +68,11 @@ Cada incremento es un PR propio hacia `laboratorio`, reversible por separado.
 
 | Paso | Contenido | Termina cuando |
 | --- | --- | --- |
-| **05.0 Importar** | Módulos, dependencias, migración 0003 reubicada, trabajo de CI propio | Los archivos coinciden con el SHA aceptado; CI del laboratorio y de F4 aprobadas; el motor no aparece en el paquete |
-| **05.1 Sesión** | Crear, abrir y destruir el contexto | Dos sesiones seguidas no comparten nada y no quedan directorios temporales, tampoco tras un error |
-| **05.2 Flujo editorial** | Investigar, registrar, decidir y proponer | Los escenarios 1–5 dan el código esperado |
-| **05.3 Coordinador** | Simular el envío, observar, respaldar y restaurar | Los escenarios 6–8 dan el código esperado, con un solo envío por fixture |
-| **05.4 Informe** | Resumen por consola y, si resulta útil, HTML local ignorado por Git | Una persona ajena al desarrollo explica cada resultado sin leer el código |
+| **05.1 Importar** | Módulos, dependencias, migración 0003 reubicada, trabajo de CI propio | Los archivos coinciden con el SHA aceptado; CI del laboratorio y de F4 aprobadas; el motor no aparece en el paquete |
+| **05.2 Sesión** | Crear, abrir y destruir el contexto | Dos sesiones seguidas no comparten nada y no quedan directorios temporales, tampoco tras un error |
+| **05.3 Flujo editorial** | Investigar, registrar, decidir y proponer | Los escenarios 1–5 dan el código esperado |
+| **05.4 Coordinador** | Simular el envío, observar, respaldar y restaurar | Los escenarios 6–8 dan el código esperado, con un solo envío por fixture |
+| **05.5 Informe y ficha** | Resumen por consola y exportación local con la forma de `Profile` (§4.1) | Una persona ajena al desarrollo explica cada resultado sin leer el código |
 
 **Escenarios**
 
@@ -83,7 +85,38 @@ Cada incremento es un PR propio hacia `laboratorio`, reversible por separado.
 7. Respaldo vigente restaurado que continúa; uno antiguo, rechazado.
 8. Git no disponible: resultado incierto explicado, sin segundo envío.
 
-05.2 no usa el coordinador, pero se recomienda no adelantarlo: conviene importar un único SHA aceptado.
+05.3 no usa el coordinador, pero se recomienda no adelantarlo: conviene importar un único SHA aceptado.
+
+### 4.1 Relación con el contrato de LAB-05.0
+
+El contrato vive en `src/laboratorio/fichas/model.ts`. F4 no lo redefine ni lo importa en su núcleo: un adaptador de la herramienta local traduce el resultado. El Worker sigue sin conocer F4.
+
+**Estados**
+
+| Situación en F4 | Estado de la ficha |
+| --- | --- |
+| Candidato aprobado y vigente | `confirmed` |
+| Candidato pendiente de decisión | `unconfirmed` |
+| Aprobación invalidada por un hallazgo posterior | `unconfirmed`, sin valor |
+| Rechazado, retirado o sin candidatos | `unknown`, sin mostrar el valor |
+| Sin equivalente hoy | `outdated` y `not-offered` |
+
+`not-offered` exige una negativa expresa con fuente. F4 no la registra y **nunca debe deducirse** de una ausencia ni de un rechazo.
+
+**Campos**
+
+| Contrato | Cobertura de F4 |
+| --- | --- |
+| `contacts` | Teléfonos y WhatsApp existen como candidatos privados. El contrato solo prevé línea de atención y correo. |
+| `location` | Provincia y dirección, como candidatos privados. Falta el cantón. |
+| `hours` | El motor los compara, pero no entran en el expediente. |
+| `availability`, `services` | Sin cobertura. |
+| — | Web, Facebook e Instagram, lo único que F4 puede proponer, no tienen sitio en el contrato. |
+| `source`, `lastVerified` | F4 guarda referencias opacas. El escenario sintético aporta el tipo de fuente y la fecha. |
+
+La coincidencia es parcial. Para el piloto basta con mostrar `contacts` y `location` desde F4 y dejar el resto en los datos de LAB-05.0. Ampliar el contrato con enlaces, o F4 con horarios y servicios, es una decisión de producto posterior que conviene acordar con quien mantiene LAB-05.0.
+
+**Sedes.** Los escenarios reutilizan organizaciones de LAB-05.0, en lugar de crear otro juego. Una sucursal equivale a un expediente: seis organizaciones son siete expedientes, muy por debajo del límite de 64.
 
 ## 5. Laboratorio local frente a producción
 
@@ -91,7 +124,7 @@ Cada incremento es un PR propio hacia `laboratorio`, reversible por separado.
 | --- | --- | --- |
 | Base de datos | Miniflare temporal | D1 real: atomicidad, latencia, límites y cortes verificados |
 | Testigo | En memoria, por sesión | Servicio duradero e independiente de la base, con control de acceso |
-| Marca de envío | Archivo en la fixture | Marca equivalente en el destino Git real |
+| Marca de envío | Archivo exclusivo en la fixture (H42.1) | Marca equivalente en el destino Git real |
 | Clave de integridad | Pública, de prueba | Secreto custodiado y con rotación |
 | Identidad | Rol declarado por el programa | Persona autenticada y roles en el servidor |
 | Fuentes | Respuestas inventadas | Adquisición revisada, permisos y límites por sitio |
@@ -108,11 +141,12 @@ Superar LAB-05 no demuestra nada de la columna derecha.
 
 1. H42.1 y H42.2 completados con dictamen favorable.
 2. PR #66 fusionado en `laboratorio`, para partir de una base consolidada. Decisión del dueño.
-3. Autorización expresa de LAB-05.0.
+3. PR #67 (LAB-05.0) resuelto: aporta el contrato de presentación. Decisión del dueño.
+4. Autorización expresa de LAB-05.1.
 
-LAB-05 no requiere desplegar el laboratorio. Los pendientes remotos de LAB-04.9 (Safari físico, Access autenticado, revocación del token temporal) siguen su propio curso y no lo bloquean.
+El piloto no requiere desplegar el laboratorio. Los pendientes remotos de LAB-04.9 (Safari físico, Access autenticado, revocación del token temporal) siguen su propio curso y no lo bloquean.
 
-**CI.** Las suites H38 y H40 suman casi tres minutos de pruebas en Linux. Un trabajo separado evita alargar `validar`, que hoy tarda unos ocho minutos con un límite de veinte. El ejecutor debe ser un script de Node: `test:dossier:d1` usa sintaxis que no funciona en la consola de Windows.
+**CI.** Las suites H38 y H40 suman casi tres minutos de pruebas en Linux, y H42 añade la suya. Un trabajo separado evita alargar `validar`, que hoy tarda unos ocho minutos con un límite de veinte. El ejecutor debe ser un script de Node: `test:dossier:d1` usa sintaxis que no funciona en la consola de Windows.
 
 ## 7. Fuera de alcance
 

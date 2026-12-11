@@ -62,7 +62,7 @@ Impacto acotado aun en ese caso: se mantienen la unicidad (una aprobación efect
 
 ## 6. Pérdida simultánea de la base y del testigo
 
-> **Nota H41 (2026-12-10).** El tercer punto solo vale si se reutiliza el mismo UUID, que es lo que prueba `C11`. Con otro UUID el coordinador envía una segunda ref (P1-A). Ver [consolidación H41 §3](../h41/consolidacion-h41.md).
+> **Nota H41 (2026-12-10).** El tercer punto solo vale si se reutiliza el mismo UUID, que es lo que prueba `C11`. Con otro UUID, el coordinador de H40 envía una segunda ref (P1-A). H42.1 añade una marca dentro de la fixture Git que lo impide; sus límites están en el [informe H42.1](../h42/informe-h42-1.md#4-límites-que-permanecen). Ver [consolidación H41 §3](../h41/consolidacion-h41.md).
 
 Probado en `C11`:
 

@@ -1,6 +1,6 @@
 # H42 · Mantenimiento correctivo de F4 y revisión independiente
 
-**Estado:** propuesto, sin iniciar. 2026-12-10.
+**Estado:** H42.1 autorizado e implementado el 2026-12-10 ([informe](../h42/informe-h42-1.md)). H42.2 pendiente. Las decisiones 1 y 2 del dueño están tomadas; la 3, no.
 **Base:** `e1bd6b24630a759677641c53418cca41ed07ddc0` más la documentación H41.
 **H-11 abierta. `authorization: not_granted`.**
 

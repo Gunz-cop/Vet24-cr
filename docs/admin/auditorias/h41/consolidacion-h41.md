@@ -76,7 +76,7 @@ El recorrido editorial está listo para un laboratorio local. El coordinador no,
 
 **Antes de integrar (H42):** P1-A, P1-B con su variante, P2, dos pruebas de mutación, reapertura de fixtures en Windows, corrección documental y revisión independiente. Detalle en el [plan H42](plan-h42.md).
 
-**Al integrar (LAB-05.0):**
+**Al integrar (primer incremento de F4 en el laboratorio):**
 
 1. Añadir `parse5` 8.1.1 y `yaml` 2.9.0 como dependencias de desarrollo.
 2. Situar la migración 0003 fuera de `migrations/`. El laboratorio aplica toda esa carpeta, y 0003 prohíbe su aplicación remota sin revisión previa.

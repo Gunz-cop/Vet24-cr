@@ -1,0 +1,507 @@
+{
+ "platform": "win32",
+ "node": "v26.14.0",
+ "results": [
+  {
+   "id": "BK-04",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "env.keyId!==integrity.keyId||",
+   "to": "",
+   "selection": "R14",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R14"
+   ]
+  },
+  {
+   "id": "CN-03",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "if(s.components.dossier_documental_restore.length||s.components.dossier_cas_guard.length||s.components.dossier_continuity_guard.length)",
+   "to": "if(false)",
+   "selection": "R15",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R15"
+   ]
+  },
+  {
+   "id": "FA-01",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "const observer = row.ref_attempted ?",
+   "to": "const observer = everVerified ?",
+   "selection": "R09",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R09"
+   ]
+  },
+  {
+   "id": "FA-02",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "const observer = row.ref_attempted ?",
+   "to": "const observer = !everVerified ?",
+   "selection": "R08",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R08"
+   ]
+  },
+  {
+   "id": "FA-03",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "if (!opened) {",
+   "to": "if (false) {",
+   "selection": "R11|R12",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R12"
+   ]
+  },
+  {
+   "id": "FA-04",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "observer); } catch {}\n      if (!opened)",
+   "to": "observer); } catch { opened = true; }\n      if (!opened)",
+   "selection": "R12",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R12"
+   ]
+  },
+  {
+   "id": "FA-05",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (!opened) {\n        try { await journal.advance(row, 'reconcile_required', 'outcome_unknown', row.observation, false); } catch {}\n",
+   "to": "      if (!opened) {\n",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-06",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "error.kind === 'conflict' || error.kind === 'integrity'\n",
+   "to": "error.kind === 'integrity'\n",
+   "selection": "R08|R09",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R08",
+    "H42 R09"
+   ]
+  },
+  {
+   "id": "FA-07",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "error.kind === 'conflict' || error.kind === 'integrity'\n",
+   "to": "error.kind === 'conflict'\n",
+   "selection": "R09",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R09"
+   ]
+  },
+  {
+   "id": "FA-08",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": ": reason === 'dossier_or_registry_changed';",
+   "to": ": false;",
+   "selection": "R09",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R09"
+   ]
+  },
+  {
+   "id": "FA-09",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "if (observer && !adverse) try",
+   "to": "if (observer) try",
+   "selection": "R08|R09",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R08",
+    "H42 R09"
+   ]
+  },
+  {
+   "id": "FA-10",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "    if (observer && !adverse) try { await witness.endObservation(row.fixture_id, observer); } catch {}\n",
+   "to": "",
+   "selection": "R10",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R10"
+   ]
+  },
+  {
+   "id": "FA-11",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "if(f.observing||f.negative)return false;",
+   "to": "if(f.negative)return false;",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-12",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "if(f.observing||f.negative)return false;",
+   "to": "if(f.observing)return false;",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-13",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "if(f.observer!==observer||f.negative)throw",
+   "to": "if(f.negative)throw",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-14",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "if(f.observer!==observer||f.negative)throw",
+   "to": "if(f.observer!==observer)throw",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-15",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "f.operationId!==operationId||f.observer!==observer||f.negative",
+   "to": "f.operationId!==operationId||f.negative",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-16",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "f.operationId!==operationId||f.observer!==observer||f.negative",
+   "to": "f.operationId!==operationId||f.observer!==observer",
+   "selection": "R11",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R11"
+   ]
+  },
+  {
+   "id": "FA-17",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "f.everVerified=true;f.observing=false;f.observer=null;",
+   "to": "f.everVerified=true;",
+   "selection": "R08",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R08"
+   ]
+  },
+  {
+   "id": "FA-18",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "   f.observing=false;f.observer=null;\n  },\n  async markVerified",
+   "to": "  },\n  async markVerified",
+   "selection": "R10",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R10"
+   ]
+  },
+  {
+   "id": "MA-01",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "from": "operationId, {flag: 'wx'})",
+   "to": "operationId, {flag: 'w'})",
+   "selection": "R04|R05",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R04",
+    "H42 R05"
+   ]
+  },
+  {
+   "id": "MA-02",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "from": "=== 'EEXIST') return false;",
+   "to": "=== 'EEXIST') return true;",
+   "selection": "R04|R05",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R04",
+    "H42 R05"
+   ]
+  },
+  {
+   "id": "MA-03",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "from": "dispatchMark)); return true; }",
+   "to": "dispatchMark)); return false; }",
+   "selection": "R01|R02",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R01"
+   ]
+  },
+  {
+   "id": "MA-04",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "from": "if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;\n        throw new GitFixtureFault('unavailable');",
+   "to": "return false;",
+   "selection": "R07",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R07"
+   ]
+  },
+  {
+   "id": "MA-05",
+   "file": "scripts/clinics/git-fixtures/local.ts",
+   "from": "return false;\n        throw new GitFixtureFault('outcome_unknown');\n      }\n    },\n    async observe",
+   "to": "return false;\n        return true;\n      }\n    },\n    async observe",
+   "selection": "R07",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R07"
+   ]
+  },
+  {
+   "id": "MA-06",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "        if (claimed) throw new Consumed();\n",
+   "to": "",
+   "selection": "R01|R02",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R01"
+   ]
+  },
+  {
+   "id": "MA-07",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (claimed && row.state === 'prepared') throw new Consumed();\n",
+   "to": "",
+   "selection": "R05",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R05"
+   ]
+  },
+  {
+   "id": "MA-08",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "claimed && row.state === 'prepared'",
+   "to": "claimed",
+   "selection": "R10",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R10"
+   ]
+  },
+  {
+   "id": "MA-09",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (!await git.claimDispatch(row.operation_id)) throw new Consumed();\n",
+   "to": "      await git.claimDispatch(row.operation_id);\n",
+   "selection": "R05|R06",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R05",
+    "H42 R06"
+   ]
+  },
+  {
+   "id": "MA-10",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (!await git.claimDispatch(row.operation_id)) throw new Consumed();\n",
+   "to": "",
+   "selection": "R01|R04",
+   "control": {
+    "ran": 2,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R01",
+    "H42 R04"
+   ]
+  },
+  {
+   "id": "MA-11",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (!await witness.consumeDispatch(row.fixture_id, row.operation_id)) throw new Consumed();\n      if (!await git.claimDispatch(row.operation_id)) throw new Consumed();\n",
+   "to": "      if (!await git.claimDispatch(row.operation_id)) throw new Consumed();\n      if (!await witness.consumeDispatch(row.fixture_id, row.operation_id)) throw new Consumed();\n",
+   "selection": "R04",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R04"
+   ]
+  },
+  {
+   "id": "MA-12",
+   "file": "scripts/clinics/dossier/git-reconciliation.ts",
+   "from": "      if (!await witness.consumeDispatch(row.fixture_id, row.operation_id)) throw new Consumed();\n",
+   "to": "      await witness.consumeDispatch(row.fixture_id, row.operation_id);\n",
+   "selection": "R06",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R06"
+   ]
+  },
+  {
+   "id": "RA-01",
+   "file": "scripts/clinics/dossier/continuity.ts",
+   "from": "raw:async()=>{throw new DossierError('continuity_required');}",
+   "to": "raw:async(o?:{columnNames?:boolean})=>{await gate.verify();return real.raw(o as never);}",
+   "selection": "R13",
+   "control": {
+    "ran": 1,
+    "failed": []
+   },
+   "status": "killed",
+   "killers": [
+    "H42 R13"
+   ]
+  }
+ ]
+}
