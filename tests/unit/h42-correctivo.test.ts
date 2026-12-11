@@ -5,7 +5,10 @@ import {createHash, randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {d1DatabaseClock} from '../../scripts/clinics/dossier/d1.ts';
-import {createContinuityStore, memoryContinuityWitness, type MemoryContinuityWitness} from '../../scripts/clinics/dossier/continuity.ts';
+import {createContinuityStore, exportContinuity, memoryContinuityWitness, readContinuity, restoreContinuityStore,
+  type MemoryContinuityWitness} from '../../scripts/clinics/dossier/continuity.ts';
+import {canonicalJson, INTEGRITY_DOMAINS} from '../../scripts/clinics/dossier/core.ts';
+import {fixtureIntegrity} from '../../scripts/clinics/dossier/simulated.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
 import {fixtureGitJournal} from '../../scripts/clinics/dossier/git-journal.ts';
 import {createLocalGitFixture, reopenLocalGitFixture} from '../../scripts/clinics/git-fixtures/local.ts';
@@ -30,12 +33,20 @@ function repository(t: TestContext) {
   return {repo, git, refs: () => git('for-each-ref', '--format=%(refname) %(objectname)'), objects: () => git('count-objects')};
 }
 
+async function database() {
+  const raw = await freshD1();
+  for (const sql of journalSchema.split(';').map(s => s.trim()).filter(Boolean)) await raw.prepare(sql).run();
+  return raw;
+}
+async function emptyStore(witness: MemoryContinuityWitness = memoryContinuityWitness()) {
+  const raw = await database(), storeId = randomUUID();
+  return {raw, witness, storeId, cs: await createContinuityStore(raw, {witness, storeId, clock: d1DatabaseClock(raw)})};
+}
+
 /** One complete private history (its own database, witness and store identity) over a Git fixture.
  * A second history over the same fixture is what is left after losing the database AND the witness. */
 async function history(repo: Repo, witness: MemoryContinuityWitness = memoryContinuityWitness()) {
-  const raw = await freshD1();
-  for (const sql of journalSchema.split(';').map(s => s.trim()).filter(Boolean)) await raw.prepare(sql).run();
-  const cs = await createContinuityStore(raw, {witness, storeId: randomUUID(), clock: d1DatabaseClock(raw)});
+  const {raw, cs} = await emptyStore(witness);
   const {slug, baseCommit, blobSha} = await repo.target.readBase('sede');
   const snapshot = {slug, baseCommit, blobSha};
   const now = new Date();
@@ -305,4 +316,33 @@ test('H42 R12 (P1-B): si el testigo no abre, no cierra o no confirma la fase, no
     // Nothing was observed without a phase, so that fixture recovers; an unclosed one never does.
     assert.equal((await f.run()).status, op === 'beginObservation' ? 'verified' : 'reconcile_required', op);
   }
+});
+
+// ------------------------------------------------------------------ C3 (H41 P2) and C4 (mutants BK-04 and CN-03)
+test('H42 R13 (P2): la lectura raw() no devuelve filas fuera de la lectura atómica de continuidad', async () => {
+  const {cs} = await emptyStore();
+  const statement = cs.db.prepare('SELECT * FROM dossier_head');
+  assert.equal((await statement.all()).results.length, 1, 'control');
+  await assert.rejects(async () => statement.raw(), {code: 'continuity_required'});
+  await assert.rejects(async () => statement.raw({columnNames: true}), {code: 'continuity_required'});
+});
+
+test('H42 R14 (BK-04): un sobre con MAC auténtico y otra etiqueta de clave se rechaza', async () => {
+  const {cs, witness, storeId} = await emptyStore();
+  const {mac: _, ...body} = JSON.parse(await exportContinuity(cs));
+  const restore = async (keyId: string) => {
+    const env = {...body, keyId};
+    const mac = await fixtureIntegrity().seal(INTEGRITY_DOMAINS.continuity, canonicalJson(env));
+    return restoreContinuityStore(await database(), JSON.stringify({...env, mac}), {witness, storeId});
+  };
+  await assert.rejects(async () => restore('fixture:otra-etiqueta'), {code: 'invalid_snapshot'});
+  await restore(body.keyId);
+});
+
+test('H42 R15 (CN-03): una guarda residual bloquea aunque el testigo haya atestiguado ese punto', async () => {
+  const {raw, cs, witness, storeId} = await emptyStore();
+  // Written through the protocol: sequence and digest match the witness exactly.
+  await cs.db.prepare('INSERT INTO dossier_cas_guard (ok) VALUES (1)').run();
+  assert.equal((await witness.read(storeId))!.point!.digest, (await readContinuity(raw)).digest);
+  await assert.rejects(async () => cs.gate.verify(), {code: 'continuity_mismatch'});
 });

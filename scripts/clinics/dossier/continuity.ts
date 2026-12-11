@@ -394,7 +394,8 @@ export function continuityDatabase(gate:ContinuityGate):D1Database{
    },
    all:async()=>{if(audit)return real.all();return write?one():(await gate.read([real]))[0];},
    run:async()=>{if(audit)return real.run();return write?one():(await gate.read([real]))[0];},
-   raw:async(o?:{columnNames?:boolean})=>{if(write)throw new DossierError('continuity_required');await gate.verify();return real.raw(o as never);}
+   // H42: it verified and then read in a second round trip. No consumer: unsupported, like exec.
+   raw:async()=>{throw new DossierError('continuity_required');}
   } as unknown as D1PreparedStatement&Tracked;
  };
  return {
