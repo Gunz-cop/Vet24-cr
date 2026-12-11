@@ -1,11 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const route = "/experimental/editorial/";
 const items = (page: Page) => page.locator("#proposals button");
 const detail = (page: Page) => page.getByRole("region", { name: "Detalle de propuesta" });
+
+async function readEditorialExport(page: Page, info: TestInfo) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar JSON" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("vet24cr-decisiones-simuladas.json");
+  const output = info.outputPath("vet24cr-decisiones-simuladas.json");
+  await download.saveAs(output);
+  return JSON.parse(await readFile(output, "utf8"));
+}
 
 async function openContradiction(page: Page) {
   await page.locator("#filters-title").click();
@@ -79,11 +90,7 @@ test("revisa evidencia, selecciona una alternativa, proyecta y exporta el histor
     await detail(page).getByRole("button", { name: "Volver a la bandeja" }).click();
     await expect(items(page).filter({ hasText: /Horario semanal.*Albor/ }).filter({ hasText: "Contradicción" })).toBeFocused();
   }
-  const downloadEvent = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar JSON" }).click();
-  const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe("vet24cr-decisiones-simuladas.json");
-  const json = JSON.parse(await readFile((await download.path())!, "utf8"));
+  const json = await readEditorialExport(page, info);
   expect(json.simulacion).toBe(true);
   expect(json.decisiones).toHaveLength(1);
   expect(json.decisiones[0]).toMatchObject({ decision: "aplazar", nota: "Contraste revisado en la fuente sintética." });
