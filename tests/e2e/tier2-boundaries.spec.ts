@@ -1,4 +1,5 @@
 import { test, expect } from '../../playwright.config';
+import { sortByUserLocation } from './support/proximity';
 
 test.describe('Tier 2: Boundary & Corner Cases', () => {
   test.beforeEach(async ({ page }) => {
@@ -57,10 +58,7 @@ test.describe('Tier 2: Boundary & Corner Cases', () => {
       await context.setGeolocation({ latitude: 35.6762, longitude: 139.6503 }); // Tokyo
       await page.goto('/');
 
-      const btnText = await page.locator('#geo-btn-text').textContent();
-      if (!btnText?.includes('Ordenado')) {
-        await page.click('#btn-use-location');
-      }
+      await sortByUserLocation(page);
 
       await expect(page.locator('#geo-btn-text')).toContainText('Ordenado');
       await expect(page.locator('[data-distance-for]').first()).toBeVisible();
@@ -81,10 +79,7 @@ test.describe('Tier 2: Boundary & Corner Cases', () => {
       await context.setGeolocation({ latitude: 9.9989, longitude: -84.1219 });
       await page.goto('/');
 
-      const btnText = await page.locator('#geo-btn-text').textContent();
-      if (!btnText?.includes('Ordenado')) {
-        await page.click('#btn-use-location');
-      }
+      await sortByUserLocation(page);
 
       await expect(page.locator('#geo-btn-text')).toContainText('Ordenado');
       const hemsCard = page.locator('#clinicas-grid article', { hasText: 'HEMS' });
