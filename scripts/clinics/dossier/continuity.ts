@@ -25,7 +25,8 @@ import {fixtureIntegrity} from './simulated.ts';
  *
  * Honest limits (ADR-F4-004 §3): the in-memory witness is a fixture reference, not an authority. A
  * public HMAC fixture key authenticates nothing against an attacker. If witness and database are
- * lost together, genesis and total loss are indistinguishable: everything is blocked. There is no
+ * lost together, genesis and total loss are indistinguishable here: a new genesis is accepted, and
+ * only the mark inside the Git fixture (H42) keeps it from sending again. There is no
  * distributed transaction between D1, the witness and Git; uncertainty blocks. The audit trail
  * (dossier_audit) and 0003 review events (admin_link_review_events) are NOT continuity components. */
 
