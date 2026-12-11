@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {freshD1} from '../helpers/dossier-backend.ts';
+import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {d1DatabaseClock} from '../../scripts/clinics/dossier/d1.ts';
 import {createContinuityStore, memoryContinuityWitness, type MemoryContinuityWitness} from '../../scripts/clinics/dossier/continuity.ts';
 import {fixtureGitReconciliation} from '../../scripts/clinics/dossier/git-reconciliation.ts';
@@ -161,4 +161,148 @@ test('H42 R07 (P1-A): una marca ilegible no se interpreta como fixture sin usar'
   const f = await history(repo);
   const git: GitTarget = {...neverSends(repo), async dispatchClaimed() { throw new GitFixtureFault('unavailable'); }};
   assert.deepEqual([(await f.run({git})).status, await f.row(), refs()], ['reconcile_required', null, before]);
+});
+
+// ------------------------------------------------------------------ C2 (H41 P1-B): the owned observation phase
+/** The compensation of the journal and the negative of the witness both fail; everything else works. */
+const silenced = () => {
+  let down = false;
+  const witness = memoryContinuityWitness({fault: op => down && op === 'markNegative'});
+  return {witness, down: (value: boolean) => { down = value; }};
+};
+const losesCompensation = (db: D1Database) => faultyD1(db, {batch: sql => sql[0].includes('SET state=')
+  ? {replace: 1, sql: 'INSERT INTO dossier_git_fixture_events (fixture_id) VALUES (NULL)'} : 'pass'});
+
+test('H42 R08 (P1-B): tras verified, una divergencia sin negativo ni compensación confirmados no vuelve a confirmar cuando la ref reaparece', async t => {
+  const {repo, git} = repository(t);
+  const s = silenced();
+  const f = await history(repo, s.witness);
+  assert.equal((await f.run()).status, 'verified');
+  assert.deepEqual([f.flags().observing, f.flags().observer], [false, null], 'a full verification closes its phase');
+  const sha = (await f.row())!.commit_sha, base = (await f.row())!.base_commit;
+  git('update-ref', f.ref, base, sha);
+  s.down(true);
+  assert.deepEqual([(await f.run({db: losesCompensation(f.cs.db)})).observation, f.flags().negative], ['receipt_only', null]);
+  assert.deepEqual([(await f.row())!.state, (await f.row())!.observation], ['verified', 'matching'], 'the journal remembers nothing');
+  s.down(false);
+  git('update-ref', f.ref, sha, base);
+  await f.expire();
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await f.run()).status, 'reconcile_required', 'the open phase is the only memory left');
+    await f.expire();
+  }
+  assert.equal(f.flags().observing, true);
+});
+
+test('H42 R09 (P1-B, variante): lo mismo en la primera observación tras el envío, antes de cualquier confirmación', async t => {
+  for (const lost of ['tip', 'base', 'objects'] as const) {
+    const {repo, git} = repository(t);
+    const s = silenced();
+    const f = await history(repo, s.witness);
+    const moved = () => {
+      const commit = git('cat-file', 'commit', 'refs/heads/fixture-base').replace('Public fixture base', 'External fixture base');
+      return execFileSync('git', ['hash-object', '-t', 'commit', '-w', '--stdin'], {cwd: repo.directory, input: commit}).toString().trim();
+    };
+    let restore = () => {};
+    const target: GitTarget = {...repo.target, async stageRef(plan) {
+      await repo.target.stageRef(plan);
+      if (lost === 'tip') {
+        git('update-ref', plan.ref, plan.baseCommit);
+        restore = () => { git('update-ref', plan.ref, plan.objects.commitSha); };
+      } else if (lost === 'base') {
+        git('update-ref', 'refs/heads/fixture-base', moved());
+        restore = () => { git('update-ref', 'refs/heads/fixture-base', plan.baseCommit); };
+      }
+      s.down(true);
+    }, async observeObjects(plan) {
+      return lost === 'objects' && git('for-each-ref', f.receipt) ? 'incomplete' : repo.target.observeObjects(plan);
+    }};
+    // Only the compensation that follows the dispatch is lost.
+    let advances = 0;
+    const db = faultyD1(f.cs.db, {batch: sql => sql[0].includes('SET state=') && ++advances > 3
+      ? {replace: 1, sql: 'INSERT INTO dossier_git_fixture_events (fixture_id) VALUES (NULL)'} : 'pass'});
+    assert.equal((await f.run({git: target, db})).status, 'reconcile_required', lost);
+    assert.deepEqual([(await f.row())!.state, f.flags().negative, f.flags().everVerified], ['ref_pending', null, false], lost);
+    s.down(false);
+    restore();
+    await f.expire();
+    assert.equal((await f.run()).status, 'reconcile_required', lost + ': the restored evidence does not confirm');
+    assert.equal(f.flags().everVerified, false, lost);
+  }
+});
+
+test('H42 R10 (P1-B): un resultado incierto sin evidencia adversa cierra su fase y la recuperación legítima verifica', async t => {
+  const {repo} = repository(t);
+  const f = await history(repo);
+  await f.run({checkpoint: async step => { if (step === 'after_ref') throw Error('exit'); }});
+  const offline: GitTarget = {...neverSends(repo), async observe() {
+    assert.equal(f.flags().observing, true, 'opened before looking at Git');
+    throw new GitFixtureFault('unavailable');
+  }};
+  for (let i = 0; i < 2; i++) {
+    await f.expire();
+    const outcome = await f.run({git: offline});
+    assert.deepEqual([outcome.status, outcome.reason, outcome.observation], ['reconcile_required', 'unavailable', 'unavailable']);
+    assert.deepEqual([f.flags().observing, f.flags().observer], [false, null]);
+  }
+  assert.equal((await f.run({git: neverSends(repo)})).status, 'verified');
+  // The same after a confirmation, and with a D1 reply that never arrives.
+  assert.equal((await f.run({git: offline})).status, 'reconcile_required');
+  assert.equal((await f.run({git: neverSends(repo)})).status, 'verified');
+  let advances = 0;
+  const db = faultyD1(f.cs.db, {batch: sql => sql[0].includes('SET state=') && ++advances === 1 ? 'fail_before' : 'pass'});
+  assert.equal((await f.run({db})).status, 'reconcile_required');
+  assert.deepEqual([f.flags().observing, f.flags().negative], [false, null]);
+  await f.expire();
+  assert.equal((await f.run({git: neverSends(repo)})).status, 'verified');
+});
+
+test('H42 R11 (P1-B): una fase abierta por otra ejecución bloquea aunque Git coincida; solo su propietario la cierra', async t => {
+  const {repo} = repository(t);
+  const f = await history(repo);
+  assert.equal((await f.run()).status, 'verified');
+  const id = repo.target.fixtureId, {operationId} = f.request;
+  // An execution that died while observing: nobody else may finish its work.
+  assert.equal(await f.witness.beginObservation(id, 'otra-ejecucion'), true);
+  const looks: GitTarget = {...neverSends(repo), async observe() { assert.fail('looked at Git under a foreign phase'); }};
+  const outcome = await f.run({git: looks});
+  assert.deepEqual([outcome.status, outcome.authorization], ['reconcile_required', 'not_granted']);
+  assert.deepEqual([(await f.row())!.state, (await f.row())!.lease_until], ['reconcile_required', 0], 'the lease is not retained');
+  assert.deepEqual([f.flags().observing, f.flags().observer], [true, 'otra-ejecucion']);
+  // The witness on its own.
+  const rejects = (fn: () => Promise<unknown>) => assert.rejects(fn, {code: 'reconcile_required'});
+  assert.equal(await f.witness.beginObservation(id, 'mia'), false);
+  await rejects(async () => f.witness.endObservation(id, 'mia'));
+  await rejects(async () => f.witness.markVerified(id, operationId, 'mia'));
+  assert.equal(f.flags().observer, 'otra-ejecucion');
+  await f.witness.endObservation(id, 'otra-ejecucion');
+  await rejects(async () => f.witness.endObservation(id, 'otra-ejecucion'));
+  await rejects(async () => f.witness.markVerified(id, operationId, 'otra-ejecucion'));
+  assert.equal(await f.witness.beginObservation(id, 'mia'), true);
+  await f.witness.markNegative(id, 'receipt_lost');
+  await rejects(async () => f.witness.endObservation(id, 'mia'));
+  assert.equal(f.flags().observing, true, 'a negative never reopens the fixture');
+});
+
+test('H42 R12 (P1-B): si el testigo no abre, no cierra o no confirma la fase, no hay verified', async t => {
+  for (const op of ['beginObservation', 'endObservation', 'markVerified'] as const) {
+    let down = false;
+    const {repo} = repository(t);
+    const f = await history(repo, memoryContinuityWitness({fault: name => down && name === op}));
+    await f.run({checkpoint: async step => { if (step === 'after_ref') throw Error('exit'); }});
+    await f.expire();
+    down = true;
+    let looked = false;
+    const git: GitTarget = {...neverSends(repo), async observe(ref) {
+      looked = true;
+      if (op === 'endObservation') throw new GitFixtureFault('unavailable');
+      return repo.target.observe(ref);
+    }};
+    assert.equal((await f.run({git})).status, 'reconcile_required', op);
+    assert.equal(looked, op !== 'beginObservation', op + ': Git is only observed inside a phase');
+    down = false;
+    await f.expire();
+    // Nothing was observed without a phase, so that fixture recovers; an unclosed one never does.
+    assert.equal((await f.run()).status, op === 'beginObservation' ? 'verified' : 'reconcile_required', op);
+  }
 });

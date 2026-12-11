@@ -510,10 +510,11 @@ test('H40 W01: testigo monótono y pegajoso; el sobre integral exige el punto vi
   assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('c')}), 'same');
   assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId: randomUUID(), intentDigest: d('c')}), 'conflict', 'one association per fixture');
   assert.equal(await w.bindFixture(fixtureId, {storeId: sid, operationId, intentDigest: d('d')}), 'conflict');
+  assert.equal(await w.beginObservation(fixtureId, 'obs-w01'), true);
   await w.markNegative(fixtureId, 'base_diverged');
   await w.markNegative(fixtureId, 'receipt_lost');
   assert.equal(w.inspect().fixtures[fixtureId].negative, 'base_diverged', 'the first negative stays');
-  assert.equal(await code(async () => w.markVerified(fixtureId, operationId)), 'reconcile_required', 'no confirmation over a negative');
+  assert.equal(await code(async () => w.markVerified(fixtureId, operationId, 'obs-w01')), 'reconcile_required', 'no confirmation over a negative');
   assert.equal(await w.consumeDispatch(fixtureId, operationId), false, 'no dispatch over a negative');
   assert.equal(await code(async () => initializeContinuity(await database(), {witness: w, storeId: 'no-es-un-uuid'})), 'identity_mismatch');
   assert.equal(w.inspect().stores['no-es-un-uuid'], undefined, 'a malformed identity is never registered');

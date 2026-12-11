@@ -34,7 +34,9 @@ export type ContinuityPoint={sequence:number;digest:string};
 export type TransitionPurpose='genesis'|'mutation'|'restore'|'fence';
 export type NegativeReason='base_diverged'|'ref_diverged'|'receipt_lost'|'objects_lost'|'dossier_or_registry_changed';
 export type FixtureBinding={storeId:string;operationId:string;intentDigest:string};
-export type FixtureFlags=FixtureBinding&{dispatchConsumed:boolean;everVerified:boolean;observing:boolean;negative:NegativeReason|null};
+export type FixtureFlags=FixtureBinding&{dispatchConsumed:boolean;everVerified:boolean;
+ /** H42: an observation phase is open, and the execution that owns it. */
+ observing:boolean;observer:string|null;negative:NegativeReason|null};
 export type WitnessView={point:ContinuityPoint|null;pending:{expected:ContinuityPoint|null;purpose:TransitionPurpose}|null};
 export interface FixtureContinuityWitness{
  /** Explicit genesis of a NEW identity; refused for an identity this witness ever saw. */
@@ -53,8 +55,13 @@ export interface FixtureContinuityWitness{
  bindFixture(fixtureId:string,binding:FixtureBinding):Promise<'bound'|'same'|'conflict'>;
  /** The one-time right to send the ref of this fixture. `true` exactly once, ever. */
  consumeDispatch(fixtureId:string,operationId:string):Promise<boolean>;
- beginObservation(fixtureId:string):Promise<void>;
- markVerified(fixtureId:string,operationId:string):Promise<void>;
+ /** H42: opens the observation phase for ONE execution (`observer`, unique per attempt). False when
+  * a phase is already open or the fixture is quarantined: nothing may then be observed or confirmed. */
+ beginObservation(fixtureId:string,observer:string):Promise<boolean>;
+ /** H42: its owner closes an uncertain result that showed no adverse evidence. Anyone else is refused. */
+ endObservation(fixtureId:string,observer:string):Promise<void>;
+ /** A full verification by the owner of the open phase: confirms and closes it. */
+ markVerified(fixtureId:string,operationId:string,observer:string):Promise<void>;
  /** Monotonic: never cleared, not by a restore, an ABA or a later match. */
  markNegative(fixtureId:string,reason:NegativeReason):Promise<void>;
 }
@@ -123,7 +130,7 @@ export function memoryContinuityWitness(options:{fault?:(op:string)=>boolean}={}
    check('bindFixture');
    const f=fixtures.get(fixtureId);
    if(f)return f.storeId===b.storeId&&f.operationId===b.operationId&&f.intentDigest===b.intentDigest?'same':'conflict';
-   fixtures.set(fixtureId,{...b,dispatchConsumed:false,everVerified:false,observing:false,negative:null});
+   fixtures.set(fixtureId,{...b,dispatchConsumed:false,everVerified:false,observing:false,observer:null,negative:null});
    return 'bound';
   },
   async consumeDispatch(fixtureId,operationId){
@@ -133,12 +140,24 @@ export function memoryContinuityWitness(options:{fault?:(op:string)=>boolean}={}
    f.dispatchConsumed=true;
    return true;
   },
-  async beginObservation(fixtureId){check('beginObservation');flag(fixtureId).observing=true;},
-  async markVerified(fixtureId,operationId){
+  async beginObservation(fixtureId,observer){
+   check('beginObservation');
+   const f=flag(fixtureId);
+   if(f.observing||f.negative)return false;
+   f.observing=true;f.observer=observer;
+   return true;
+  },
+  async endObservation(fixtureId,observer){
+   check('endObservation');
+   const f=flag(fixtureId);
+   if(f.observer!==observer||f.negative)throw new DossierError('reconcile_required');
+   f.observing=false;f.observer=null;
+  },
+  async markVerified(fixtureId,operationId,observer){
    check('markVerified');
    const f=flag(fixtureId);
-   if(f.operationId!==operationId||f.negative)throw new DossierError('reconcile_required');
-   f.everVerified=true;f.observing=false;
+   if(f.operationId!==operationId||f.observer!==observer||f.negative)throw new DossierError('reconcile_required');
+   f.everVerified=true;f.observing=false;f.observer=null;
   },
   async markNegative(fixtureId,reason){check('markNegative');const f=flag(fixtureId);f.negative??=reason;},
   inspect:()=>structuredClone({stores:Object.fromEntries(stores),fixtures:Object.fromEntries(fixtures)})

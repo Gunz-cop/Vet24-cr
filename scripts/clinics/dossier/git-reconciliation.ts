@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {proposeLinkChange} from '../editorial-bridge.ts';
 import {GitFixtureFault} from '../git-fixtures/fault.ts';
 import type {GitFixturePlan, GitObservation, GitTarget} from '../git-fixtures/ports.ts';
@@ -64,7 +64,12 @@ export const intentDigest = (row: Intent) => createHash('sha256').update('vet24:
  * a lost or restored-away journal never reserves it again; the right to send the ref is consumed
  * BEFORE the journal moves to ref_pending, in the witness and then in an exclusive mark inside the
  * fixture (H42): stageRef runs at most once per fixture while EITHER survives; any evidence lost after a confirmation, a diverged base or ref, or a changed dossier or
- * registry is recorded in the witness as a sticky negative BEFORE the compensation is attempted. */
+ * registry is recorded in the witness as a sticky negative BEFORE the compensation is attempted.
+ *
+ * H42: after the dispatch every observation runs inside a phase owned by one attempt, which only
+ * that attempt closes: with a full verification, or with an uncertain result without adverse
+ * evidence. An attempt that dies while observing leaves its fixture quarantined for good (accepted:
+ * fixtures are disposable, consistency goes first). */
 export function fixtureGitReconciliation(options: {
   continuity: ContinuityStore; store?: DossierStore;
   /** The D1 handle used for the journal: the continuity database, or a test wrapper over it. */
@@ -135,12 +140,23 @@ export function fixtureGitReconciliation(options: {
       return result('reconcile_required', row.reason, row.observation);
     }
     const everVerified = flags.everVerified;
+    // H42: once the right to send was consumed, nothing is observed outside a phase owned by THIS
+    // attempt. Adverse evidence whose negative (witness) and compensation (journal) were both lost
+    // leaves the phase open, and a phase somebody else left open is never confirmed over.
+    const observer = row.ref_attempted || flags.dispatchConsumed ? randomUUID() : null;
+    if (observer) {
+      let opened = false;
+      try { opened = await witness.beginObservation(row.fixture_id, observer); } catch {}
+      if (!opened) {
+        try { await journal.advance(row, 'reconcile_required', 'outcome_unknown', row.observation, false); } catch {}
+        return result('reconcile_required', 'outcome_unknown', row.observation);
+      }
+    }
+    let adverse = false;
     let observation: Observation = 'unavailable';
     let reason = failure;
     let verifiedObjects = row.objects_verified === 1;
     try {
-      // A confirmed result about to be observed again opens a precautionary phase first.
-      if (everVerified) await witness.beginObservation(row.fixture_id);
       const first = await git.observe(row.ref);
       observation = classify(row, first);
       // Evidence once confirmed and now missing or different is LOST evidence, never "not yet".
@@ -189,7 +205,8 @@ export function fixtureGitReconciliation(options: {
       if (pr.status !== 'planned') throw new GitFixtureFault('integrity');
       if (await journal.advance(row, 'verified', 'verified', observation, true)) {
         // Only a full verification of the same intent under the journal CAS closes the phase.
-        try { await witness.markVerified(row.fixture_id, row.operation_id); }
+        // Unanswered, the phase stays open: nobody can tell later that this was once confirmed.
+        try { await witness.markVerified(row.fixture_id, row.operation_id, observer!); }
         catch { return result('reconcile_required', 'unavailable', observation); }
         return result('verified', 'verified', observation);
       }
@@ -198,10 +215,14 @@ export function fixtureGitReconciliation(options: {
       reason = 'dossier_or_registry_changed';
     } catch (error) {
       if (!(error instanceof GitFixtureFault && error.kind === 'outcome_unknown')) reason = reasonOf(error);
+      // Every negative above comes with one of these. An unavailable Git, D1 or witness does not.
+      adverse = error instanceof GitFixtureFault ? error.kind === 'conflict' || error.kind === 'integrity'
+        : reason === 'dossier_or_registry_changed';
     }
     // Logical compensation withdrawn by CAS for this generation. Keep Git refs and
     // loose objects intact, including on divergence or an ABA we cannot exclude.
     try { await journal.advance(row, 'reconcile_required', reason, observation, false, verifiedObjects); } catch {}
+    if (observer && !adverse) try { await witness.endObservation(row.fixture_id, observer); } catch {}
     return result('reconcile_required', reason, observation);
   }
 
