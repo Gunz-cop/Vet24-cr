@@ -1,6 +1,6 @@
 # H42 · Mantenimiento correctivo de F4 y revisión independiente
 
-**Estado:** H42.1 autorizado e implementado el 2026-12-10 ([informe](../h42/informe-h42-1.md)). H42.2 pendiente. Las decisiones 1 y 2 del dueño están tomadas; la 3, no.
+**Estado:** H42.1 autorizado e implementado el 2026-12-10 ([informe](../h42/informe-h42-1.md)). El dueño lo da por completado como implementación correctiva, pendiente de aceptación independiente. H42.2 pendiente: la gestiona la coordinación del proyecto. [Limitaciones conocidas](../../f4/limitaciones-conocidas.md).
 **Base:** `e1bd6b24630a759677641c53418cca41ed07ddc0` más la documentación H41.
 **H-11 abierta. `authorization: not_granted`.**
 
@@ -94,4 +94,4 @@ Un P1 nuevo o reproducido devuelve el candidato a H42.1. El implementador no pue
 
 1. Autorizar H42.1 con este alcance.
 2. Aceptar el coste de C2: cuarentena permanente de una fixture cuya observación se abandona. Recomendado.
-3. Designar al revisor de H42.2. El revisor de H41 puede continuar: declaró no haber participado en H40, y basta con que no escriba correcciones.
+3. Designar al revisor de H42.2. **Asumida por la coordinación del proyecto el 2026-12-10.** El revisor de H41 puede continuar: declaró no haber participado en H40, y basta con que no escriba correcciones.

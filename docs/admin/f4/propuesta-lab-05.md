@@ -1,6 +1,7 @@
 # LAB-05 · Propuesta de integración funcional experimental de F4
 
 **Estado:** diseño conceptual. Nada integrado. 2026-12-10, actualizado con LAB-05.0 ([PR #67](https://github.com/Gunz-cop/Vet24-cr/pull/67), `4047c8f`).
+**Decisión del dueño, 2026-12-10:** aceptadas la importación selectiva (§3) y la incorporación futura del adaptador (§4.1). La ejecución no está autorizada. Ver [limitaciones conocidas](limitaciones-conocidas.md).
 **Condición de entrada:** F4 aceptado por H42.2 sobre un SHA exacto ([criterios A1–A10](../auditorias/h41/consolidacion-h41.md#6-criterios-de-aceptación-de-f4-actualizados)).
 **H-11 abierta. `authorization: not_granted`.**
 
@@ -48,7 +49,7 @@ El resultado útil es responder a una pregunta: ¿puede un editor recorrer de pr
 
 ## 3. Cómo incorporar F4
 
-**Recomendación: importación selectiva, no fusión de la rama.**
+**Vía aceptada: importación selectiva, no fusión de la rama.**
 
 | | Fusionar la rama F4 | Importar solo F4 |
 | --- | --- | --- |
@@ -114,7 +115,7 @@ El contrato vive en `src/laboratorio/fichas/model.ts`. F4 no lo redefine ni lo i
 | — | Web, Facebook e Instagram, lo único que F4 puede proponer, no tienen sitio en el contrato. |
 | `source`, `lastVerified` | F4 guarda referencias opacas. El escenario sintético aporta el tipo de fuente y la fecha. |
 
-La coincidencia es parcial. Para el piloto basta con mostrar `contacts` y `location` desde F4 y dejar el resto en los datos de LAB-05.0. Ampliar el contrato con enlaces, o F4 con horarios y servicios, es una decisión de producto posterior que conviene acordar con quien mantiene LAB-05.0.
+La coincidencia es parcial. Para el piloto basta con mostrar `contacts` y `location` desde F4 y dejar el resto en los datos de LAB-05.0. El contrato necesita incorporar los enlaces web y sociales ([L3](limitaciones-conocidas.md#l3--enlaces-web-y-sociales)); se acuerda con quien mantiene LAB-05.0. Ampliar F4 con horarios y servicios es una decisión posterior.
 
 **Sedes.** Los escenarios reutilizan organizaciones de LAB-05.0, en lugar de crear otro juego. Una sucursal equivale a un expediente: seis organizaciones son siete expedientes, muy por debajo del límite de 64.
 
