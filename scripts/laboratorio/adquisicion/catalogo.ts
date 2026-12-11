@@ -2,12 +2,11 @@
 // Los canales salen del contrato de presentación. El índice de identificadores sintéticos completa
 // las fichas que todavía no los tienen; si ambos existen, prevalece el contrato.
 import { readFileSync } from "node:fs";
-import type {
-  AdditionalServiceKey, Attention, Branch, Claim, Contact, ContactChannel, Profile, Service,
-} from "../../../src/laboratorio/fichas/model.ts";
+import type { Attention, Branch, Claim, Contact, ContactChannel, Profile, Service } from "../../../src/laboratorio/fichas/model.ts";
 import { sourceLabels } from "../../../src/laboratorio/fichas/model.ts";
 import { camposMultiples } from "./contratos.ts";
 import type { Campo, OrganizacionCatalogo, PuertoCatalogo, SucursalCatalogo, ValorCatalogo, Valor } from "./contratos.ts";
+import { campoAdicional, campoAtencion, campoCanal, campoServicio } from "./correspondencia.ts";
 import { normalizarCanton, normalizarProvincia } from "./geografia.ts";
 import { limpiarNombre, normalizarCorreo, normalizarRed, normalizarTelefono, normalizarUrl } from "./normalizacion.ts";
 import { plano } from "./texto.ts";
@@ -34,20 +33,6 @@ function desdeClaim<T>(claim: Claim<T>, valor: (v: T) => Valor, clave: (v: T) =>
   if (claim.value === null) return { estado: claim.state, valor: null, clave: "mencion", fecha: claim.source.date, fuente };
   return { estado: claim.state, valor: valor(claim.value), clave: clave(claim.value), fecha: claim.source.date, fuente };
 }
-
-// Correspondencia entre el contrato de presentación y los campos del motor, en ambos sentidos.
-export const campoServicio: Record<Service, Campo> = {
-  emergency: "operacion.emergencias", nightStaff: "operacion.presenciaNocturna", hospitalization: "servicio.hospitalizacion",
-  surgery: "servicio.cirugia", exotic: "servicio.exoticos", additional: "servicio.otros",
-};
-export const campoAdicional: Partial<Record<AdditionalServiceKey, Campo>> = {
-  intensiveCare: "servicio.cuidadosIntensivos", imaging: "servicio.imagenes", laboratory: "servicio.laboratorio",
-};
-export const campoAtencion: Partial<Record<Attention, Campo>> = { inPerson24h: "operacion.atencion24h", onCall: "operacion.bajoLlamada" };
-export const campoCanal: Record<ContactChannel, Campo> = {
-  phone: "contacto.telefono", whatsapp: "contacto.whatsapp", email: "contacto.correo", website: "contacto.web",
-  facebook: "contacto.facebook", instagram: "contacto.instagram", other: "contacto.otro",
-};
 
 function normalizarCanal(canal: ContactChannel, texto: string): string | null {
   if (canal === "phone" || canal === "whatsapp") return normalizarTelefono(texto);

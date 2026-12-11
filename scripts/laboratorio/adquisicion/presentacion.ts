@@ -6,7 +6,7 @@ import type {
   Profile, Service, Source, Week,
 } from "../../../src/laboratorio/fichas/model.ts";
 import { modeLabels } from "../../../src/laboratorio/fichas/schedule.ts";
-import { campoAdicional, campoAtencion, campoCanal, campoServicio } from "./catalogo.ts";
+import { campoAdicional, campoAtencion, campoCanal, campoServicio } from "./correspondencia.ts";
 import type { Campo, EstadoFicha, Excepcion, HorarioEspecial, Modalidad, Propuesta, Valor } from "./contratos.ts";
 import { camposMultiples, camposOrganizacion, familia } from "./contratos.ts";
 import type { Politica } from "./politica.ts";

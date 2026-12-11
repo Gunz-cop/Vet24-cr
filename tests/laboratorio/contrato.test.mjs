@@ -1,5 +1,6 @@
 // LAB-05.2 · Contrato de presentación ampliado: compatibilidad de las fichas, calendario y adaptador.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -166,6 +167,21 @@ test("horario, modalidad, disponibilidad efectiva y presencia son datos distinto
 const previo = motor();
 const aceptar = (filtro) => previo.propuestas.filter(filtro).map(({ id, tipo }) =>
   ({ propuesta: id, decision: "aceptar", ...(tipo === "contradiccion" ? { opcion: 0 } : {}) }));
+
+test("el adaptador no depende del sistema de archivos y puede ejecutarse en el navegador", () => {
+  const vistos = new Set();
+  const recorrer = (url) => {
+    if (vistos.has(url.href)) return;
+    vistos.add(url.href);
+    // Los `import type` desaparecen al compilar.
+    for (const [, origen] of readFileSync(url, "utf8").matchAll(/^import (?!type\b)[^;]*?from "([^"]+)";/gm)) {
+      assert.ok(!/^node:(?!crypto$)/.test(origen), `${url.pathname} importa ${origen}`);
+      if (origen.startsWith(".")) recorrer(new URL(origen, url));
+    }
+  };
+  recorrer(new URL("../../scripts/laboratorio/adquisicion/presentacion.ts", import.meta.url));
+  assert.ok(vistos.size > 3);
+});
 
 test("el adaptador da lugar a cada campo del motor salvo los que declara", () => {
   assert.deepEqual(Object.keys(carenciasContrato).sort(), ["operacion.horarioExtendido", "organizacion.nombre", "sucursal.nombre"]);
