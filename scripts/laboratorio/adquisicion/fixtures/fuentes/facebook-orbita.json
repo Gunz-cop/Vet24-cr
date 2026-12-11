@@ -1,0 +1,6 @@
+{
+  "pagina": { "nombre": "Guardia Demo Órbita", "usuario": "orbita.demo", "informacion": "Consulta general de lunes a viernes." },
+  "publicaciones": [
+    { "fecha": "2026-12-05", "sucursal": "Norte", "texto": "Emergencias 24/7: llámenos antes de venir y la guardia le devuelve la llamada." }
+  ]
+}

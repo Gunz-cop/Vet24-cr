@@ -1,0 +1,19 @@
+{
+  "organizacion": "Hospital Demo Solsticio",
+  "enviadoEn": "2026-12-03",
+  "alias": ["Solsticio Vet"],
+  "web": "https://solsticio.vet24-demo.invalid",
+  "instagram": "@solsticio.demo",
+  "sucursales": [
+    {
+      "nombre": "Humedal",
+      "provincia": "Limón", "canton": "Pococí", "distrito": "Guápiles",
+      "direccion": "Bulevar de Prueba 12, frente al parque (ubicación ficticia)",
+      "coordenadas": { "lat": 10.2153, "lng": -83.7871 },
+      "telefono": "0210-0002", "whatsapp": "0210-0099", "correo": "humedal@solsticio.vet24-demo.invalid",
+      "horario": { "lunes": "08:00-17:00", "martes": "08:00-17:00", "miercoles": "08:00-17:00", "jueves": "08:00-17:00", "viernes": "08:00-17:00", "sabado": "08:00-13:00", "domingo": "cerrado" },
+      "emergencias": true, "presenciaNocturna": false,
+      "servicios": { "hospitalizacion": false, "cirugia": true, "exoticos": true, "imagenes": null }
+    }
+  ]
+}

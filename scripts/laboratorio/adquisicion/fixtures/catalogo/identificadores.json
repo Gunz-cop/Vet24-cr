@@ -1,0 +1,39 @@
+{
+  "nota": "Identificadores sintéticos que el contrato de presentación no guarda. Los teléfonos empiezan por 0: ningún operador de Costa Rica asigna ese prefijo.",
+  "verificadoEn": "2026-12-08",
+  "organizaciones": {
+    "red-vet-cometa": {
+      "web": "https://cometa.vet24-demo.invalid",
+      "facebook": "https://www.facebook.com/cometa.demo",
+      "sucursales": { "llanura": { "telefonos": ["0201-0001"] }, "estacion": { "telefonos": ["0201-0002"] } }
+    },
+    "hospital-albor": {
+      "web": "https://albor.vet24-demo.invalid",
+      "instagram": "@albor.demo",
+      "sucursales": { "bosque": { "telefonos": ["0202-0001"] }, "cordillera": { "telefonos": ["0202-0002"] } }
+    },
+    "guardia-orbita": {
+      "facebook": "https://www.facebook.com/orbita.demo",
+      "sucursales": { "norte": { "telefonos": ["0203-0001"] } }
+    },
+    "hospital-nexo": {
+      "web": "https://nexo.vet24-demo.invalid",
+      "sucursales": { "central": { "telefonos": ["0206-0001"] } }
+    },
+    "clinica-helio": {
+      "web": "https://helio.vet24-demo.invalid",
+      "sucursales": { "oeste": { "telefonos": ["0207-0001"] }, "norte": { "telefonos": ["0207-0002"] } }
+    },
+    "red-vega": {
+      "web": "https://vega.vet24-demo.invalid",
+      "sucursales": { "muelle": { "telefonos": ["0208-0001"] }, "bahia": { "telefonos": ["0208-0002"] } }
+    },
+    "veterinaria-opalo": {
+      "sucursales": { "mirador": { "telefonos": ["0209-0001"] }, "playa": { "telefonos": ["0209-0002"] } }
+    },
+    "hospital-solsticio": {
+      "web": "https://solsticio.vet24-demo.invalid",
+      "sucursales": { "sabana": { "telefonos": ["0210-0001"] }, "humedal": { "telefonos": ["0210-0002"] } }
+    }
+  }
+}

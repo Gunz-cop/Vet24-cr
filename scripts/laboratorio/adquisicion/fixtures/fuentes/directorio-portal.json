@@ -1,0 +1,7 @@
+{
+  "directorio": "Portal Veterinario Demo (ficticio). Reproduce entradas de otra guía.",
+  "entradas": [
+    { "nombre": "Veterinaria Demo Ópalo", "sucursal": "Playa", "telefono": "0209-0002", "provincia": "Puntarenas", "canton": "Garabito", "servicios": ["Hospitalización", "Cirugía"], "descripcion": "Atendemos emergencias durante el horario de atención.", "actualizado": "2026-12-02" },
+    { "nombre": "Clínica Demo Aurora", "telefono": "0300-0202", "provincia": "Guanacaste", "canton": "Nicoya", "direccion": "Plaza de Ensayo 3 (ubicación ficticia)", "horario": "L-V 08:00-17:00", "servicios": ["Cirugía"], "actualizado": "2026-12-02" }
+  ]
+}

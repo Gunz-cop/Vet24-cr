@@ -1,0 +1,8 @@
+{
+  "nota": "Reportes sintéticos. No se guarda nombre, correo ni teléfono de quien reporta.",
+  "reportes": [
+    { "fecha": "2026-12-07", "organizacion": "Guardia Órbita", "provincia": "Heredia", "canton": "Heredia", "texto": "Llegué a las 2 a.m. por una emergencia y estaba cerrado; nadie atendió el teléfono." },
+    { "fecha": "2026-12-06", "organizacion": "Clínica Helios", "provincia": "San José", "canton": "Santa Ana", "texto": "Ahora abren los sábados hasta las 6 p.m." },
+    { "fecha": "2026-12-01", "organizacion": "Clínica Demo Aurora", "provincia": "Guanacaste", "canton": "Nicoya", "texto": "Me atendieron una emergencia en la noche; tienen veterinario en sitio toda la noche." }
+  ]
+}
