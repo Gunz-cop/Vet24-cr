@@ -61,6 +61,16 @@
   font-weight: 800;
   letter-spacing: 0.06em;
 }
+.vet24-lab-strip__directory {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-inline: 0.2rem;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .vet24-lab-strip__build {
   font-weight: 600;
 }

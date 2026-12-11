@@ -4,7 +4,7 @@ on:
   push:
     branches: [feat/lab-vet24cr, fix/lab-04-5-consolidacion, fix/lab-04-7-artifact-security, laboratorio]
   pull_request:
-    branches: [laboratorio]
+    branches: [laboratorio, feat/lab-05-0-ficha-prototype]
   workflow_dispatch:
 
 permissions:

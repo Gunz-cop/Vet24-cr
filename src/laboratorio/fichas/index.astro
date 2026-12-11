@@ -1,16 +1,17 @@
 ---
 import DemoLayout from "./DemoLayout.astro";
 import StateBadge from "./StateBadge.astro";
-import { profiles } from "./data";
-import { profilePath } from "./model";
+import { prototypeProfiles } from "./data";
+import { directoryPath, profilePath } from "./model";
 ---
 <DemoLayout title="Fichas veterinarias experimentales">
+  <nav aria-label="Directorio experimental"><a class="demo-back" href={directoryPath}>← Buscar sucursales</a></nav>
   <div class="demo-intro">
     <h1>Fichas veterinarias experimentales</h1>
     <p>Compara seis escenarios de atención y explora qué información está verificada en cada sucursal.</p>
   </div>
   <ul class="demo-scenarios" aria-label="Escenarios de demostración">
-    {profiles.map((profile) => (
+    {prototypeProfiles.map((profile) => (
       <li class="demo-panel demo-scenario">
         <div>
           <p class="demo-kicker">{profile.scenario}</p>

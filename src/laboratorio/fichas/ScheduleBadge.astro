@@ -1,0 +1,35 @@
+---
+import type { Branch } from "./model";
+import { displaySchedule, hoursLabels } from "./schedule";
+
+interface Props { branch: Branch }
+const { branch } = Astro.props;
+const schedule = displaySchedule(branch);
+const label = hoursLabels[schedule.state];
+---
+{schedule.state === "registered" ? (
+  <span class="demo-badge" data-state="registered" data-registered-hours={JSON.stringify(schedule.week)}>{label}</span>
+) : schedule.state !== "always" && schedule.state !== "on-call" && (
+  <span class="demo-badge" data-state={schedule.state === "pending" ? "unconfirmed" : schedule.state}>{label}</span>
+)}
+<script>
+  import type { Week } from "./model";
+  import { hoursLabels, registeredHoursState } from "./schedule";
+
+  const tracked = [...document.querySelectorAll<HTMLElement>("[data-registered-hours]")].map((element) => ({
+    element, week: JSON.parse(element.dataset.registeredHours!) as Week,
+  }));
+  function refresh() {
+    const now = new Date();
+    for (const { element, week } of tracked) {
+      const state = registeredHoursState(week, now);
+      if (element.textContent !== hoursLabels[state]) element.textContent = hoursLabels[state];
+      element.dataset.state = state === "open" ? "confirmed" : state === "pending" ? "unconfirmed" : state;
+    }
+  }
+  if (tracked.length) {
+    refresh();
+    window.setInterval(refresh, 15000);
+    window.addEventListener("pageshow", refresh);
+  }
+</script>

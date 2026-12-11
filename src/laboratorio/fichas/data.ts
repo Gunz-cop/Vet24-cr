@@ -1,4 +1,4 @@
-import type { Branch, Claim, Location, Profile, Source, Week } from "./model";
+import type { Availability, Branch, Claim, Location, Profile, Source, Week } from "./model";
 
 const latest: Source = { kind: "Simulación de llamada", date: "2026-12-08" };
 const notice: Source = { kind: "Aviso ficticio de la sucursal", date: "2026-12-06" };
@@ -23,7 +23,7 @@ const hospital: Branch = {
   slug: "central",
   name: "Sede Central",
   location: location("San José", "San José", "Paseo de la Maqueta, edificio A (ubicación ficticia)"),
-  availability: confirmed({ label: "Atención 24/7", detail: "Urgencias presenciales a cualquier hora, incluidos domingos." }),
+  availability: confirmed({ mode: "always", label: "Atención 24/7", detail: "Urgencias presenciales a cualquier hora, incluidos domingos." }),
   hours: confirmed(everyDay("24 horas")),
   contacts: contact("cobalto", "01"),
   services: {
@@ -41,7 +41,7 @@ const extended: Branch = {
   slug: "oeste",
   name: "Sede Oeste",
   location: location("Alajuela", "Alajuela", "Avenida del Boceto, local B (ubicación ficticia)"),
-  availability: confirmed({ label: "Horario extendido", detail: "Atención hasta las 22:00 entre semana y hasta las 18:00 el sábado." }),
+  availability: confirmed({ mode: "extended", label: "Horario extendido", detail: "Atención hasta las 22:00 entre semana y hasta las 18:00 el sábado." }),
   hours: confirmed(weekday("08:00–22:00", "09:00–18:00"), notice),
   contacts: contact("lumen", "02"),
   services: {
@@ -59,7 +59,7 @@ const onCall: Branch = {
   slug: "norte",
   name: "Sede Norte",
   location: location("Heredia", "Heredia", "Rotonda del Ensayo, edificio C (ubicación ficticia)"),
-  availability: confirmed({ label: "Urgencias bajo llamada", detail: "La guardia nocturna debe confirmar que puede recibir al paciente antes del traslado." }),
+  availability: confirmed({ mode: "on-call", label: "Urgencias bajo llamada", detail: "La guardia nocturna debe confirmar que puede recibir al paciente antes del traslado." }),
   hours: confirmed(weekday("09:00–17:00")),
   contacts: contact("orbita", "03"),
   services: {
@@ -73,7 +73,7 @@ const onCall: Branch = {
   lastVerified: latest.date,
 };
 
-export const profiles: readonly Profile[] = [
+export const prototypeProfiles: readonly Profile[] = [
   { slug: "hospital-cobalto", name: "Hospital Demo Cobalto", scenario: "Hospital 24/7",
     summary: "Urgencias presenciales y personal veterinario en sede durante la noche.",
     branches: [hospital] },
@@ -88,7 +88,7 @@ export const profiles: readonly Profile[] = [
     branches: [
       { ...extended, slug: "este", name: "Sede Este",
         location: location("Cartago", "Cartago", "Plaza del Modelo, local D (ubicación ficticia)"),
-        availability: confirmed({ label: "Atención diurna", detail: "Lunes a sábado. Las urgencias se reciben durante el horario presencial." }),
+        availability: confirmed({ mode: "daytime", label: "Atención diurna", detail: "Lunes a sábado. Las urgencias se reciben durante el horario presencial." }),
         hours: confirmed(weekday("08:00–17:00")), contacts: contact("prisma-este", "04") },
       { ...hospital, slug: "sur", name: "Sede Sur",
         location: location("San José", "Desamparados", "Galería del Modelo, local E (ubicación ficticia)"),
@@ -99,7 +99,7 @@ export const profiles: readonly Profile[] = [
     branches: [{
       slug: "pacifico", name: "Sede Pacífico",
       location: location("Puntarenas", "Puntarenas", "Andén de Muestra, local F (ubicación ficticia)"),
-      availability: confirmed({ label: "Consulta con cita", detail: "La disponibilidad para urgencias está pendiente de confirmación." }),
+      availability: confirmed({ mode: "appointment", label: "Consulta con cita", detail: "La disponibilidad para urgencias está pendiente de confirmación." }),
       hours: confirmed(weekday("10:00–16:00"), notice),
       contacts: unknown,
       services: {
@@ -117,7 +117,7 @@ export const profiles: readonly Profile[] = [
     branches: [{
       slug: "caribe", name: "Sede Caribe",
       location: outdated({ province: "Limón", canton: "Limón", address: "Paseo del Plano, local G (ubicación ficticia)" }),
-      availability: outdated({ label: "Horario extendido", detail: "Figura en una anotación histórica de la sede." }),
+      availability: outdated({ mode: "extended", label: "Horario extendido", detail: "Figura en una anotación histórica de la sede." }),
       hours: outdated(weekday("08:00–20:00")),
       contacts: outdated([{ channel: "Correo", display: "faro@vet24-demo.invalid" }]),
       services: {
@@ -131,3 +131,116 @@ export const profiles: readonly Profile[] = [
       lastVerified: null,
     }] },
 ];
+
+const patterns = {
+  hospital,
+  extended,
+  onCall,
+  daytime: {
+    ...extended,
+    availability: confirmed<Availability>({ mode: "daytime", label: "Atención diurna", detail: "Urgencias dentro del horario registrado, sujetas a capacidad de la sede." }),
+    hours: confirmed(weekday("08:00–17:00")),
+  },
+  incomplete: {
+    ...extended,
+    availability: unconfirmed<Availability>(null),
+    hours: unconfirmed<Week>(null),
+    contacts: unknown,
+    services: { emergency: unknown, nightStaff: unknown, hospitalization: unknown, surgery: unknown, exotic: unknown, additional: unknown },
+    lastVerified: null,
+  },
+  unknownHours: {
+    ...extended,
+    availability: unknown,
+    hours: unknown,
+    contacts: unknown,
+    services: { emergency: unknown, nightStaff: unknown, hospitalization: unknown, surgery: unknown, exotic: unknown, additional: unknown },
+    lastVerified: null,
+  },
+} satisfies Record<string, Branch>;
+
+type Seed = readonly [slug: string, name: string, province: string, canton: string, pattern: keyof typeof patterns, exotic?: true];
+
+function organization(slug: string, name: string, [first, ...others]: readonly [Seed, ...Seed[]]): Profile {
+  const makeBranch = ([branchSlug, branchName, province, canton, pattern, exotic]: Seed): Branch => {
+    const template = patterns[pattern];
+    return {
+      ...template,
+      slug: branchSlug,
+      name: branchName,
+      location: location(province, canton, `Complejo de Ensayo, módulo ${branchName} (ubicación ficticia)`),
+      contacts: template.contacts.state === "confirmed" ? contact(`${slug}-${branchSlug}`, `${slug}/${branchSlug}`) : template.contacts,
+      services: {
+        ...template.services,
+        ...(exotic ? { exotic: confirmed("Consulta de aves y pequeños mamíferos con cita previa.") } : {}),
+      },
+    };
+  };
+  const primary = makeBranch(first);
+  return {
+    slug,
+    name,
+    scenario: others.length ? "Múltiples sucursales" :
+      primary.availability.state === "confirmed" ? primary.availability.value.label : "Información incompleta",
+    summary: name,
+    branches: [primary, ...others.map(makeBranch)],
+  };
+}
+
+const expanded = [
+  organization("hospital-albor", "Hospital Demo Albor", [
+    ["bosque", "Bosque", "San José", "Escazú", "hospital", true],
+    ["cordillera", "Cordillera", "Cartago", "La Unión", "extended"],
+  ]),
+  organization("red-vet-cometa", "Red Veterinaria Demo Cometa", [
+    ["llanura", "Llanura", "Alajuela", "San Carlos", "hospital"],
+    ["estacion", "Estación", "Heredia", "Belén", "onCall", true],
+  ]),
+  organization("veterinaria-opalo", "Veterinaria Demo Ópalo", [
+    ["mirador", "Mirador", "Guanacaste", "Liberia", "extended", true],
+    ["playa", "Playa", "Puntarenas", "Garabito", "daytime"],
+  ]),
+  organization("hospital-solsticio", "Hospital Demo Solsticio", [
+    ["sabana", "Sabana", "Guanacaste", "Santa Cruz", "hospital"],
+    ["humedal", "Humedal", "Limón", "Pococí", "daytime", true],
+  ]),
+  organization("clinica-helio", "Clínica Demo Helio", [
+    ["oeste", "Oeste", "San José", "Santa Ana", "daytime", true],
+    ["norte", "Norte", "Alajuela", "Atenas", "extended"],
+  ]),
+  organization("red-vega", "Red Veterinaria Demo Vega", [
+    ["muelle", "Muelle", "Puntarenas", "Puntarenas", "hospital", true],
+    ["bahia", "Bahía", "Limón", "Limón", "onCall"],
+  ]),
+  organization("guardia-centella", "Guardia Demo Centella", [
+    ["sendero", "Sendero", "Cartago", "Turrialba", "onCall"],
+    ["puente", "Puente", "Heredia", "Santo Domingo", "extended", true],
+  ]),
+  organization("veterinaria-ventisca", "Veterinaria Demo Ventisca", [
+    ["meseta", "Meseta", "Heredia", "Barva", "incomplete"],
+    ["cumbre", "Cumbre", "Cartago", "Oreamuno", "unknownHours"],
+  ]),
+  organization("consulta-jade", "Consulta Demo Jade", [
+    ["brisa", "Brisa", "Guanacaste", "Nicoya", "daytime", true],
+  ]),
+  organization("clinica-eclipse", "Clínica Demo Eclipse", [
+    ["puerto", "Puerto", "Limón", "Siquirres", "extended"],
+  ]),
+  organization("hospital-nexo", "Hospital Demo Nexo", [
+    ["central", "Central", "Alajuela", "Alajuela", "hospital", true],
+  ]),
+  organization("guardia-ambar", "Guardia Demo Ámbar", [
+    ["estero", "Estero", "Puntarenas", "Osa", "onCall"],
+  ]),
+  organization("consulta-pulsar", "Consulta Demo Púlsar", [
+    ["valle", "Valle", "San José", "Pérez Zeledón", "incomplete"],
+  ]),
+  organization("clinica-cenit", "Clínica Demo Cenit", [
+    ["viento", "Viento", "Guanacaste", "Tilarán", "daytime"],
+  ]),
+  organization("veterinaria-trazo", "Veterinaria Demo Trazo", [
+    ["rio", "Río", "Limón", "Matina", "unknownHours"],
+  ]),
+];
+
+export const profiles: readonly Profile[] = [...prototypeProfiles, ...expanded];

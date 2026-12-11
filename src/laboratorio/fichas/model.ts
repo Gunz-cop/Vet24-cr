@@ -11,7 +11,8 @@ export type Claim<T> =
 export type Week = readonly [string, string, string, string, string, string, string];
 export type Location = { province: string; canton: string; address: string };
 export type Contact = { channel: "Línea de atención" | "Correo"; display: string };
-export type Availability = { label: string; detail: string };
+export type Mode = "always" | "extended" | "on-call" | "daytime" | "appointment";
+export type Availability = { mode: Mode; label: string; detail: string };
 
 export const serviceLabels = {
   emergency: "Atención de emergencias",
@@ -51,6 +52,7 @@ export const statuses = {
   outdated: { label: "Desactualizado", detail: "La referencia histórica requiere una nueva verificación." },
 } as const;
 
+export const directoryPath = "/experimental/";
 export const demoPath = "/experimental/fichas/";
 
 export function profilePath(profile: Profile, branch = profile.branches[0]) {

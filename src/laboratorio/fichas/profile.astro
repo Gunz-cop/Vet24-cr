@@ -4,11 +4,13 @@ import DemoLayout from "./DemoLayout.astro";
 import StateBadge from "./StateBadge.astro";
 import Verification from "./Verification.astro";
 import WeeklyHours from "./WeeklyHours.astro";
-import { profiles } from "./data";
-import { demoPath, profilePath, serviceLabels, serviceText, type Branch, type Profile, type Service } from "./model";
+import { getExperimentalProfiles } from "../directorio/provider";
+import ScheduleBadge from "./ScheduleBadge.astro";
+import { displayMode } from "./schedule";
+import { demoPath, directoryPath, profilePath, serviceLabels, serviceText, type Branch, type Profile, type Service } from "./model";
 
 export const prerender = true;
-export const getStaticPaths = (() => profiles.flatMap((profile) => profile.branches.map((branch) => ({
+export const getStaticPaths = (() => getExperimentalProfiles().flatMap((profile) => profile.branches.map((branch) => ({
   params: { ficha: profilePath(profile, branch).slice(demoPath.length, -1) },
   props: { profile, branch },
 })))) satisfies GetStaticPaths;
@@ -17,14 +19,15 @@ interface Props { profile: Profile; branch: Branch }
 const { profile, branch } = Astro.props;
 const { availability, contacts, location, services } = branch;
 const locationValue = "value" in location ? location.value : null;
-const confirmedAvailability = availability.state === "confirmed" ? availability.value : null;
+const confirmedAvailability = availability.state === "confirmed" && displayMode(branch) !== "incomplete" ? availability.value : null;
 const historicAvailability = availability.state === "outdated" ? availability.value : null;
 const currentContacts = contacts.state === "confirmed" ? contacts.value : [];
 const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergency");
 ---
 <DemoLayout title={`${profile.name} · ${branch.name}`}>
-  <nav aria-label="Fichas experimentales">
-    <a class="demo-back" href={demoPath}>← Comparar fichas</a>
+  <nav class="demo-profile-nav" aria-label="Fichas experimentales">
+    <a class="demo-back" data-carry-search href={directoryPath}>← Buscar sucursales</a>
+    <a class="demo-back" href={demoPath}>Comparar fichas</a>
   </nav>
   <div class="demo-intro demo-profile-intro">
     <p class="demo-kicker">{profile.scenario}</p>
@@ -42,7 +45,7 @@ const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergen
       <h2 id="branch-select">Elegir sucursal</h2>
       <ul>
         {profile.branches.map((item) => (
-          <li><a class="demo-control" href={profilePath(profile, item)} aria-current={item.slug === branch.slug ? "page" : undefined}>{item.name}</a></li>
+          <li><a class="demo-control" data-carry-search href={profilePath(profile, item)} aria-current={item.slug === branch.slug ? "page" : undefined}>{item.name}</a></li>
         ))}
       </ul>
     </nav>
@@ -66,6 +69,8 @@ const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergen
         <p>{serviceText(services.emergency)}</p>
       </div>
       <WeeklyHours hours={branch.hours} />
+      <ScheduleBadge branch={branch} />
+      <p class="demo-muted demo-schedule-note">Confirma la disponibilidad antes de trasladarte.</p>
     </section>
     <section class="demo-panel demo-contact" aria-labelledby="contact-title">
       <div class="demo-label-row">
@@ -102,3 +107,12 @@ const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergen
     <Verification branch={branch} organization={profile.name} />
   </div>
 </DemoLayout>
+<script>
+  if (location.search) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-carry-search]")) {
+      const url = new URL(link.href);
+      url.search = location.search;
+      link.href = url.href;
+    }
+  }
+</script>

@@ -1,0 +1,29 @@
+---
+import { serviceLabels } from "../fichas/model";
+import { modeLabels } from "../fichas/schedule";
+import type { directoryLocations } from "./catalog";
+import LocationFilters from "./LocationFilters.astro";
+
+interface Props { locations: ReturnType<typeof directoryLocations> }
+const { locations } = Astro.props;
+---
+<details class="demo-panel directory-filters" id="directory-filter-panel">
+  <summary>Filtros<span id="directory-filter-count"></span></summary>
+  <div class="directory-filter-fields">
+    <LocationFilters locations={locations} />
+    <label for="directory-mode">Modalidad de atención
+      <select id="directory-mode" name="mode">
+        <option value="">Todas las modalidades</option>
+        {Object.entries(modeLabels).map(([key, label]) => <option value={key}>{label}</option>)}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Servicios confirmados</legend>
+      <div class="directory-service-options">
+        {Object.entries(serviceLabels).map(([key, label]) => (
+          <label><input type="checkbox" name="service" value={key} />{label}</label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+</details>
