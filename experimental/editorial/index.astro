@@ -1,0 +1,105 @@
+---
+import LabHead from "../../src/laboratorio/LabHead.astro";
+import { panelData } from "./data.ts";
+import { decisionLabels, proposalTypes } from "./model.ts";
+import "./panel.css";
+
+const data = panelData();
+const { proposals, stats, freshness } = data;
+const choices = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "es-CR"));
+const metrics = [
+  { value: proposals.length, label: "Propuestas", id: "all", icon: "▤" },
+  { value: proposals.filter(({ proposal }) => proposal.prioridad === "alta").length, label: "Prioridad alta", id: "high", icon: "↑" },
+  { value: freshness.filter((item) => item.estado === "desactualizada").length, label: "Campos desactualizados", id: "stale", icon: "◷" },
+  { value: freshness.filter((item) => item.estado === "sin-verificar").length, label: "Campos sin verificar", id: "unverified", icon: "?" },
+];
+---
+<!doctype html>
+<html lang="es-CR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel editorial · Vet24CR Laboratorio</title>
+    <LabHead />
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">+</span><strong>Vet24<span>CR</span></strong><span class="brand-divider"></span><span>Laboratorio</span></div>
+        <div class="toolbar">
+          <a class="directory" href="/experimental/">Directorio experimental</a>
+          <button id="theme" type="button" class="quiet" aria-label="Tema oscuro" aria-pressed="false"><span aria-hidden="true">◐</span> Tema</button>
+        </div>
+      </div>
+    </header>
+    <main class="shell" id="main" tabindex="-1">
+      <div class="hero">
+        <div>
+          <span class="badge simulation">Simulación local</span>
+          <h1>Panel editorial</h1>
+          <p>Revisa las propuestas de adquisición del catálogo experimental.</p>
+        </div>
+        <button id="export" type="button" class="quiet export" disabled><span aria-hidden="true">↓</span> Exportar JSON</button>
+      </div>
+      <p class="catalog-meta"><strong>{stats.organizations} organizaciones</strong> · <strong>{stats.branches} sucursales</strong> <span>· Corte LAB-06.0 <time datetime={data.meta.fecha}>{data.meta.fecha}</time></span></p>
+      <div class="metrics" aria-label="Indicadores del catálogo">
+        {metrics.map(({ value, label, id, icon }) => (
+          <button type="button" class="metric" data-metric={id}>
+            <span class={`metric-icon metric-${id}`} aria-hidden="true">{icon}</span>
+            <strong>{value}</strong>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <nav class="tabs" aria-label="Vistas editoriales">
+        <button type="button" data-view="inbox" aria-current="page">Bandeja <span>{proposals.length}</span></button>
+        <button type="button" data-view="freshness">Vigencia</button>
+        <button type="button" data-view="history">Historial <span id="history-count">0</span></button>
+      </nav>
+      <div id="notice" class="notice" role="status"></div>
+      <noscript><p>Activa JavaScript para revisar propuestas y guardar decisiones simuladas.</p></noscript>
+      <div id="inbox" class="workspace">
+        <section class="surface inbox" aria-labelledby="inbox-title">
+          <div class="section-pad">
+            <h2 id="inbox-title" tabindex="-1">Bandeja de propuestas</h2>
+            <label class="search-label" for="query">Buscar propuestas</label>
+            <input type="search" id="query" placeholder="Nombre, campo o evidencia" />
+            <details class="filter-panel">
+              <summary id="filters-title">Filtros</summary>
+              <div class="filters">
+                <div><label for="priority">Prioridad</label><select id="priority"><option value="">Todas</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
+                <div><label for="state">Estado</label><select id="state"><option value="">Todos</option>{Object.entries(decisionLabels).map(([key,value]) => <option value={key}>{value}</option>)}</select></div>
+                <div><label for="organization">Organización</label><select id="organization"><option value="">Todas</option>{choices(proposals.flatMap((item) => item.organizations)).map((value) => <option>{value}</option>)}</select></div>
+                <div><label for="province">Provincia</label><select id="province"><option value="">Todas</option>{choices(proposals.flatMap((item) => item.provinces)).map((value) => <option>{value}</option>)}</select></div>
+                <div><label for="type">Tipo</label><select id="type"><option value="">Todos</option>{Object.entries(proposalTypes).map(([key,value]) => <option value={key}>{value}</option>)}</select></div>
+                <button type="button" id="clear" class="quiet">Limpiar filtros</button>
+              </div>
+            </details>
+          </div>
+          <p id="match-count" role="status" class="match-count"></p>
+          <ul class="proposals" id="proposals"></ul>
+        </section>
+        <section class="surface detail" aria-label="Detalle de propuesta">
+          <button type="button" id="back" class="quiet back">← Volver a la bandeja</button>
+          <div id="detail"></div>
+        </section>
+      </div>
+      <section id="freshness" class="surface section-pad" aria-labelledby="freshness-title" hidden>
+        <h2 id="freshness-title" tabindex="-1">Cola de vigencia</h2>
+        <p class="muted">Orden de revisión del motor al corte del <time datetime={data.meta.fecha}>{data.meta.fecha}</time>.</p>
+        <div class="queue-filter"><label for="freshness-filter">Estado del campo</label><select id="freshness-filter"><option value="desactualizada">Desactualizado</option><option value="sin-verificar">Sin verificar</option><option value="proxima-revision">Próxima revisión</option><option value="vigente">Vigente</option><option value="">Todos</option></select></div>
+        <p id="freshness-count" class="muted" role="status"></p>
+        <ul class="records" id="freshness-list"></ul>
+      </section>
+      <section id="history" class="surface section-pad" aria-labelledby="history-title" hidden>
+        <h2 id="history-title" tabindex="-1">Historial de decisiones</h2>
+        <p class="muted">Registro simulado de este navegador.</p>
+        <ol class="records" id="history-list"></ol>
+      </section>
+      <footer><a href="/experimental/">Directorio experimental</a> · Vet24CR LAB-07.0</footer>
+    </main>
+    <template id="panel-data">{JSON.stringify(data)}</template>
+    <script>import "./client.ts";</script>
+  </body>
+</html>
