@@ -105,21 +105,124 @@ test("inspecciona campos vencidos y pendientes de verificar desde los indicadore
   await expect(queue.getByText("Última confirmación sin registro").first()).toBeVisible();
 });
 
-test("proyecta un alta sintética y explica los campos sin representación", async ({ page }) => {
-  await page.getByRole("searchbox").fill("clínica demo aurora");
-  await items(page).filter({ hasText: "Nueva organización" }).click();
-  await detail(page).getByRole("button", { name: "Vista previa de la ficha", exact: true }).click();
-  await expect(detail(page).getByRole("heading", { name: /Nicoya/ })).toBeVisible();
-  await expect(detail(page).getByText("Dirección por confirmar", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Exportar JSON" })).toBeDisabled();
-
+async function openByField(page: Page, search: string, field: string) {
   await page.getByRole("button", { name: /Bandeja 37/ }).click();
-  await page.getByRole("searchbox").fill("faro horario especial");
-  await items(page).filter({ hasText: "Horario especial" }).click();
-  await detail(page).getByRole("button", { name: "Vista previa de la ficha", exact: true }).click();
-  await expect(detail(page).getByText("Week no admite fechas especiales.")).toBeVisible();
+  await page.getByRole("searchbox").fill(search);
+  const proposal = items(page).filter({ has: page.getByText(field, { exact: true }) });
+  await expect(proposal).toHaveCount(1);
+  await proposal.click();
+}
+
+const preview = (page: Page) => detail(page).getByRole("button", { name: "Vista previa de la ficha", exact: true });
+const fieldData = (page: Page, field: string) =>
+  detail(page).locator(".preview-fields dt").getByText(field, { exact: true }).locator("xpath=following-sibling::dd[1]");
+
+test("proyecta un alta sintética con dirección y disponibilidad desconocidas", async ({ page }) => {
+  await openByField(page, "clínica demo aurora", "Nueva organización");
+  await preview(page).click();
+  await expect(detail(page).getByRole("heading", { name: /Nicoya/ })).toBeVisible();
+  await expect(fieldData(page, "Dirección")).toHaveText("Desconocido");
+  await expect(detail(page).locator(".preview-schedule-result")).toHaveText("Horario desconocido");
+  await expect(page.getByRole("button", { name: "Exportar JSON" })).toBeDisabled();
 });
 
+test("el cierre aceptado prevalece sobre la semana y respeta los límites del calendario", async ({ page }, info) => {
+  const accept = detail(page).getByRole("button", { name: "Aceptar", exact: true });
+  await openByField(page, "faro horario semanal", "Horario semanal");
+  await accept.click();
+  await openByField(page, "faro horario especial", "Horario especial");
+  await accept.click();
+  await openByField(page, "faro excepción temporal", "Excepción temporal");
+  await detail(page).getByText("Fuentes y evidencias (1)").click();
+  await expect(detail(page).getByText(/Aviso ficticio de la sucursal · comunicado-faro/)).toBeVisible();
+  await expect(detail(page).locator("blockquote")).toContainText("permanecerá cerrada");
+  await detail(page).getByLabel("Nota editorial").fill("Comunicado sintético verificado.");
+  await accept.click();
+  await expect(detail(page).getByText("Aceptada", { exact: true })).toBeVisible();
+  await preview(page).click();
+  const day = detail(page).getByLabel("Fecha de evaluación"), time = detail(page).getByLabel("Hora de evaluación");
+  const schedule = detail(page).locator(".preview-schedule-result");
+  await expect(day).toHaveValue("2026-12-24");
+  await expect(schedule).toHaveText("Cierre extraordinario");
+  await expect(fieldData(page, "Horario semanal")).toContainText("Jueves · 08:00–17:00");
+  await expect(fieldData(page, "Cierre extraordinario")).toContainText("Vigente hasta el 2027-01-02");
+  await expect(fieldData(page, "Cierre extraordinario")).toContainText("Aviso ficticio de la sucursal · Observación 2026-12-04");
+  await expect(fieldData(page, "Cierre extraordinario")).toContainText("Adquisición 2026-12-10");
+
+  const capture = process.env.VET24_EDITORIAL_CAPTURES;
+  if (capture && ["escritorio", "móvil"].includes(info.project.name)) {
+    await mkdir(capture, { recursive: true });
+    await schedule.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: join(capture, `${info.project.name === "móvil" ? "movil" : "escritorio"}-cierre.png`) });
+  }
+
+  await day.fill("2026-12-23");
+  await time.fill("11:59");
+  await expect(schedule).toHaveText("Abierto según horario registrado");
+  await time.fill("12:00");
+  await expect(schedule).toHaveText("Cerrado según horario registrado");
+  await expect(fieldData(page, "Horario especial")).toContainText("08:00–12:00");
+  await day.fill("2027-01-02");
+  await expect(schedule).toHaveText("Cierre extraordinario");
+  await day.fill("2027-01-04");
+  await expect(schedule).toHaveText("Abierto según horario registrado");
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar JSON" }).click();
+  const download = await downloadEvent;
+  const json = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(json.decisiones).toContainEqual({
+    propuesta: "actualizacion-horario:suc:clinica-faro/caribe:operacion.excepcion:c935c1ff",
+    decision: "aceptar", nota: "Comunicado sintético verificado.",
+  });
+  expect(json.historial).toHaveLength(3);
+
+  await detail(page).getByRole("link", { name: "Abrir ficha experimental actual" }).click();
+  await expect(page).toHaveURL(/\/experimental\/fichas\/clinica-faro\//);
+  await expect(page.getByRole("heading", { name: "Clínica Demo Faro" })).toBeVisible();
+  await page.getByRole("link", { name: /Buscar sucursales/ }).click();
+  await expect(page.getByRole("heading", { name: "Directorio veterinario experimental" })).toBeVisible();
+  await page.getByRole("link", { name: "Abrir panel editorial" }).click();
+  await expect(items(page)).toHaveCount(37);
+  await expect(page.getByRole("button", { name: "Historial 3" })).toBeVisible();
+});
+
+test("representa contactos, identidad y servicios ampliados con incertidumbre por campo", async ({ page }) => {
+  const accept = detail(page).getByRole("button", { name: "Aceptar", exact: true });
+  await openByField(page, "solsticio instagram", "Instagram");
+  await accept.click();
+  await openByField(page, "solsticio whatsapp", "WhatsApp");
+  await accept.click();
+  await openByField(page, "solsticio coordenadas", "Coordenadas");
+  await accept.click();
+  await openByField(page, "solsticio distrito", "Distrito");
+  await preview(page).click();
+  await expect(fieldData(page, "Instagram")).toContainText("@solsticio.demo");
+  await expect(fieldData(page, "WhatsApp")).toContainText("+506 0210-0099");
+  await expect(fieldData(page, "WhatsApp")).toContainText(/Plazo de vigencia hasta el/);
+  await expect(fieldData(page, "Coordenadas")).toContainText("10.2153, -83.7871");
+  await expect(fieldData(page, "Distrito")).toContainText("Guápiles");
+  await expect(fieldData(page, "Dirección")).toContainText("módulo Humedal");
+
+  await openByField(page, "cometa cuidados intensivos", "Cuidados intensivos");
+  await preview(page).click();
+  await expect(fieldData(page, "Cuidados intensivos")).toContainText("Confirmado");
+  await expect(fieldData(page, "Cuidados intensivos")).toContainText("Sitio web ficticio");
+
+  await openByField(page, "órbita atención 24/7 presencial", "Atención 24/7 presencial");
+  await accept.click();
+  await preview(page).click();
+  await expect(fieldData(page, "Presencial 24/7")).toContainText("No confirmado");
+  await expect(fieldData(page, "Presencial 24/7")).toContainText("Sin plazo de vigencia registrado");
+  await expect(detail(page).locator(".preview-schedule-result")).toHaveText("Atención bajo llamada");
+  await expect(detail(page).getByText("Atención 24/7 confirmada", { exact: true })).toHaveCount(0);
+  await expect(fieldData(page, "Facebook")).toContainText("@orbita.demo");
+
+  await openByField(page, "nube teléfono", "Teléfono");
+  await preview(page).click();
+  await expect(fieldData(page, "Sitio web")).toContainText("https://nube.vet24-demo.invalid");
+  await expect(fieldData(page, "Sitio web").getByRole("link")).toHaveCount(0);
+});
 
 test("accesibilidad en bandeja, comparación, vista previa, vigencia e historial", async ({ page }, info) => {
   const check = async () => {

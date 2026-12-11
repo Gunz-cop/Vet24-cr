@@ -235,3 +235,19 @@ footer { text-align: center; margin-top: .5rem; font-size: .81rem; }
   .comparison { grid-template-columns: 1fr; }
   .tabs { gap: 0 .15rem; }
 }
+.preview-branch > a { display: inline-flex; align-items: center; min-height: 44px; }
+.preview-group { margin-top: .9rem; }
+.preview-group h5, .preview-branch h5 { margin: 0; font-size: .98rem; }
+.preview-evidence { margin-top: .3rem; font-size: .81rem; }
+.preview-evidence p + p { margin-top: .16rem; }
+.preview-schedule { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 9px; }
+.preview-schedule-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; }
+.preview-schedule-inputs label { font-size: .87rem; font-weight: 650; }
+.preview-schedule-inputs input { display: block; width: 100%; min-width: 0; min-height: 44px; padding: .45rem .55rem; border: 1px solid var(--control); border-radius: 8px; color: var(--text); background: var(--surface); }
+.preview-schedule > p { margin-top: .45rem; font-size: .86rem; }
+.preview-schedule-result { margin-top: .55rem; }
+.preview-schedule-result p + p { margin-top: .3rem; }
+@media (max-width: 420px) {
+  .preview-fields { grid-template-columns: 1fr; gap: .3rem; }
+  .preview-fields dd { padding-bottom: .6rem; margin-bottom: .25rem; }
+}

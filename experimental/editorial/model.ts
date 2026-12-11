@@ -1,5 +1,6 @@
 import type { Decision, ElementoVigencia, Propuesta, TipoPropuesta } from "../../scripts/laboratorio/adquisicion/contratos.ts";
 import type { ResultadoMotor } from "../../scripts/laboratorio/adquisicion/motor.ts";
+import type { Politica } from "../../scripts/laboratorio/adquisicion/politica.ts";
 import type { Profile } from "../../src/laboratorio/fichas/model.ts";
 
 export const proposalTypes: Record<TipoPropuesta, string> = {
@@ -37,6 +38,7 @@ export interface EditorialProposal {
 
 export interface PanelData {
   meta: ResultadoMotor["meta"];
+  policy: Politica;
   profiles: readonly Profile[];
   stats: { organizations: number; branches: number };
   proposals: EditorialProposal[];

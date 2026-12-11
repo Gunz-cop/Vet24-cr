@@ -1,5 +1,7 @@
 import snapshot from "../../docs/laboratorio/lab-06-0/ejemplo/resultado.json";
 import index from "../../scripts/laboratorio/adquisicion/fixtures/catalogo/identificadores.json";
+import policyJson from "../../scripts/laboratorio/adquisicion/politica.json";
+import type { Politica } from "../../scripts/laboratorio/adquisicion/politica.ts";
 import { construirCatalogo } from "../../scripts/laboratorio/adquisicion/catalogo.ts";
 import { nombresEntidades } from "../../scripts/laboratorio/adquisicion/exportacion.ts";
 import { describir, etiqueta } from "../../scripts/laboratorio/adquisicion/propuestas.ts";
@@ -26,6 +28,7 @@ export function panelData(): PanelData {
   const unique = (values: string[]) => [...new Set(values)];
   return {
     meta: result.meta,
+    policy: policyJson satisfies Politica,
     profiles,
     stats: { organizations: catalog.length, branches: catalog.reduce((count, org) => count + org.sucursales.length, 0) },
     proposals: result.propuestas.map((proposal) => {

@@ -1,9 +1,9 @@
 import { revisar } from "../../scripts/laboratorio/adquisicion/revision.ts";
 import type { Decision } from "../../scripts/laboratorio/adquisicion/contratos.ts";
 import { normalizeSearch } from "../../src/laboratorio/directorio/filter.ts";
-import { statuses } from "../../src/laboratorio/fichas/model.ts";
+import { profilePath, sourceLabels, statuses, type Branch } from "../../src/laboratorio/fichas/model.ts";
 import { decisionLabels, freshnessLabels, proposalTypes, type EditorialProposal, type HistoryItem, type LocalReview, type PanelData } from "./model.ts";
-import { previewFields, previewFor } from "./preview.ts";
+import { evaluateSchedule, evaluationDay, organizationFields, previewFields, previewFor, type PreviewField } from "./preview.ts";
 
 const byId = <T extends Node = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", css = "") {
@@ -75,7 +75,7 @@ const freshFilter = byId<HTMLSelectElement>("freshness-filter");
 const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-view]"));
 const searchIndex = new Map(proposals.map((item) => [item.proposal.id, normalizeSearch([
   item.name, item.title, item.proposal.id, item.proposal.motivo, proposalTypes[item.proposal.tipo],
-  ...item.provinces, ...item.proposal.procedencia.flatMap((source) => [source.fuente, source.tipoFuente, source.evidencia]),
+  ...item.provinces, ...item.proposal.procedencia.flatMap((source) => [source.fuente, sourceLabels[source.tipoFuente], source.tipoFuente, source.evidencia]),
 ].join(" "))]));
 
 let selected: EditorialProposal | undefined;
@@ -193,7 +193,7 @@ function renderEvidence(item: EditorialProposal) {
   const list = node("ol", "", "records");
   for (const source of item.proposal.procedencia) {
     const row = node("li");
-    append(row, node("strong", `${source.tipoFuente} · ${source.fuente}`), node("blockquote", source.evidencia));
+    append(row, node("strong", `${sourceLabels[source.tipoFuente]} · ${source.fuente}`), node("blockquote", source.evidencia));
     const dates = node("p", "", "muted");
     append(dates, "Observación ", date(source.observadoEn), " · Adquisición ", date(source.adquiridoEn));
     append(row, dates, node("p", `${source.archivo} · ${source.regla}`, "muted"));
@@ -232,6 +232,82 @@ function record(item: EditorialProposal, decision: Decision["decision"]) {
   report(`${decisionLabels[decision]} en la simulación. Decisión registrada en el historial.`);
 }
 
+function renderPreviewFields(fields: PreviewField[]) {
+  const list = node("dl", "", "preview-fields");
+  for (const field of fields) {
+    const term = node("dt", field.label);
+    const value = node("dd");
+    append(value, badge(field.status));
+    if (field.expiredLabel) append(value, " ", badge(field.expiredLabel, "alta"));
+    if (field.value) append(value, node("p", field.value, "preview-value"));
+    const source = field.source;
+    if (source) {
+      const evidence = node("div", "", "preview-evidence muted");
+      const observed = node("p");
+      append(observed, sourceLabels[source.kind], " · Observación ", date(source.date));
+      append(evidence, observed);
+      if (source.acquired) {
+        const acquired = node("p");
+        append(acquired, "Adquisición ", date(source.acquired));
+        append(evidence, acquired);
+      }
+      if (source.validUntil) {
+        const expiry = node("p");
+        append(expiry, field.calendar ? "Vigente hasta el " : "Plazo de vigencia hasta el ", date(source.validUntil));
+        append(evidence, expiry);
+      } else {
+        append(evidence, node("p", "Sin plazo de vigencia registrado"));
+      }
+      if (source.reference) append(evidence, node("p", `Observación de origen · ${source.reference}`));
+      append(value, evidence);
+    }
+    append(list, term, value);
+  }
+  return list;
+}
+
+function scheduleControls(item: EditorialProposal, branches: readonly Branch[]) {
+  const controls = node("fieldset", "", "preview-schedule");
+  append(controls, node("legend", "Consultar horario en una fecha"));
+  const picker = node("div", "", "preview-schedule-inputs");
+  const day = node("input");
+  day.type = "date";
+  day.id = "preview-day";
+  day.min = data.meta.fecha;
+  day.value = evaluationDay(item, data.meta.fecha);
+  const time = node("input");
+  time.type = "time";
+  time.id = "preview-time";
+  time.value = "12:00";
+  for (const [label, input] of [["Fecha de evaluación", day], ["Hora de evaluación", time]] as const) {
+    const field = node("label", label);
+    field.htmlFor = input.id;
+    append(field, input);
+    append(picker, field);
+  }
+  const result = node("div", "", "preview-schedule-result");
+  result.setAttribute("role", "status");
+  function update() {
+    if (!day.value || !time.value || !day.validity.valid || !time.validity.valid) {
+      result.textContent = `Elige una fecha a partir del ${data.meta.fecha} y una hora válida.`;
+      return;
+    }
+    result.replaceChildren(...branches.map((branch) => {
+      const { state, label } = evaluateSchedule(branch, day.value, time.value);
+      const line = node("p");
+      if (branches.length > 1) append(line, node("strong", branch.name), " ");
+      append(line, badge(label, state === "closure" || state === "pending" ? "alta" : "category"));
+      return line;
+    }));
+  }
+  day.addEventListener("input", update);
+  time.addEventListener("input", update);
+  append(controls, picker, node("p", "Hora de Costa Rica. Los cambios de calendario se aplican al horario registrado.", "muted"), result);
+  update();
+  return controls;
+}
+
+
 function renderPreview(item: EditorialProposal, title: HTMLElement, intro: HTMLElement) {
   const draft = decisionStatus(item) === "pendiente" || decisionStatus(item) === "aceptar"
     ? candidateDecision(item, "aceptar") : undefined;
@@ -253,24 +329,31 @@ function renderPreview(item: EditorialProposal, title: HTMLElement, intro: HTMLE
     detail.replaceChildren(title, intro);
     return;
   }
-  append(intro, node("strong", output.profile.name));
+  const profile = output.profile;
+  append(intro, node("h4", profile.name));
+  const orgFields = organizationFields(profile, data.meta.fecha);
+  if (orgFields.length) {
+    const org = node("section", "", "preview-branch");
+    append(org, node("h5", "Datos de la organización"), renderPreviewFields(orgFields));
+    append(intro, org);
+  }
+  append(intro, scheduleControls(item, output.branches));
   for (const branch of output.branches) {
     const section = node("section", "", "preview-branch");
     append(section, node("h4", branch.name));
-    const fields = node("dl", "", "preview-fields");
-    for (const field of previewFields(branch)) {
-      const label = node("dt", field.label);
-      const value = node("dd");
-      append(value, badge(field.status));
-      if (field.value) append(value, node("p", field.value, "preview-value"));
-      if (field.source) {
-        const source = node("small", "", "muted");
-        append(source, field.source.kind, " · ", date(field.source.date));
-        append(value, source);
-      }
-      append(fields, label, value);
+    const originalProfile = data.profiles.find((candidate) => candidate.id === profile.id);
+    const originalBranch = originalProfile?.branches.find((candidate) => candidate.id === branch.id);
+    if (originalProfile && originalBranch) {
+      const link = node("a", "Abrir ficha experimental actual");
+      link.href = profilePath(originalProfile, originalBranch);
+      append(section, link);
     }
-    append(section, fields);
+    for (const { title: label, fields } of previewFields(branch, data.meta.fecha)) {
+      const group = node("section", "", "preview-group");
+      append(group, node("h5", label));
+      append(group, fields.length ? renderPreviewFields(fields) : node("p", "Sin canales registrados.", "muted"));
+      append(section, group);
+    }
     append(intro, section);
   }
   detail.replaceChildren(title, intro);
