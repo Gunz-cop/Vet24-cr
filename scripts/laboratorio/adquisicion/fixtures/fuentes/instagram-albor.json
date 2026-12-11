@@ -1,0 +1,6 @@
+{
+  "perfil": { "nombre": "Hospital Demo Albor", "usuario": "albor.demo", "biografia": "Hospital veterinario ficticio para pruebas.", "enlace": "https://albor.vet24-demo.invalid" },
+  "publicaciones": [
+    { "fecha": "2026-12-09", "sucursal": "Cordillera", "texto": "¡En Cordillera ampliamos! Horario: lunes a viernes 8:00 a.m. - 11:00 p.m., sábado 9:00 a.m. - 2:00 p.m." }
+  ]
+}

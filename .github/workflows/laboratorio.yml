@@ -4,7 +4,7 @@ on:
   push:
     branches: [feat/lab-vet24cr, fix/lab-04-5-consolidacion, fix/lab-04-7-artifact-security, laboratorio]
   pull_request:
-    branches: [laboratorio]
+    branches: [laboratorio, feat/lab-05-0-ficha-prototype, feat/lab-05-1-directorio-experimental, feat/lab-06-0-acquisition-engine, feat/lab-05-2-presentation-contract]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: 'false'
       CLOUDFLARE_CF_FETCH_ENABLED: 'false'
+      PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3001/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,11 +53,28 @@ jobs:
           npx --no-install wrangler d1 execute vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio --file scripts/laboratorio/seed.sql
           npx --no-install wrangler d1 execute vet24_db_laboratorio --config wrangler.laboratorio.toml --local --persist-to .wrangler-laboratorio --json --command "SELECT COUNT(*) AS n FROM admin_overrides WHERE clinic_slug = 'lab-clinica-sintetica'" | tee semilla.json
           grep -q '"n": 1' semilla.json
-      - run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Servir Chromium y WebKit en loopback
+        timeout-minutes: 5
+        env:
+          # Playwright 1.60.0 (package-lock.json) con ambos navegadores y sus bibliotecas.
+          PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
+        run: |
+          docker run --detach --name vet24-lab-browsers --init --network host --shm-size=1g \
+            --mount "type=bind,src=$PWD/node_modules,dst=/work/node_modules,readonly" --workdir /work \
+            "$PLAYWRIGHT_IMAGE" node node_modules/playwright/cli.js run-server --host 127.0.0.1 --port 3001
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3001/json >/dev/null
       - name: Playwright original
         run: npx --no-install playwright test --config playwright.laboratorio.config.ts --workers=1
       - name: Regresiones independientes con servidor nuevo
         run: npx --no-install playwright test --config docs/laboratorio/lab-04-6/playwright.config.ts --workers=1 browser.spec.ts
+      - name: Cerrar servidor de navegadores
+        if: always()
+        run: |
+          if docker container inspect vet24-lab-browsers >/dev/null 2>&1; then
+            docker logs vet24-lab-browsers
+            docker rm --force vet24-lab-browsers
+          fi
 
   bytes-windows:
     runs-on: windows-2025

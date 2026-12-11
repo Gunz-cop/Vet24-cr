@@ -9,7 +9,7 @@ validateBundle(config, readLabInputs("local"), folder);
 
 const runtime = new Miniflare(convertV4MiniflareOptions({
   host: "127.0.0.1",
-  port: 8797,
+  port: Number(process.env.VET24_LAB_TEST_PORT ?? 8797),
   cf: false,
   name: config.name,
   compatibilityDate: config.compatibility_date,

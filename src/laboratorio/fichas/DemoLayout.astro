@@ -1,0 +1,51 @@
+---
+import "../../styles/global.css";
+import LabHead from "../LabHead.astro";
+import LabBanner from "../LabBanner.astro";
+import "./demo.css";
+import { directoryPath } from "./model";
+
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="es-CR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>[LAB] {title} | Vet24CR</title>
+    <LabHead />
+    <script is:inline>
+      const savedTheme = localStorage.getItem("theme");
+      document.documentElement.classList.toggle("light", savedTheme === "light" ||
+        (savedTheme === null && matchMedia("(prefers-color-scheme: light)").matches));
+    </script>
+  </head>
+  <body class="ficha-demo">
+    <a class="demo-skip" href="#contenido">Saltar al contenido</a>
+    <header>
+      <LabBanner />
+      <div class="demo-width demo-topbar">
+        <a class="demo-brand" href={directoryPath} aria-label="Vet24CR · Directorio experimental">Vet<span>24</span><small> Costa Rica</small></a>
+        <button id="demo-theme" class="demo-control" type="button" aria-pressed="false">Tema claro</button>
+      </div>
+    </header>
+    <main class="demo-width demo-main" id="contenido" tabindex="-1">
+      <p class="demo-notice"><strong>Demostración con datos ficticios.</strong> Para buscar atención veterinaria real, <a href="/#directorio">consulta el directorio real</a>.</p>
+      <slot />
+    </main>
+    <footer class="demo-footer">
+      <div class="demo-width"><a href="/">Volver al inicio del laboratorio</a></div>
+    </footer>
+    <script>
+      const toggle = document.querySelector<HTMLButtonElement>("#demo-theme");
+      const root = document.documentElement;
+      toggle?.setAttribute("aria-pressed", String(root.classList.contains("light")));
+      toggle?.addEventListener("click", () => {
+        const light = root.classList.toggle("light");
+        toggle.setAttribute("aria-pressed", String(light));
+        localStorage.setItem("theme", light ? "light" : "dark");
+      });
+    </script>
+  </body>
+</html>

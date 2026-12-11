@@ -41,3 +41,4 @@ service-account.json
 /.wrangler-laboratorio*/
 /wrangler.laboratorio.remoto.json
 /dist-laboratorio.sha256
+/salida-lab-06/

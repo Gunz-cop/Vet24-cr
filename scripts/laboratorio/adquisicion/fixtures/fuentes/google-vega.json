@@ -1,0 +1,20 @@
+{
+  "nota": "Forma ficticia de un perfil de empresa en mapas. No reproduce ninguna API.",
+  "perfiles": [
+    {
+      "nombre": "Red Veterinaria Demo Vega — Muelle",
+      "telefono": "0208-0001",
+      "direccion": { "linea": "Complejo de Ensayo, módulo Muelle (ubicación ficticia)", "canton": "Puntarenas", "provincia": "Puntarenas" },
+      "horario": { "lunes": "24 horas", "martes": "24 horas", "miercoles": "24 horas", "jueves": "24 horas", "viernes": "24 horas", "sabado": "24 horas", "domingo": "24 horas" },
+      "actualizadoEn": "2026-11-25"
+    },
+    {
+      "nombre": "Vega Bahía",
+      "telefono": "0208-0002",
+      "direccion": { "linea": "Complejo de Ensayo, módulo Bahía (ubicación ficticia)", "canton": "Limón", "provincia": "Limón" },
+      "horario": { "lunes": "09:00-17:00", "martes": "09:00-17:00", "miercoles": "09:00-17:00", "jueves": "09:00-17:00", "viernes": "09:00-17:00", "sabado": "08:00-13:00", "domingo": "Cerrado" },
+      "descripcion": "Emergencias por WhatsApp 0208-0098.",
+      "actualizadoEn": "2026-11-25"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+---
+import ScheduleBadge from "../fichas/ScheduleBadge.astro";
+import StateBadge from "../fichas/StateBadge.astro";
+import { modeLabels } from "../fichas/schedule";
+import type { DirectoryEntry } from "./catalog";
+import Recency from "./Recency.astro";
+import ServiceSummary from "./ServiceSummary.astro";
+
+interface Props { entry: DirectoryEntry }
+const { profile, branch, href, filters } = Astro.props.entry;
+const { mode } = filters;
+const location = "value" in branch.location ? branch.location.value : null;
+const needsCall = mode === "on-call";
+---
+<li class="demo-panel directory-card" data-directory-entry={JSON.stringify(filters)}>
+  <div class="directory-card-title">
+    <h3>{profile.name}</h3>
+    <p><strong>{branch.name}</strong>{profile.branches.length > 1 && <span> · {profile.branches.length} sucursales</span>}</p>
+    <p class="directory-place">
+      {location ? <>{location.canton}, {location.province}</> : "Ubicación sin confirmar"}
+      {location && branch.location.state !== "confirmed" && <StateBadge state={branch.location.state} />}
+    </p>
+  </div>
+  <div class="directory-attention">
+    <p class="directory-mode">{modeLabels[mode]}</p>
+    <ScheduleBadge branch={branch} />
+    {needsCall && <p class="directory-call">Llama antes de trasladarte.</p>}
+  </div>
+  <ServiceSummary services={branch.services} />
+  <div class="directory-card-footer">
+    <Recency date={branch.lastVerified} />
+    <a class="demo-control directory-profile-link" href={href} aria-label={`Ver ficha de ${profile.name} · ${branch.name}`}>Ver ficha <span aria-hidden="true">→</span></a>
+  </div>
+</li>

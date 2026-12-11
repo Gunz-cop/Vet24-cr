@@ -1,0 +1,14 @@
+{
+  "nota": "Forma ficticia de un perfil de empresa en mapas. No reproduce ninguna API.",
+  "perfiles": [
+    {
+      "nombre": "Hospital Demo Albor - Cordillera",
+      "telefono": "0202-0002",
+      "sitioWeb": "albor.vet24-demo.invalid",
+      "direccion": { "linea": "Complejo de Ensayo, módulo Cordillera (ubicación ficticia)", "canton": "La Unión", "provincia": "Cartago" },
+      "coordenadas": { "lat": 9.9071, "lng": -83.9852 },
+      "horario": { "lunes": "08:00-22:00", "martes": "08:00-22:00", "miercoles": "08:00-22:00", "jueves": "08:00-22:00", "viernes": "08:00-22:00", "sabado": "09:00-18:00", "domingo": "Cerrado" },
+      "actualizadoEn": "2026-10-15"
+    }
+  ]
+}

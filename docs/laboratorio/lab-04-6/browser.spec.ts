@@ -38,7 +38,7 @@ test("tráfico OSM en escritorio, sin descargar teselas", async ({ page, baseURL
     return route.abort();
   });
   await page.goto("/provincia/heredia/");
-  const isTile = (url: string) => /^https:\/\/[abc]\.tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(url);
+  const isTile = (url: string) => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(url);
   await expect.poll(() => external.some(isTile), { timeout: 8000 }).toBe(true);
   console.log(JSON.stringify({
     browser: info.project.name,

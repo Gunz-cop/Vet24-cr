@@ -1,0 +1,22 @@
+---
+import { cantonKey, directoryLocations } from "./catalog";
+
+interface Props { locations: ReturnType<typeof directoryLocations> }
+const { locations } = Astro.props;
+---
+<div class="directory-location-fields">
+  <label for="directory-province">Provincia
+    <select id="directory-province" name="province">
+      <option value="">Todas las provincias</option>
+      {locations.map(({ province }) => <option value={province}>{province}</option>)}
+    </select>
+  </label>
+  <label for="directory-canton">Cantón
+    <select id="directory-canton" name="canton">
+      <option value="">Todos los cantones</option>
+      {locations.map(({ province, cantons }) => cantons.map((canton) => (
+        <option value={cantonKey(province, canton)} data-province={province}>{canton}</option>
+      )))}
+    </select>
+  </label>
+</div>

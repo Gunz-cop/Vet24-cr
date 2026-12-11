@@ -1,0 +1,15 @@
+---
+import { serviceLabels, statuses, type Branch, type Service } from "../fichas/model";
+
+interface Props { services: Branch["services"] }
+const { services } = Astro.props;
+const priority = ["emergency", "nightStaff", "hospitalization", "exotic"] as const satisfies readonly Service[];
+---
+<dl class="directory-services">
+  {priority.map((service) => (
+    <div>
+      <dt>{serviceLabels[service]}</dt>
+      <dd data-claim={services[service].state}>{statuses[services[service].state].label}</dd>
+    </div>
+  ))}
+</dl>
