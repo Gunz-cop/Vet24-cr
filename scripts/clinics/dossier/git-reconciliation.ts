@@ -140,10 +140,10 @@ export function fixtureGitReconciliation(options: {
       return result('reconcile_required', row.reason, row.observation);
     }
     const everVerified = flags.everVerified;
-    // H42: once the right to send was consumed, nothing is observed outside a phase owned by THIS
+    // H42: once a send was possible, nothing is observed outside a phase owned by THIS
     // attempt. Adverse evidence whose negative (witness) and compensation (journal) were both lost
     // leaves the phase open, and a phase somebody else left open is never confirmed over.
-    const observer = row.ref_attempted || flags.dispatchConsumed ? randomUUID() : null;
+    const observer = row.ref_attempted ? randomUUID() : null;
     if (observer) {
       let opened = false;
       try { opened = await witness.beginObservation(row.fixture_id, observer); } catch {}

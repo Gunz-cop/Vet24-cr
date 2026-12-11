@@ -2,7 +2,8 @@ import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {mkdirSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {faultyD1, freshD1} from '../helpers/dossier-backend.ts';
 import {d1DatabaseClock} from '../../scripts/clinics/dossier/d1.ts';
 import {createContinuityStore, exportContinuity, memoryContinuityWitness, readContinuity, restoreContinuityStore,
@@ -60,11 +61,16 @@ async function history(repo: Repo, witness: MemoryContinuityWitness = memoryCont
   const request = {operationId: randomUUID(), slug, dossierId};
   const run = (extra: Partial<Parameters<typeof fixtureGitReconciliation>[0]> = {}) =>
     fixtureGitReconciliation({continuity: cs, git: repo.target, editor, ...extra})(request);
+  const revoke = async () => {
+    const {entries, revision} = await cs.store.read(editor, dossierId, now);
+    await cs.store.append(editor, dossierId, {kind: 'decision', candidateId: entries.find(e => e.kind === 'candidate')!.id,
+      outcome: 'reject', reviewRef: 'review-h42-revocation'}, now, {expectedRevision: revision});
+  };
   const row = () => fixtureGitJournal(cs.db).get(repo.target.fixtureId);
   const expire = () => cs.db.prepare('UPDATE dossier_git_fixture_operations SET lease_until=0').run();
   const flags = () => witness.inspect().fixtures[repo.target.fixtureId];
   const ref = 'refs/heads/vet24-sim-' + createHash('sha256').update('vet24:sim-ref:v1\0' + request.operationId).digest('hex');
-  return {raw, witness, cs, request, run, row, expire, flags, ref, receipt: ref.replace('refs/heads/', 'refs/vet24-fixture-receipts/')};
+  return {raw, witness, cs, request, run, revoke, row, expire, flags, ref, receipt: ref.replace('refs/heads/', 'refs/vet24-fixture-receipts/')};
 }
 const neverSends = (repo: Repo): GitTarget => ({...repo.target, async stageRef() { assert.fail('second dispatch'); }});
 const spent = {status: 'reconcile_required', reason: 'dispatch', observation: 'unobserved', authorization: 'not_granted'};
@@ -172,6 +178,13 @@ test('H42 R07 (P1-A): una marca ilegible no se interpreta como fixture sin usar'
   const f = await history(repo);
   const git: GitTarget = {...neverSends(repo), async dispatchClaimed() { throw new GitFixtureFault('unavailable'); }};
   assert.deepEqual([(await f.run({git})).status, await f.row(), refs()], ['reconcile_required', null, before]);
+  // The real adapter: something that is not a readable mark occupies its name.
+  mkdirSync(join(repo.directory, 'vet24-fixture-dispatch'));
+  await assert.rejects(async () => repo.target.dispatchClaimed(), {kind: 'unavailable'});
+  assert.deepEqual([(await f.run()).status, await f.row(), refs()], ['reconcile_required', null, before]);
+  // And a claim that cannot even be written is unknown, never granted.
+  repo.dispose();
+  await assert.rejects(async () => repo.target.claimDispatch(f.request.operationId), {kind: 'outcome_unknown'});
 });
 
 // ------------------------------------------------------------------ C2 (H41 P1-B): the owned observation phase
@@ -206,7 +219,7 @@ test('H42 R08 (P1-B): tras verified, una divergencia sin negativo ni compensaci�
 });
 
 test('H42 R09 (P1-B, variante): lo mismo en la primera observación tras el envío, antes de cualquier confirmación', async t => {
-  for (const lost of ['tip', 'base', 'objects'] as const) {
+  for (const lost of ['tip', 'base', 'objects', 'dossier'] as const) {
     const {repo, git} = repository(t);
     const s = silenced();
     const f = await history(repo, s.witness);
@@ -224,6 +237,7 @@ test('H42 R09 (P1-B, variante): lo mismo en la primera observación tras el env�
         git('update-ref', 'refs/heads/fixture-base', moved());
         restore = () => { git('update-ref', 'refs/heads/fixture-base', plan.baseCommit); };
       }
+      if (lost === 'dossier') await f.revoke();
       s.down(true);
     }, async observeObjects(plan) {
       return lost === 'objects' && git('for-each-ref', f.receipt) ? 'incomplete' : repo.target.observeObjects(plan);
@@ -233,7 +247,7 @@ test('H42 R09 (P1-B, variante): lo mismo en la primera observación tras el env�
     const db = faultyD1(f.cs.db, {batch: sql => sql[0].includes('SET state=') && ++advances > 3
       ? {replace: 1, sql: 'INSERT INTO dossier_git_fixture_events (fixture_id) VALUES (NULL)'} : 'pass'});
     assert.equal((await f.run({git: target, db})).status, 'reconcile_required', lost);
-    assert.deepEqual([(await f.row())!.state, f.flags().negative, f.flags().everVerified], ['ref_pending', null, false], lost);
+    assert.deepEqual([(await f.row())!.state, f.flags().negative, f.flags().everVerified, f.flags().observing], ['ref_pending', null, false, true], lost);
     s.down(false);
     restore();
     await f.expire();
@@ -292,6 +306,12 @@ test('H42 R11 (P1-B): una fase abierta por otra ejecución bloquea aunque Git co
   assert.equal(await f.witness.beginObservation(id, 'mia'), true);
   await f.witness.markNegative(id, 'receipt_lost');
   await rejects(async () => f.witness.endObservation(id, 'mia'));
+  await rejects(async () => f.witness.markVerified(id, operationId, 'mia'));
+  // Quarantined without an open phase: no phase is opened either.
+  const quarantined = randomUUID();
+  await f.witness.bindFixture(quarantined, {storeId: f.cs.storeId, operationId, intentDigest: 'c'.repeat(64)});
+  await f.witness.markNegative(quarantined, 'base_diverged');
+  assert.equal(await f.witness.beginObservation(quarantined, 'mia'), false);
   assert.equal(f.flags().observing, true, 'a negative never reopens the fixture');
 });
 
