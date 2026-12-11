@@ -13,7 +13,7 @@ Son límites de alcance aceptados para planificar. No son hallazgos de H42.2 ni 
 | **L2** | Sin horarios, disponibilidad ni servicios | Esos apartados siguen con los datos de LAB-05.0 | Ampliación futura de F4 |
 | **L3** | El contrato de presentación no tiene enlaces web ni sociales | Lo único que F4 puede proponer no se puede mostrar | Contrato de LAB-05.0 |
 | **L4** | Capacidad limitada del expediente | No cabe el catálogo completo; un expediente lleno deja de proponer | Diseño previo a producción |
-| **L5** | Prueba E2E de cercanía inestable | Puede fallar la CI sin relación con F4 | Sitio principal, tarea propia |
+| **L5** | Prueba E2E de cercanía: **pendiente de diagnóstico funcional** | Puede indicar un orden incorrecto en el sitio y hacer fallar la CI | Sitio principal, tarea propia |
 
 ## L1 · Contactos y ubicación
 
@@ -45,7 +45,7 @@ Un expediente saturado no deja salir ninguna propuesta: falla cerrado. El catál
 
 `tests/e2e/tier1-features.spec.ts:53` comprueba que las clínicas se ordenan por distancia. En las dos CI de la rama H42.1 ([48693722769](https://github.com/Gunz-cop/Vet24-cr/actions/runs/48693722769) y [48695146586](https://github.com/Gunz-cop/Vet24-cr/actions/runs/48695146586)) falló al primer intento y pasó al reintentar. Los valores son idénticos en ambas: una tarjeta a 78,7 km aparecía antes que otra a 3,7 km.
 
-**Causa sin diagnosticar.** H42.1 no cambia `src/` ni las pruebas E2E. Puede ser una lectura prematura de la prueba o un defecto real de ordenación; hasta saberlo, no debe descartarse como simple ruido.
+**Estado: pendiente de diagnóstico funcional.** No se clasifica como intermitencia inocua: pasar al reintentar no demuestra que el orden sea correcto. Puede ser una lectura prematura de la prueba o un defecto real de ordenación. H42.1 no cambia `src/` ni las pruebas E2E, y tampoco investigó la causa.
 
 ## Decisiones aceptadas
 
