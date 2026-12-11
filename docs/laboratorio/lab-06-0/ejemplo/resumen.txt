@@ -129,7 +129,7 @@ PRIORIDAD BAJA
   [Pendiente de confirmar] Red Veterinaria Demo Vega · Bahía — WhatsApp
 
 VIGENCIA DEL CATÁLOGO (30 sucursales, campos seguidos por sucursal)
-  vigente 280 · próxima revisión 0 · desactualizado 8 · sin verificar 72
+  vigente 284 · próxima revisión 0 · desactualizado 8 · sin verificar 68
   Sucursales con información desactualizada: Clínica Demo Faro · Sede Caribe
   Primeros elementos de la cola de revisión:
     Clínica Demo Faro · Sede Caribe — atención de emergencias: desactualizado
@@ -143,8 +143,7 @@ VIGENCIA DEL CATÁLOGO (30 sucursales, campos seguidos por sucursal)
 
 REVISIÓN EDITORIAL SIMULADA
   aceptadas 11 · rechazadas 1 · aplazadas 1 · pendientes 24
-  Proyección en memoria: 9 cambio(s) sobre una copia de las fichas; 2 sin representación en el contrato de presentación.
-    actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384: El contrato solo prevé «Línea de atención» y «Correo» (F4 L1).
+  Proyección en memoria: 10 cambio(s) sobre una copia de las fichas; 1 sin representación en el contrato de presentación.
     posible-duplicidad:cand:org:helios@santa-ana ~ org:clinica-helio:-:27699910: Las fusiones no se automatizan: se ejecutan a mano tras la revisión.
 
 Ninguna ficha real se modificó. H-11 abierta · authorization: not_granted.

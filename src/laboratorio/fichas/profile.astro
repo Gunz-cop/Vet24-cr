@@ -2,12 +2,16 @@
 import type { GetStaticPaths } from "astro";
 import DemoLayout from "./DemoLayout.astro";
 import StateBadge from "./StateBadge.astro";
+import Attention from "./Attention.astro";
+import CalendarChanges from "./CalendarChanges.astro";
+import ContactList from "./ContactList.astro";
+import Identity from "./Identity.astro";
 import Verification from "./Verification.astro";
 import WeeklyHours from "./WeeklyHours.astro";
 import { getExperimentalProfiles } from "../directorio/provider";
 import ScheduleBadge from "./ScheduleBadge.astro";
 import { displayMode } from "./schedule";
-import { demoPath, directoryPath, profilePath, serviceLabels, serviceText, type Branch, type Profile, type Service } from "./model";
+import { additionalServiceLabels, claimValue, demoPath, directoryPath, profilePath, serviceLabels, serviceText, type Branch, type Profile, type Service } from "./model";
 
 export const prerender = true;
 export const getStaticPaths = (() => getExperimentalProfiles().flatMap((profile) => profile.branches.map((branch) => ({
@@ -18,11 +22,14 @@ export const getStaticPaths = (() => getExperimentalProfiles().flatMap((profile)
 interface Props { profile: Profile; branch: Branch }
 const { profile, branch } = Astro.props;
 const { availability, contacts, location, services } = branch;
-const locationValue = "value" in location ? location.value : null;
+const locationValue = claimValue(location);
 const confirmedAvailability = availability.state === "confirmed" && displayMode(branch) !== "incomplete" ? availability.value : null;
 const historicAvailability = availability.state === "outdated" ? availability.value : null;
-const currentContacts = contacts.state === "confirmed" ? contacts.value : [];
-const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergency");
+const hasCurrentContact = [...contacts, ...profile.contacts].some(({ claim }) => claim.state === "confirmed");
+const serviceTiles = [
+  ...(Object.keys(services) as Service[]).filter((key) => key !== "emergency").map((key) => ({ label: serviceLabels[key], claim: services[key] })),
+  ...branch.additionalServices.map(({ service, claim }) => ({ label: additionalServiceLabels[service], claim })),
+];
 ---
 <DemoLayout title={`${profile.name} · ${branch.name}`}>
   <nav class="demo-profile-nav" aria-label="Fichas experimentales">
@@ -37,7 +44,7 @@ const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergen
       {locationValue && <span>{locationValue.canton}, {locationValue.province}</span>}
       {location.state !== "confirmed" && <StateBadge state={location.state} />}
     </p>
-    <p class="demo-address">{locationValue?.address ?? "Ubicación sin datos disponibles."}</p>
+    <p class="demo-address">{claimValue(branch.address) ?? "Dirección sin datos disponibles."}</p>
   </div>
 
   {profile.branches.length > 1 && (
@@ -70,41 +77,37 @@ const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergen
       </div>
       <WeeklyHours hours={branch.hours} />
       <ScheduleBadge branch={branch} />
+      <CalendarChanges calendar={branch.calendar} />
       <p class="demo-muted demo-schedule-note">Confirma la disponibilidad antes de trasladarte.</p>
     </section>
     <section class="demo-panel demo-contact" aria-labelledby="contact-title">
-      <div class="demo-label-row">
-        <h2 id="contact-title">Contacto simulado</h2>
-        <StateBadge state={contacts.state} />
-      </div>
-      {currentContacts.length > 0 ? (
-        <dl>
-          {currentContacts.map(({ channel, display }) => <div><dt>{channel}</dt><dd>{display}</dd></div>)}
-        </dl>
-      ) : <p class="demo-muted">No hay canales vigentes registrados.</p>}
-      {contacts.state === "outdated" && (
-        <ul class="demo-muted">
-          {contacts.value.map(({ channel, display }) => <li>Registro anterior ({channel.toLowerCase()}): {display}</li>)}
-        </ul>
-      )}
+      <h2 id="contact-title">Contacto simulado</h2>
+      <p class="demo-muted">Canales ficticios: no inician llamadas, mensajes ni visitas.</p>
+      {!hasCurrentContact && <p class="demo-muted">No hay canales vigentes registrados.</p>}
+      <ContactList title="Sucursal" contacts={contacts} />
+      <ContactList title="Organización" contacts={profile.contacts} />
       <a class="demo-evidence-link" href="#verificacion">Ver procedencia y pendientes ↓</a>
     </section>
+    <Attention attention={branch.attention} />
   </div>
 
   <div class="demo-profile-bottom">
     <section class="demo-services" aria-labelledby="services-title">
       <h2 id="services-title">Servicios de la sucursal</h2>
       <ul class="demo-service-grid">
-        {serviceTiles.map(([key, claim]) => (
+        {serviceTiles.map(({ label, claim }) => (
           <li class="demo-panel demo-service">
-            <h3>{serviceLabels[key as Service]}</h3>
+            <h3>{label}</h3>
             <StateBadge state={claim.state} />
             <p class="demo-muted">{serviceText(claim)}</p>
           </li>
         ))}
       </ul>
     </section>
-    <Verification branch={branch} organization={profile.name} />
+    <div class="demo-side">
+      <Identity profile={profile} branch={branch} />
+      <Verification profile={profile} branch={branch} />
+    </div>
   </div>
 </DemoLayout>
 <script>

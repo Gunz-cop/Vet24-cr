@@ -1,18 +1,37 @@
 ---
 import StateBadge from "./StateBadge.astro";
-import { formatDate, serviceLabels, statuses, type Branch, type Claim, type Service } from "./model";
+import {
+  additionalServiceLabels, attentionLabels, calendarLabels, contactLabels, formatDate, formatRange, serviceLabels, sourceLabels, statuses,
+  type Attention, type Branch, type Claim, type Contact, type Profile, type Service,
+} from "./model";
 
-interface Props { branch: Branch; organization: string }
-const { branch, organization } = Astro.props;
-const fields: [string, Claim<unknown>][] = [
-  ["Ubicación", branch.location],
-  ["Disponibilidad de atención", branch.availability],
+interface Props { profile: Profile; branch: Branch }
+const { profile, branch } = Astro.props;
+type Field = [label: string, claim: Claim<unknown>];
+const contactFields = (contacts: readonly Contact[], owner: string): Field[] => contacts.length
+  ? contacts.map(({ channel, name, claim }): Field => [`${name ?? contactLabels[channel]} · ${owner}`, claim])
+  : [[`Canales de contacto · ${owner}`, { state: "unknown" }]];
+const fields: Field[] = [
+  ...profile.aliases.map((claim): Field => ["Nombre comercial alternativo", claim]),
+  ...contactFields(profile.contacts, "organización"),
+  ["Provincia y cantón", branch.location],
+  ["Distrito", branch.district],
+  ["Dirección", branch.address],
+  ["Coordenadas", branch.coordinates],
+  ["Modalidad de atención", branch.availability],
+  ...(Object.keys(attentionLabels) as Attention[]).map((key): Field => [attentionLabels[key].label, branch.attention[key]]),
   ["Horarios semanales", branch.hours],
-  ["Canales de contacto", branch.contacts],
-  ...Object.entries(branch.services).map(([key, claim]): [string, Claim<unknown>] => [serviceLabels[key as Service], claim]),
+  ...branch.calendar.map((claim): Field => "value" in claim && claim.value
+    ? [`${calendarLabels[claim.value.kind]} · ${formatRange(claim.value.from, claim.value.to)}`, claim] : ["Cambio con fecha", claim]),
+  ...contactFields(branch.contacts, "sucursal"),
+  ...Object.entries(branch.services).map(([key, claim]): Field => [serviceLabels[key as Service], claim]),
+  ...branch.additionalServices.map(({ service, claim }): Field => [additionalServiceLabels[service], claim]),
 ];
+// Un cambio con fecha que ya terminó no necesita verificarse de nuevo.
+const changes = new Set<Claim<unknown>>(branch.calendar);
 const statusKeys = Object.keys(statuses) as (keyof typeof statuses)[];
-const pending = fields.filter(([, claim]) => ["unconfirmed", "unknown", "outdated"].includes(claim.state));
+const pending = fields.filter(([, claim]) => claim.state === "unconfirmed" || claim.state === "outdated");
+const unknown = fields.filter(([, claim]) => claim.state === "unknown");
 ---
 <section class="demo-panel demo-verification" id="verificacion" aria-labelledby="verification-title">
   <h2 id="verification-title">Información verificada</h2>
@@ -21,21 +40,25 @@ const pending = fields.filter(([, claim]) => ["unconfirmed", "unknown", "outdate
     {branch.lastVerified ? <time datetime={branch.lastVerified}>{formatDate(branch.lastVerified)}</time> : <strong>Sin fecha confirmada</strong>}
   </p>
 
+  <p class="demo-expired" data-expired-summary hidden></p>
+
   <details class="demo-disclosure" open>
     <summary>Pendiente de confirmar</summary>
-    {pending.length > 0 ? (
+    {pending.length + unknown.length > 0 ? (
       <ul class="demo-evidence">
         {pending.map(([label, claim]) => <li><strong>{label}</strong> <StateBadge state={claim.state} /></li>)}
+        {unknown.length > 0 && <li><StateBadge state="unknown" /> <span>{unknown.map(([label]) => label).join(", ")}</span></li>}
       </ul>
     ) : <p class="demo-muted">La sucursal tiene una respuesta documentada para todos los campos.</p>}
   </details>
 
   <details class="demo-disclosure">
     <summary>Procedencia por campo</summary>
+    <p class="demo-muted">Cada dato indica su fuente, su fecha y hasta cuándo se considera vigente.</p>
     <dl class="demo-evidence">
       <div>
         <dt>Organización y sucursal</dt>
-        <dd><StateBadge state="confirmed" /><span>Ficha sintética de {organization} · {branch.name}</span></dd>
+        <dd><StateBadge state="confirmed" /><span>Ficha sintética de {profile.name} · {branch.name}</span></dd>
       </div>
       {fields.map(([label, claim]) => (
         <div>
@@ -43,7 +66,15 @@ const pending = fields.filter(([, claim]) => ["unconfirmed", "unknown", "outdate
           <dd>
             <StateBadge state={claim.state} />
             {"source" in claim ? (
-              <span>{claim.source.kind} · <time datetime={claim.source.date}>{formatDate(claim.source.date)}</time></span>
+              <>
+                <span>{sourceLabels[claim.source.kind]} · <time datetime={claim.source.date}>{formatDate(claim.source.date)}</time></span>
+                {claim.source.acquired && <span>Obtenido el <time datetime={claim.source.acquired}>{formatDate(claim.source.acquired)}</time></span>}
+                {claim.source.validUntil && (
+                  <span data-until={claim.source.validUntil} data-past={changes.has(claim) ? "finalizado" : "vencido"} data-claim-state={changes.has(claim) ? undefined : claim.state}>
+                    {changes.has(claim) ? "Vigente hasta que termine" : "Plazo de vigencia"}: <time datetime={claim.source.validUntil}>{formatDate(claim.source.validUntil)}</time>
+                  </span>
+                )}
+              </>
             ) : <span>Sin fuente registrada</span>}
           </dd>
         </div>
@@ -60,3 +91,20 @@ const pending = fields.filter(([, claim]) => ["unconfirmed", "unknown", "outdate
     </dl>
   </details>
 </section>
+<script>
+  import { isPast } from "./schedule";
+
+  // La ficha es estática: los plazos se comparan con la fecha de consulta. El estado registrado no cambia.
+  let expired = 0;
+  for (const element of document.querySelectorAll<HTMLElement>("[data-until]")) {
+    if (!isPast(element.dataset.until!)) continue;
+    element.append(` · ${element.dataset.past}`);
+    if (element.dataset.claimState === "confirmed" || element.dataset.claimState === "not-offered") expired++;
+  }
+  const summary = document.querySelector<HTMLElement>("[data-expired-summary]");
+  if (summary && expired) {
+    summary.textContent = expired === 1 ? "1 dato superó su plazo de vigencia y debe verificarse de nuevo."
+      : `${expired} datos superaron su plazo de vigencia y deben verificarse de nuevo.`;
+    summary.hidden = false;
+  }
+</script>

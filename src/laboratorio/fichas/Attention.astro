@@ -1,0 +1,21 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { attentionLabels, serviceText, type Attention, type Branch } from "./model";
+
+interface Props { attention: Branch["attention"] }
+const { attention } = Astro.props;
+---
+<section class="demo-services" aria-labelledby="attention-title">
+  <h2 id="attention-title">Cómo atiende la sede</h2>
+  <p class="demo-muted">El horario y la modalidad no garantizan que haya alguien disponible. Cada dato se verifica por separado.</p>
+  <ul class="demo-service-grid">
+    {(Object.keys(attentionLabels) as Attention[]).map((key) => (
+      <li class="demo-panel demo-service" data-attention={key}>
+        <h3>{attentionLabels[key].label}</h3>
+        <StateBadge state={attention[key].state} />
+        <p>{serviceText(attention[key])}</p>
+        <p class="demo-muted">{attentionLabels[key].detail}</p>
+      </li>
+    ))}
+  </ul>
+</section>

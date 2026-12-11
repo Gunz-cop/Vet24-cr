@@ -1,0 +1,25 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { calendarLabels, formatRange, type Branch } from "./model";
+
+interface Props { calendar: Branch["calendar"] }
+const changes = Astro.props.calendar.flatMap((claim) => "value" in claim && claim.value ? [{ state: claim.state, ...claim.value }] : []);
+---
+{changes.length > 0 && (
+  <section class="demo-calendar" aria-labelledby="calendar-title">
+    <h3 id="calendar-title">Cambios con fecha</h3>
+    <p class="demo-muted">No sustituyen el horario semanal.</p>
+    <ul>
+      {changes.map(({ state, kind, from, to, hours, detail }) => (
+        <li data-change={kind}>
+          <p><strong>{calendarLabels[kind]}</strong> <StateBadge state={state} /></p>
+          <p>
+            <span data-until={to} data-past="finalizado">{formatRange(from, to)}</span>
+            {kind !== "closure" && <> · {hours ?? "Horario sin precisar"}</>}
+          </p>
+          <p class="demo-muted">{detail}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

@@ -1,0 +1,26 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { claimValue, formatCoordinates, statuses, type Branch, type Claim, type Profile } from "./model";
+
+interface Props { profile: Profile; branch: Branch }
+const { profile, branch } = Astro.props;
+const coordinates = claimValue(branch.coordinates);
+const rows: [string, Claim<unknown>, string | null][] = [
+  ...profile.aliases.map((claim): [string, Claim<unknown>, string | null] => ["También conocida como", claim, claimValue(claim)]),
+  ["Distrito", branch.district, claimValue(branch.district)],
+  ["Coordenadas", branch.coordinates, coordinates && formatCoordinates(coordinates)],
+];
+---
+<section class="demo-panel demo-contact" aria-labelledby="identity-title">
+  <h2 id="identity-title">Identidad y ubicación</h2>
+  <dl>
+    {rows.map(([label, claim, value]) => (
+      <div>
+        <dt>{label} <StateBadge state={claim.state} /></dt>
+        <dd class:list={[claim.state !== "confirmed" && "demo-muted"]}>{value ?? statuses[claim.state].detail}</dd>
+      </div>
+    ))}
+    <div><dt>Identificador de la organización</dt><dd><code>{profile.id}</code></dd></div>
+    <div><dt>Identificador de la sucursal</dt><dd><code>{branch.id}</code></dd></div>
+  </dl>
+</section>

@@ -12,7 +12,7 @@ import { AlmacenMemoria, ProveedorFixtures } from "../../scripts/laboratorio/adq
 import { CatalogoExperimental, construirCatalogo } from "../../scripts/laboratorio/adquisicion/catalogo.ts";
 import { demostracion } from "../../scripts/laboratorio/adquisicion/cli.ts";
 import { contrastar } from "../../scripts/laboratorio/adquisicion/contraste.ts";
-import { tiposPropuesta } from "../../scripts/laboratorio/adquisicion/contratos.ts";
+import { tiposFuente, tiposPropuesta } from "../../scripts/laboratorio/adquisicion/contratos.ts";
 import { reglasTexto } from "../../scripts/laboratorio/adquisicion/extraccion/texto-libre.ts";
 import { normalizarCanton } from "../../scripts/laboratorio/adquisicion/geografia.ts";
 import { identificar, similitudNombres } from "../../scripts/laboratorio/adquisicion/identidad.ts";
@@ -266,7 +266,7 @@ const vigencia = (fecha, p = politica) => ejecutar({
 const elemento = (v, entidad, campo) => v.cola.find((x) => x.entidad === entidad && x.campo === campo)?.estado ?? "vigente";
 
 test("clasifica vigencia por familia según la política y prioriza disponibilidad", () => {
-  assert.deepEqual(resultado.vigencia.resumen, { vigente: 280, "proxima-revision": 0, desactualizada: 8, "sin-verificar": 72 });
+  assert.deepEqual(resultado.vigencia.resumen, { vigente: 284, "proxima-revision": 0, desactualizada: 8, "sin-verificar": 68 });
   assert.equal(elemento(resultado.vigencia, "suc:clinica-faro/caribe", "operacion.horario"), "desactualizada");
   assert.equal(elemento(resultado.vigencia, "suc:veterinaria-trazo/rio", "operacion.horario"), "sin-verificar");
   const enero = vigencia("2027-01-15");
@@ -336,14 +336,13 @@ test("la exportación es reproducible, estable y coincide con el ejemplo publica
 test("la proyección respeta el contrato de presentación de LAB-05 y no altera el catálogo", () => {
   const antes = JSON.stringify(getExperimentalProfiles());
   const { perfiles, sinRepresentacion } = resultado.proyeccion;
-  const fuentes = new Set(["Simulación de llamada", "Directorio ficticio", "Aviso ficticio de la sucursal"]);
   const entradas = toDirectoryEntries(perfiles);
   assert.ok(entradas.length >= perfiles.length);
   for (const p of perfiles) for (const b of p.branches) {
     displayMode(b);
     hoursState(b, new Date("2026-12-11T15:00:00Z"));
-    for (const c of [b.location, b.availability, b.hours, b.contacts, ...Object.values(b.services)]) {
-      if (c.state !== "unknown") assert.ok(fuentes.has(c.source.kind));
+    for (const c of [b.location, b.address, b.availability, b.hours, ...b.contacts.map((x) => x.claim), ...Object.values(b.services)]) {
+      if (c.state !== "unknown") assert.ok(tiposFuente.includes(c.source.kind));
     }
   }
   const nube = perfiles.find((p) => p.slug === "consulta-nube").branches[0];
@@ -354,7 +353,7 @@ test("la proyección respeta el contrato de presentación de LAB-05 y no altera 
   assert.equal(cometa.branches.at(-1).slug, "esparza");
   assert.equal(cometa.branches.at(-1).location.state, "unconfirmed");
   assert.ok(sinRepresentacion.some((x) => /fusiones no se automatizan/.test(x.motivo)));
-  assert.ok(sinRepresentacion.some((x) => x.campo === "contacto.whatsapp"));
+  assert.ok(!sinRepresentacion.some((x) => x.campo === "contacto.whatsapp"), "LAB-05.2 da lugar a WhatsApp");
   assert.equal(JSON.stringify(getExperimentalProfiles()), antes);
   assert.equal(resultado.revision.errores.length, 0);
 });
