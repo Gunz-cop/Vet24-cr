@@ -1,0 +1,104 @@
+---
+import type { GetStaticPaths } from "astro";
+import DemoLayout from "./DemoLayout.astro";
+import StateBadge from "./StateBadge.astro";
+import Verification from "./Verification.astro";
+import WeeklyHours from "./WeeklyHours.astro";
+import { profiles } from "./data";
+import { demoPath, profilePath, serviceLabels, serviceText, type Branch, type Profile, type Service } from "./model";
+
+export const prerender = true;
+export const getStaticPaths = (() => profiles.flatMap((profile) => profile.branches.map((branch) => ({
+  params: { ficha: profilePath(profile, branch).slice(demoPath.length, -1) },
+  props: { profile, branch },
+})))) satisfies GetStaticPaths;
+
+interface Props { profile: Profile; branch: Branch }
+const { profile, branch } = Astro.props;
+const { availability, contacts, location, services } = branch;
+const locationValue = "value" in location ? location.value : null;
+const confirmedAvailability = availability.state === "confirmed" ? availability.value : null;
+const historicAvailability = availability.state === "outdated" ? availability.value : null;
+const currentContacts = contacts.state === "confirmed" ? contacts.value : [];
+const serviceTiles = Object.entries(services).filter(([key]) => key !== "emergency");
+---
+<DemoLayout title={`${profile.name} · ${branch.name}`}>
+  <nav aria-label="Fichas experimentales">
+    <a class="demo-back" href={demoPath}>← Comparar fichas</a>
+  </nav>
+  <div class="demo-intro demo-profile-intro">
+    <p class="demo-kicker">{profile.scenario}</p>
+    <h1>{profile.name}</h1>
+    <p class="demo-location">
+      <strong>{branch.name}</strong>
+      {locationValue && <span>{locationValue.canton}, {locationValue.province}</span>}
+      {location.state !== "confirmed" && <StateBadge state={location.state} />}
+    </p>
+    <p class="demo-address">{locationValue?.address ?? "Ubicación sin datos disponibles."}</p>
+  </div>
+
+  {profile.branches.length > 1 && (
+    <nav class="demo-branches" aria-labelledby="branch-select">
+      <h2 id="branch-select">Elegir sucursal</h2>
+      <ul>
+        {profile.branches.map((item) => (
+          <li><a class="demo-control" href={profilePath(profile, item)} aria-current={item.slug === branch.slug ? "page" : undefined}>{item.name}</a></li>
+        ))}
+      </ul>
+    </nav>
+  )}
+
+  <div class="demo-priority">
+    <section class="demo-panel demo-availability" aria-labelledby="availability-title">
+      <div class="demo-label-row">
+        <h2 id="availability-title">Disponibilidad de atención</h2>
+        <StateBadge state={availability.state} />
+      </div>
+      <p class="demo-availability-title">{confirmedAvailability?.label ?? "Disponibilidad actual sin confirmar"}</p>
+      <p class="demo-muted">{confirmedAvailability?.detail ?? (historicAvailability
+        ? `Registro anterior: ${historicAvailability.label}. ${historicAvailability.detail}`
+        : "La sucursal no tiene un horario de atención validado en esta demostración.")}</p>
+      <div class="demo-urgent">
+        <div class="demo-label-row">
+          <h3>Atención de emergencias</h3>
+          <StateBadge state={services.emergency.state} />
+        </div>
+        <p>{serviceText(services.emergency)}</p>
+      </div>
+      <WeeklyHours hours={branch.hours} />
+    </section>
+    <section class="demo-panel demo-contact" aria-labelledby="contact-title">
+      <div class="demo-label-row">
+        <h2 id="contact-title">Contacto simulado</h2>
+        <StateBadge state={contacts.state} />
+      </div>
+      {currentContacts.length > 0 ? (
+        <dl>
+          {currentContacts.map(({ channel, display }) => <div><dt>{channel}</dt><dd>{display}</dd></div>)}
+        </dl>
+      ) : <p class="demo-muted">No hay canales vigentes registrados.</p>}
+      {contacts.state === "outdated" && (
+        <ul class="demo-muted">
+          {contacts.value.map(({ channel, display }) => <li>Registro anterior ({channel.toLowerCase()}): {display}</li>)}
+        </ul>
+      )}
+      <a class="demo-evidence-link" href="#verificacion">Ver procedencia y pendientes ↓</a>
+    </section>
+  </div>
+
+  <div class="demo-profile-bottom">
+    <section class="demo-services" aria-labelledby="services-title">
+      <h2 id="services-title">Servicios de la sucursal</h2>
+      <ul class="demo-service-grid">
+        {serviceTiles.map(([key, claim]) => (
+          <li class="demo-panel demo-service">
+            <h3>{serviceLabels[key as Service]}</h3>
+            <StateBadge state={claim.state} />
+            <p class="demo-muted">{serviceText(claim)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <Verification branch={branch} organization={profile.name} />
+  </div>
+</DemoLayout>

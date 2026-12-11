@@ -1,0 +1,20 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { type Claim, type Week } from "./model";
+
+interface Props { hours: Claim<Week> }
+const { hours } = Astro.props;
+const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const rows = "value" in hours ? hours.value : null;
+---
+<details class="demo-hours">
+  <summary><span>Ver horarios semanales</span> <StateBadge state={hours.state} /></summary>
+  {rows ? (
+    <>
+      {hours.state !== "confirmed" && <p class="demo-muted">Horario de referencia, pendiente de verificar.</p>}
+      <dl>
+        {days.map((day, index) => <div><dt>{day}</dt><dd>{rows[index]}</dd></div>)}
+      </dl>
+    </>
+  ) : <p class="demo-muted">Horario semanal sin datos disponibles.</p>}
+</details>

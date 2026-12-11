@@ -1,0 +1,62 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { formatDate, serviceLabels, statuses, type Branch, type Claim, type Service } from "./model";
+
+interface Props { branch: Branch; organization: string }
+const { branch, organization } = Astro.props;
+const fields: [string, Claim<unknown>][] = [
+  ["Ubicación", branch.location],
+  ["Disponibilidad de atención", branch.availability],
+  ["Horarios semanales", branch.hours],
+  ["Canales de contacto", branch.contacts],
+  ...Object.entries(branch.services).map(([key, claim]): [string, Claim<unknown>] => [serviceLabels[key as Service], claim]),
+];
+const statusKeys = Object.keys(statuses) as (keyof typeof statuses)[];
+const pending = fields.filter(([, claim]) => ["unconfirmed", "unknown", "outdated"].includes(claim.state));
+---
+<section class="demo-panel demo-verification" id="verificacion" aria-labelledby="verification-title">
+  <h2 id="verification-title">Información verificada</h2>
+  <p class="demo-muted">
+    Última verificación de la sucursal
+    {branch.lastVerified ? <time datetime={branch.lastVerified}>{formatDate(branch.lastVerified)}</time> : <strong>Sin fecha confirmada</strong>}
+  </p>
+
+  <details class="demo-disclosure" open>
+    <summary>Pendiente de confirmar</summary>
+    {pending.length > 0 ? (
+      <ul class="demo-evidence">
+        {pending.map(([label, claim]) => <li><strong>{label}</strong> <StateBadge state={claim.state} /></li>)}
+      </ul>
+    ) : <p class="demo-muted">La sucursal tiene una respuesta documentada para todos los campos.</p>}
+  </details>
+
+  <details class="demo-disclosure">
+    <summary>Procedencia por campo</summary>
+    <dl class="demo-evidence">
+      <div>
+        <dt>Organización y sucursal</dt>
+        <dd><StateBadge state="confirmed" /><span>Ficha sintética de {organization} · {branch.name}</span></dd>
+      </div>
+      {fields.map(([label, claim]) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>
+            <StateBadge state={claim.state} />
+            {"source" in claim ? (
+              <span>{claim.source.kind} · <time datetime={claim.source.date}>{formatDate(claim.source.date)}</time></span>
+            ) : <span>Sin fuente registrada</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+
+  <details class="demo-disclosure">
+    <summary>Qué significa cada estado</summary>
+    <dl class="demo-evidence">
+      {statusKeys.map((state) => (
+        <div><dt><StateBadge state={state} /></dt><dd>{statuses[state].detail}</dd></div>
+      ))}
+    </dl>
+  </details>
+</section>

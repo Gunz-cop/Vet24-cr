@@ -1,0 +1,7 @@
+---
+import { statuses, type Claim } from "./model";
+
+interface Props { state: Claim<unknown>["state"] }
+const { state } = Astro.props;
+---
+<span class="demo-badge" data-state={state}>{statuses[state].label}</span>
