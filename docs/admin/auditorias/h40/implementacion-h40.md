@@ -2,6 +2,8 @@
 
 **Estado:** implementado en fixture local; **H40.1 (cierre técnico):** CI oficial en Linux aprobada, campaña de mutación con cero supervivientes no equivalentes y riesgos residuales documentados. **Pendiente de revisión independiente (H41).** No cierra H-11, no acepta F4 y no inicia F5. `authorization: not_granted` en toda respuesta del coordinador. 2026-12-07 (H40) · 2026-12-08 (H40.1).
 
+> **Nota H41 (2026-12-10).** La revisión independiente parcial reprodujo dos P1: el despacho único falla si se pierden base y testigo, y la cuarentena falla si no se persisten ni la marca ni la compensación. Los cierres de H39-03 y H39-04 (§3 y §6) quedan **reabiertos**, y las equivalencias BK-04 y CN-03 (§5), refutadas. Estado vigente: [consolidación H41](../h41/consolidacion-h41.md).
+
 **Rama:** `fix/h40-f4-continuidad-invariantes`, creada desde la evidencia H39 `0a2107b482069ec54a9813549a3375312d6fbe87` con el commit documental de `design/h40-continuidad-f4` (`b6ad9de6042772e8de2e2ded04dfb21fb0389471`) incorporado por cherry-pick (`764cafd`). Commit de implementación: `0650e0d`; candidato H40 `c0821cc`. H40.1 añade `cb5cf77` (CI), `c56a7ac`, `82ebaea` y `1efbab1` (regresiones y campaña de mutación) y el commit documental que contiene este informe. El SHA final se comunica aparte (un archivo no puede contener el SHA de su propio commit). La rama está publicada (autorización H40.1, solo esta rama); sin PR, sin fusión, sin despliegue, sin D1 remota.
 
 **Entorno:** Windows 11, Node v24.23.0 (portátil), npm 11.21.3, git 2.54.0.windows.1, Miniflare 5.20260903.0-alpha, Playwright Chromium local.

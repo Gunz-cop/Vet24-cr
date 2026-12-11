@@ -62,6 +62,8 @@ Impacto acotado aun en ese caso: se mantienen la unicidad (una aprobación efect
 
 ## 6. Pérdida simultánea de la base y del testigo
 
+> **Nota H41 (2026-12-10).** El tercer punto solo vale si se reutiliza el mismo UUID, que es lo que prueba `C11`. Con otro UUID el coordinador envía una segunda ref (P1-A). Ver [consolidación H41 §3](../h41/consolidacion-h41.md).
+
 Probado en `C11`:
 
 - Con base vacía y testigo nuevo, abrir la identidad antigua da `continuity_required`: nada se reconstruye implícitamente.

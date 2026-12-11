@@ -2,6 +2,8 @@
 
 **Estado:** propuesta de diseño H40, **implementada en fixture local** en `fix/h40-f4-continuidad-invariantes` (ver §11), con cierre técnico H40.1 (ver §12). Pendiente de la revisión independiente H41. No aceptada. 2026-12-07 · 2026-12-08.
 
+> **Nota H41 (2026-12-10).** No aceptada. La revisión parcial H41 reabrió el despacho único y la cuarentena (§6, §11 y §12). Corrección propuesta: [plan H42](../auditorias/h41/plan-h42.md).
+
 **Base exacta:** candidato `9e27e5a4c12a6fc8829e34c8510b63d5a1979005`; evidencia `0a2107b482069ec54a9813549a3375312d6fbe87` (hijo directo, 21 archivos añadidos). Complementa ADR-F4-001/002/003 y el contrato del expediente. No autoriza F5, escritor real, migración remota ni publicación. H-11 abierta; `authorization: not_granted`.
 
 ## 1. Problema y decisión
