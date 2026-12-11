@@ -1,0 +1,150 @@
+Vet24CR · LAB-06.0 · Motor experimental de adquisición y normalización
+Fecha de referencia: 2026-12-11 · Política v1:3c3e67aa3e63 · Solo fuentes sintéticas locales
+
+ADQUISICIÓN
+  15 documentos de 9 tipos de fuente (15 procesados, 0 reutilizados)
+  38 registros · 168 observaciones · 2 incidencias de normalización
+
+IDENTIFICACIÓN (sin fusiones automáticas)
+  33 registros vinculados al catálogo (20 por identificador fuerte, 13 por nombre equivalente)
+  Organizaciones candidatas: 3 · sucursales candidatas: 1
+  Posibles duplicidades para revisión humana: 1
+  2 registros con datos de sucursal sin sucursal determinable
+
+PROPUESTAS: 37 (alta 7 · media 25 · baja 5). Ninguna se aplica al catálogo.
+  Actualización de contacto: 8
+  Actualización de dirección: 4
+  Actualización de horario: 6
+  Actualización de servicio: 1
+  Contradicción: 2
+  Incorporación de servicio: 2
+  Información desactualizada: 1
+  Nueva organización: 3
+  Nueva sucursal: 1
+  Pendiente de confirmar: 8
+  Posible duplicidad: 1
+
+PRIORIDAD ALTA
+  [Actualización de horario] Clínica Demo Faro · Sede Caribe — excepción temporal
+      Nuevo valor de excepción temporal: «cierre del 2026-12-24 al 2027-01-02» (comunicado). Procede de una fuente capaz de confirmar. Es temporal: no sustituye el horario semanal.
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:clinica-faro/caribe:operacion.excepcion:c935c1ff
+  [Actualización de horario] Clínica Demo Faro · Sede Caribe — modalidad de atención
+      llamada declara modalidad de atención: «daytime»; el catálogo registra «extended» (outdated, Directorio ficticio (2025-02-15)).
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:clinica-faro/caribe:operacion.modalidad:14bc249d
+  [Actualización de servicio] Consulta Demo Nube · Sede Pacífico — atención de emergencias
+      llamada declara expresamente que no se ofrece atención de emergencias; el catálogo registra «mención ambigua» (unconfirmed, Aviso ficticio de la sucursal (2026-12-06)).
+      Evidencia: 1 observación(es) · id actualizacion-servicio:suc:consulta-nube/pacifico:operacion.emergencias:42fca83c
+  [Contradicción] Hospital Demo Albor · Cordillera — horario semanal
+      Las fuentes discrepan sobre horario semanal: «L 08:00–20:00 · K 08:00–20:00 · M 08:00–20:00 · J 08:00–20:00 · V 08:00–20:00 · S 09:00–14:00 · D Cerrado» (sitio-web, 2026-12-01) frente a «L 08:00–22:00 · K 08:00–22:00 · M 08:00–22:00 · J 08:00–22:00 · V 08:00–22:00 · S 09:00–18:00 · D Cerrado» (google-business, 2026-10-15) frente a «L 08:00–23:00 · K 08:00–23:00 · M 08:00–23:00 · J 08:00–23:00 · V 08:00–23:00 · S 09:00–14:00 · D Por confirmar» (instagram, 2026-12-09). No se elige la fuente más reciente ni la mayoritaria; el catálogo no cambia hasta la revisión.
+      Evidencia: 3 observación(es) · id contradiccion:suc:hospital-albor/cordillera:operacion.horario:be1463d1
+  [Nueva organización] Clínica Demo Aurora (nueva)
+      «Clínica Demo Aurora» no coincide con ninguna organización del catálogo. 3 registro(s) de 3 fuente(s). Ninguna fuente capaz de confirmar respalda su existencia: todo queda «No confirmado».
+      Evidencia: 16 observación(es) · id nueva-organizacion:cand:org:aurora@nicoya:-:4749de7f
+  [Pendiente de confirmar] Guardia Demo Órbita · Sede Norte — atención 24/7 presencial
+      reporte-usuario sugiere que no se ofrece atención 24/7 presencial. Esa fuente no puede acreditar una negativa: no se registra «No ofrecido». 1 origen(es) independiente(s). (además hay 2 mención(es) ambigua(s) de directorio, facebook)
+      Evidencia: 1 observación(es) · id pendiente-confirmar:suc:guardia-orbita/norte:operacion.atencion24h:546aeb35
+
+PRIORIDAD MEDIA
+  [Actualización de contacto] Hospital Demo Solsticio — Instagram
+      organizacion declara Instagram: «instagram:solsticio.demo»; el catálogo no tiene este dato.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:org:hospital-solsticio:contacto.instagram:57cbf6a3
+  [Actualización de contacto] Clínica Demo Eclipse · Puerto — correo
+      Nuevo valor de correo: «puerto@eclipse.vet24-demo.invalid» (sitio-web). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:clinica-eclipse/puerto:contacto.correo:5ecc22bb
+  [Actualización de contacto] Clínica Demo Eclipse · Puerto — teléfono
+      Nuevo valor de teléfono: «+506 0300-0303» (sitio-web). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:clinica-eclipse/puerto:contacto.telefono:bca0fbda
+  [Actualización de contacto] Clínica Demo Faro · Sede Caribe — teléfono
+      Nuevo valor de teléfono: «+506 0205-0001» (llamada). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:clinica-faro/caribe:contacto.telefono:a73629da
+  [Actualización de contacto] Consulta Demo Nube · Sede Pacífico — teléfono
+      Nuevo valor de teléfono: «+506 0204-0001» (llamada). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:consulta-nube/pacifico:contacto.telefono:1b749f40
+  [Actualización de contacto] Hospital Demo Solsticio · Humedal — correo
+      Nuevo valor de correo: «humedal@solsticio.vet24-demo.invalid» (organizacion). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.correo:5762dff0
+  [Actualización de contacto] Hospital Demo Solsticio · Humedal — WhatsApp
+      Nuevo valor de WhatsApp: «+506 0210-0099» (organizacion). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384
+  [Actualización de contacto] Red Veterinaria Demo Cometa · Llanura — correo
+      Nuevo valor de correo: «llanura@cometa.vet24-demo.invalid» (sitio-web). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-contacto:suc:red-vet-cometa/llanura:contacto.correo:defd8f3a
+  [Actualización de dirección] Clínica Demo Eclipse · Puerto — dirección
+      sitio-web declara dirección: «Muelle de Pruebas 4, Siquirres, Limón (ubicación ficticia)»; el catálogo registra «Complejo de Ensayo, módulo Puerto (ubicación ficticia)» (confirmed, Simulación de llamada (2026-12-08)).
+      Evidencia: 1 observación(es) · id actualizacion-direccion:suc:clinica-eclipse/puerto:ubicacion.direccion:dcd42ec0
+  [Actualización de dirección] Hospital Demo Solsticio · Humedal — coordenadas
+      organizacion declara coordenadas: «10.2153, -83.7871»; el catálogo no tiene este dato.
+      Evidencia: 1 observación(es) · id actualizacion-direccion:suc:hospital-solsticio/humedal:ubicacion.coordenadas:030b55e7
+  [Actualización de dirección] Hospital Demo Solsticio · Humedal — dirección
+      organizacion declara dirección: «Bulevar de Prueba 12, frente al parque (ubicación ficticia)»; el catálogo registra «Complejo de Ensayo, módulo Humedal (ubicación ficticia)» (confirmed, Simulación de llamada (2026-12-08)).
+      Evidencia: 1 observación(es) · id actualizacion-direccion:suc:hospital-solsticio/humedal:ubicacion.direccion:54b0da32
+  [Actualización de dirección] Hospital Demo Solsticio · Humedal — distrito
+      organizacion declara distrito: «Guápiles»; el catálogo no tiene este dato.
+      Evidencia: 1 observación(es) · id actualizacion-direccion:suc:hospital-solsticio/humedal:ubicacion.distrito:16a5b7f5
+  [Actualización de horario] Clínica Demo Eclipse · Puerto — horario semanal
+      sitio-web declara horario semanal: «L 08:00–21:00 · K 08:00–21:00 · M 08:00–21:00 · J 08:00–21:00 · V 08:00–21:00 · S 08:00–17:00 · D Cerrado»; el catálogo registra «L 08:00–22:00 · K 08:00–22:00 · M 08:00–22:00 · J 08:00–22:00 · V 08:00–22:00 · S 09:00–18:00 · D Cerrado» (confirmed, Aviso ficticio de la sucursal (2026-12-06)).
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:clinica-eclipse/puerto:operacion.horario:59abfa7a
+  [Actualización de horario] Clínica Demo Faro · Sede Caribe — horario semanal
+      llamada declara horario semanal: «L 08:00–17:00 · K 08:00–17:00 · M 08:00–17:00 · J 08:00–17:00 · V 08:00–17:00 · S 08:00–12:00 · D Por confirmar»; el catálogo registra «L 08:00–20:00 · K 08:00–20:00 · M 08:00–20:00 · J 08:00–20:00 · V 08:00–20:00 · S 08:00–13:00 · D Cerrado» (outdated, Directorio ficticio (2025-02-15)).
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:clinica-faro/caribe:operacion.horario:ce750a93
+  [Actualización de horario] Clínica Demo Faro · Sede Caribe — horario especial
+      Nuevo valor de horario especial: «2026-12-23: 08:00–12:00» (comunicado). Procede de una fuente capaz de confirmar.
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:clinica-faro/caribe:operacion.horarioEspecial:9cb3dee2
+  [Actualización de horario] Veterinaria Demo Lumen · Sede Oeste — horario semanal
+      comunicado declara horario semanal: «L 08:00–20:00 · K 08:00–20:00 · M 08:00–20:00 · J 08:00–20:00 · V 08:00–20:00 · S 09:00–18:00 · D Cerrado»; el catálogo registra «L 08:00–22:00 · K 08:00–22:00 · M 08:00–22:00 · J 08:00–22:00 · V 08:00–22:00 · S 09:00–18:00 · D Cerrado» (confirmed, Aviso ficticio de la sucursal (2026-12-06)).
+      Evidencia: 1 observación(es) · id actualizacion-horario:suc:veterinaria-lumen/oeste:operacion.horario:c7baf1c3
+  [Contradicción] Veterinaria Demo Ópalo · Playa — hospitalización
+      directorio indica «sí» para hospitalización, pero el catálogo registra «no (negativa expresa)» (Simulación de llamada (2026-12-08)). 2 publicaciones de 1 origen(es) independiente(s): las demás reproducen la misma fuente; ninguna fuente capaz de confirmar. No se modifica la ficha.
+      Evidencia: 2 observación(es) · id contradiccion:suc:veterinaria-opalo/playa:servicio.hospitalizacion:193f6728
+  [Incorporación de servicio] Red Veterinaria Demo Cometa · Llanura — cuidados intensivos
+      sitio-web declara cuidados intensivos: «sí»; el catálogo no tiene este dato.
+      Evidencia: 1 observación(es) · id incorporacion-servicio:suc:red-vet-cometa/llanura:servicio.cuidadosIntensivos:259409e8
+  [Incorporación de servicio] Red Veterinaria Demo Cometa · Llanura — diagnóstico por imágenes
+      sitio-web declara diagnóstico por imágenes: «sí»; el catálogo no tiene este dato.
+      Evidencia: 1 observación(es) · id incorporacion-servicio:suc:red-vet-cometa/llanura:servicio.imagenes:259409e8
+  [Nueva organización] Clínica Helios (nueva)
+      «Clínica Helios» no coincide con ninguna organización del catálogo. 1 registro(s) de 1 fuente(s). Ninguna fuente capaz de confirmar respalda su existencia: todo queda «No confirmado». Nombres parecidos en el catálogo: org:clinica-helio (0.818): nombre similar sin identificadores que lo confirmen.
+      Evidencia: 2 observación(es) · id nueva-organizacion:cand:org:helios@santa-ana:-:efeb5ee1
+  [Nueva organización] Clínica Veterinaria Helios (nueva)
+      «Clínica Veterinaria Helios» no coincide con ninguna organización del catálogo. 1 registro(s) de 1 fuente(s). Ninguna fuente capaz de confirmar respalda su existencia: todo queda «No confirmado». Nombres parecidos en el catálogo: org:clinica-helio (0.818): nombre similar con teléfonos distintos: se trata como organización distinta.
+      Evidencia: 6 observación(es) · id nueva-organizacion:cand:org:helios@siquirres:-:c06989d6
+  [Nueva sucursal] Red Veterinaria Demo Cometa · Esparza (nueva sede)
+      Red Veterinaria Demo Cometa anuncia o registra una sede en Esparza sin sucursal registrada. 1 registro(s) de 1 fuente(s). Ninguna fuente capaz de confirmar respalda su existencia: todo queda «No confirmado».
+      Evidencia: 2 observación(es) · id nueva-sucursal:cand:suc:red-vet-cometa/esparza:-:db943544
+  [Pendiente de confirmar] Clínica Demo Eclipse · Puerto — diagnóstico por imágenes
+      Solo hay referencias ambiguas a diagnóstico por imágenes (sitio-web). Se mantiene como no confirmado y requiere verificación directa.
+      Evidencia: 1 observación(es) · id pendiente-confirmar:suc:clinica-eclipse/puerto:servicio.imagenes:35bb5803
+  [Pendiente de confirmar] Veterinaria Demo Ventisca · Meseta — horario semanal
+      directorio indica horario semanal: «L 08:00–17:00 · K 08:00–17:00 · M 08:00–17:00 · J 08:00–17:00 · V 08:00–17:00 · S Por confirmar · D Por confirmar». 1 origen(es) independiente(s).
+      Evidencia: 1 observación(es) · id pendiente-confirmar:suc:veterinaria-ventisca/meseta:operacion.horario:8b7e91cd
+  [Posible duplicidad] Clínica Helios (nueva) ~ Clínica Demo Helio
+      Posible coincidencia (0.818): nombre similar sin identificadores que lo confirmen. No se fusiona: decidir si es la misma organización o sucursal.
+      Evidencia: 2 observación(es) · id posible-duplicidad:cand:org:helios@santa-ana ~ org:clinica-helio:-:27699910
+
+PRIORIDAD BAJA
+  [Pendiente de confirmar] Hospital Demo Nexo — nombre alternativo
+  [Pendiente de confirmar] Hospital Demo Solsticio — nombre alternativo
+  [Pendiente de confirmar] Red Veterinaria Demo Cometa — nombre alternativo
+  [Pendiente de confirmar] Hospital Demo Albor · Cordillera — coordenadas
+  [Pendiente de confirmar] Red Veterinaria Demo Vega · Bahía — WhatsApp
+
+VIGENCIA DEL CATÁLOGO (30 sucursales, campos seguidos por sucursal)
+  vigente 280 · próxima revisión 0 · desactualizado 8 · sin verificar 72
+  Sucursales con información desactualizada: Clínica Demo Faro · Sede Caribe
+  Primeros elementos de la cola de revisión:
+    Clínica Demo Faro · Sede Caribe — atención de emergencias: desactualizado
+    Clínica Demo Faro · Sede Caribe — modalidad de atención: desactualizado
+    Clínica Demo Faro · Sede Caribe — horario semanal: desactualizado
+    Clínica Demo Faro · Sede Caribe — presencia veterinaria nocturna: sin verificar
+    Consulta Demo Nube · Sede Pacífico — atención de emergencias: sin verificar
+    Consulta Demo Nube · Sede Pacífico — presencia veterinaria nocturna: sin verificar
+    Consulta Demo Púlsar · Valle — atención de emergencias: sin verificar
+    Consulta Demo Púlsar · Valle — modalidad de atención: sin verificar
+
+REVISIÓN EDITORIAL SIMULADA
+  aceptadas 11 · rechazadas 1 · aplazadas 1 · pendientes 24
+  Proyección en memoria: 9 cambio(s) sobre una copia de las fichas; 2 sin representación en el contrato de presentación.
+    actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384: El contrato solo prevé «Línea de atención» y «Correo» (F4 L1).
+    posible-duplicidad:cand:org:helios@santa-ana ~ org:clinica-helio:-:27699910: Las fusiones no se automatizan: se ejecutan a mano tras la revisión.
+
+Ninguna ficha real se modificó. H-11 abierta · authorization: not_granted.

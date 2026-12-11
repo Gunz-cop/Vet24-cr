@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Red Veterinaria Demo Cometa (sitio ficticio)</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VeterinaryCare",
+  "name": "Red Veterinaria Demo Cometa",
+  "url": "https://cometa.vet24-demo.invalid/",
+  "sameAs": ["https://www.facebook.com/cometa.demo"],
+  "department": [
+    {
+      "@type": "VeterinaryCare",
+      "name": "Sede Llanura",
+      "telephone": "+506 0201-0001",
+      "email": "llanura@cometa.vet24-demo.invalid",
+      "address": { "@type": "PostalAddress", "streetAddress": "Complejo de Ensayo, módulo Llanura (ubicación ficticia)", "addressLocality": "San Carlos", "addressRegion": "Alajuela", "addressCountry": "CR" },
+      "openingHoursSpecification": [
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59" }
+      ],
+      "description": "Hospital abierto las 24 horas todos los días, con médico veterinario de planta durante la noche. Contamos con hospitalización, cuidados intensivos y rayos X."
+    },
+    {
+      "@type": "VeterinaryCare",
+      "name": "Sede Estación",
+      "telephone": "+506 0201-0002",
+      "address": { "@type": "PostalAddress", "streetAddress": "Complejo de Ensayo, módulo Estación (ubicación ficticia)", "addressLocality": "Belén", "addressRegion": "Heredia", "addressCountry": "CR" },
+      "openingHoursSpecification": [
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "09:00", "closes": "17:00" },
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "08:00", "closes": "13:00" },
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "00:00", "closes": "00:00" }
+      ],
+      "description": "Fuera del horario, la guardia atiende emergencias bajo llamada: llame antes de venir. Atendemos aves y reptiles con cita previa."
+    }
+  ]
+}
+</script>
+</head>
+<body><main><h1>Red Veterinaria Demo Cometa</h1><p>Sitio ficticio para pruebas locales.</p></main></body>
+</html>

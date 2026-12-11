@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "descripcion": "Política experimental LAB-06.0. Los plazos se expresan en días desde la última confirmación.",
+  "vigencia": {
+    "disponibilidad": { "vigenteDias": 45, "revisarDesdeDias": 30 },
+    "horario": { "vigenteDias": 90, "revisarDesdeDias": 60 },
+    "contacto": { "vigenteDias": 180, "revisarDesdeDias": 120 },
+    "servicio": { "vigenteDias": 180, "revisarDesdeDias": 120 },
+    "ubicacion": { "vigenteDias": 365, "revisarDesdeDias": 300 },
+    "identidad": { "vigenteDias": 730, "revisarDesdeDias": 600 }
+  },
+  "prioridad": {
+    "pesoFamilia": { "disponibilidad": 5, "horario": 4, "contacto": 3, "servicio": 2, "ubicacion": 2, "identidad": 1 },
+    "pesoEstado": { "desactualizada": 3, "sin-verificar": 2, "proxima-revision": 1, "vigente": 0 },
+    "altaDesde": 10,
+    "mediaDesde": 5
+  },
+  "fuentes": {
+    "llamada": { "puedeConfirmar": true, "puedeNegar": true, "descripcion": "Confirmación telefónica registrada por el equipo editorial" },
+    "organizacion": { "puedeConfirmar": true, "puedeNegar": true, "descripcion": "Información suministrada por la organización" },
+    "sitio-web": { "puedeConfirmar": true, "puedeNegar": true, "descripcion": "Sitio web oficial" },
+    "comunicado": { "puedeConfirmar": true, "puedeNegar": true, "descripcion": "Comunicado de la veterinaria" },
+    "google-business": { "puedeConfirmar": false, "puedeNegar": false, "descripcion": "Perfil de empresa en mapas, editable por terceros" },
+    "directorio": { "puedeConfirmar": false, "puedeNegar": false, "descripcion": "Directorio comercial" },
+    "facebook": { "puedeConfirmar": false, "puedeNegar": false, "descripcion": "Página de Facebook" },
+    "instagram": { "puedeConfirmar": false, "puedeNegar": false, "descripcion": "Perfil de Instagram" },
+    "reporte-usuario": { "puedeConfirmar": false, "puedeNegar": false, "descripcion": "Reporte de una persona usuaria" }
+  },
+  "confirmacion": {
+    "origenesParaPrioridadAlta": 2
+  },
+  "identidad": {
+    "umbralNombreSimilar": 0.8,
+    "palabrasGenericas": [
+      "veterinaria", "veterinario", "veterinarios", "vet", "clinica", "hospital", "hosp", "centro", "red",
+      "consulta", "consultorio", "guardia", "medico", "medica", "demo", "de", "del", "la", "el", "los", "las",
+      "y", "sa", "srl", "sucursal", "sede", "animal", "animales"
+    ],
+    "dominiosCompartidos": ["vet24-demo.invalid", "correo-demo.invalid"]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fechaReferencia": "2026-12-11",
+  "fuentes": [
+    { "id": "sitio-cometa", "tipo": "sitio-web", "proveedor": "fixture", "archivo": "fuentes/sitio-cometa.html", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-01", "nota": "Sitio oficial con JSON-LD y dos sedes en provincias distintas" },
+    { "id": "sitio-albor", "tipo": "sitio-web", "proveedor": "fixture", "archivo": "fuentes/sitio-albor.html", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-01", "nota": "Nuevo horario de Cordillera" },
+    { "id": "sitio-eclipse", "tipo": "sitio-web", "proveedor": "fixture", "archivo": "fuentes/sitio-eclipse.html", "adquiridoEn": "2026-12-10", "observadoEn": "2026-11-28", "nota": "Sitio sin datos estructurados" },
+    { "id": "directorio-guia", "tipo": "directorio", "proveedor": "fixture", "archivo": "fuentes/directorio-guia.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-11-20", "nota": "Variantes de nombre, duplicados y organizaciones nuevas" },
+    { "id": "directorio-portal", "tipo": "directorio", "proveedor": "fixture", "archivo": "fuentes/directorio-portal.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-02", "copiaDe": "directorio-guia", "nota": "Reproduce entradas de la guía: no es un origen independiente" },
+    { "id": "google-albor-cordillera", "tipo": "google-business", "proveedor": "fixture", "archivo": "fuentes/google-albor-cordillera.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-10-15" },
+    { "id": "google-vega", "tipo": "google-business", "proveedor": "fixture", "archivo": "fuentes/google-vega.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-11-25", "nota": "Cadena con sedes en Puntarenas y Limón" },
+    { "id": "facebook-orbita", "tipo": "facebook", "proveedor": "fixture", "archivo": "fuentes/facebook-orbita.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-05" },
+    { "id": "facebook-cometa", "tipo": "facebook", "proveedor": "fixture", "archivo": "fuentes/facebook-cometa.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-08", "nota": "Anuncio de una sucursal nueva" },
+    { "id": "instagram-albor", "tipo": "instagram", "proveedor": "fixture", "archivo": "fuentes/instagram-albor.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-09" },
+    { "id": "comunicado-faro", "tipo": "comunicado", "proveedor": "fixture", "archivo": "fuentes/comunicado-faro.txt", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-04", "nota": "Cierre temporal y horario especial" },
+    { "id": "comunicado-lumen", "tipo": "comunicado", "proveedor": "fixture", "archivo": "fuentes/comunicado-lumen.txt", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-07", "nota": "Cambio de horario" },
+    { "id": "llamadas-diciembre", "tipo": "llamada", "proveedor": "fixture", "archivo": "fuentes/llamadas-diciembre.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-09", "nota": "Confirmaciones telefónicas registradas por el equipo editorial" },
+    { "id": "organizacion-solsticio", "tipo": "organizacion", "proveedor": "fixture", "archivo": "fuentes/organizacion-solsticio.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-03" },
+    { "id": "reportes-usuarios", "tipo": "reporte-usuario", "proveedor": "fixture", "archivo": "fuentes/reportes-usuarios.json", "adquiridoEn": "2026-12-10", "observadoEn": "2026-12-08", "nota": "Sin datos personales de quien reporta" }
+  ]
+}

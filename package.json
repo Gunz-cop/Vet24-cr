@@ -22,7 +22,8 @@
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",
     "indexing:dry": "node scripts/google-indexing.js --dry-run",
-    "astro": "astro"
+    "astro": "astro",
+    "lab:adquisicion": "node scripts/laboratorio/adquisicion/cli.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.6",

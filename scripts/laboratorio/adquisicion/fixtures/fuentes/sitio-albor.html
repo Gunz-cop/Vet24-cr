@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hospital Demo Albor (sitio ficticio)</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "VeterinaryCare",
+      "name": "Hospital Demo Albor",
+      "url": "https://albor.vet24-demo.invalid",
+      "sameAs": ["https://www.instagram.com/albor.demo"],
+      "department": [
+        {
+          "@type": "VeterinaryCare",
+          "name": "Sede Bosque",
+          "telephone": "0202-0001",
+          "address": { "@type": "PostalAddress", "streetAddress": "Complejo de Ensayo, módulo Bosque (ubicación ficticia)", "addressLocality": "Escazú", "addressRegion": "San José" },
+          "openingHoursSpecification": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["https://schema.org/Monday", "https://schema.org/Tuesday", "https://schema.org/Wednesday", "https://schema.org/Thursday", "https://schema.org/Friday", "https://schema.org/Saturday", "https://schema.org/Sunday"], "opens": "00:00", "closes": "23:59" },
+          "description": "Abierto 24 horas todos los días. Atendemos aves, reptiles y otros animales exóticos."
+        },
+        {
+          "@type": "VeterinaryCare",
+          "name": "Sede Cordillera",
+          "telephone": "0202-0002",
+          "address": { "@type": "PostalAddress", "streetAddress": "Complejo de Ensayo, módulo Cordillera (ubicación ficticia)", "addressLocality": "La Unión", "addressRegion": "Cartago" },
+          "openingHoursSpecification": [
+            { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "20:00" },
+            { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "09:00", "closes": "14:00" },
+            { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "00:00", "closes": "00:00" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body><main><h1>Hospital Demo Albor</h1></main></body>
+</html>

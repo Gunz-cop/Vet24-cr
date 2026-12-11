@@ -1,0 +1,18 @@
+{
+  "nota": "Decisiones editoriales simuladas. Solo alimentan una proyección en memoria; nunca modifican fichas.",
+  "decisiones": [
+    { "propuesta": "actualizacion-horario:suc:veterinaria-lumen/oeste:operacion.horario:c7baf1c3", "decision": "aceptar", "nota": "Comunicado propio de la sucursal." },
+    { "propuesta": "actualizacion-servicio:suc:consulta-nube/pacifico:operacion.emergencias:42fca83c", "decision": "aceptar", "nota": "Negativa expresa confirmada por llamada." },
+    { "propuesta": "contradiccion:suc:hospital-albor/cordillera:operacion.horario:be1463d1", "decision": "aceptar", "opcion": 0, "nota": "El sitio oficial coincide con una llamada de control." },
+    { "propuesta": "contradiccion:suc:veterinaria-opalo/playa:servicio.hospitalizacion:193f6728", "decision": "rechazar", "nota": "Los directorios reproducen un dato antiguo; se mantiene la negativa de la llamada." },
+    { "propuesta": "nueva-organizacion:cand:org:aurora@nicoya:-:4749de7f", "decision": "aplazar", "nota": "Llamar antes de publicar." },
+    { "propuesta": "nueva-sucursal:cand:suc:red-vet-cometa/esparza:-:db943544", "decision": "aceptar", "nota": "Se crea sin datos confirmados hasta su apertura." },
+    { "propuesta": "actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384", "decision": "aceptar" },
+    { "propuesta": "actualizacion-direccion:suc:hospital-solsticio/humedal:ubicacion.direccion:54b0da32", "decision": "aceptar" },
+    { "propuesta": "posible-duplicidad:cand:org:helios@santa-ana ~ org:clinica-helio:-:27699910", "decision": "aceptar", "nota": "Es la misma clínica; la fusión se hace a mano." },
+    { "propuesta": "actualizacion-horario:suc:clinica-faro/caribe:operacion.horario:ce750a93", "decision": "aceptar" },
+    { "propuesta": "informacion-desactualizada:suc:clinica-faro/caribe:-:caa7dd18", "decision": "aceptar" },
+    { "propuesta": "incorporacion-servicio:suc:red-vet-cometa/llanura:servicio.cuidadosIntensivos:259409e8", "decision": "aceptar" },
+    { "propuesta": "actualizacion-contacto:suc:consulta-nube/pacifico:contacto.telefono:1b749f40", "decision": "aceptar" }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "nota": "Registro manual del equipo editorial. Sin datos de la persona que atendió.",
+  "llamadas": [
+    {
+      "fecha": "2026-12-09", "organizacion": "Consulta Demo Nube", "sucursal": "Pacífico",
+      "respuestas": [
+        { "campo": "operacion.emergencias", "respuesta": "no", "nota": "Recepción indica que no atienden emergencias y refieren a un hospital." },
+        { "campo": "contacto.telefono", "respuesta": "si", "valor": "0204-0001" },
+        { "campo": "servicio.hospitalizacion", "respuesta": "no-sabe" },
+        { "campo": "servicio.exoticos", "respuesta": "no-sabe" }
+      ]
+    },
+    {
+      "fecha": "2026-12-09", "organizacion": "Clínica Demo Faro", "sucursal": "Caribe",
+      "respuestas": [
+        { "campo": "contacto.telefono", "respuesta": "si", "valor": "0205-0001" },
+        { "campo": "operacion.horario", "respuesta": "si", "valor": "Lunes a viernes 8:00 a.m. - 5:00 p.m., sábado 8:00 a.m. - 12:00 p.m." },
+        { "campo": "operacion.modalidad", "respuesta": "si", "valor": "daytime", "nota": "Solo atención diurna." }
+      ]
+    },
+    {
+      "fecha": "2026-12-09", "organizacion": "Red Veterinaria Demo Vega", "sucursal": "Bahía",
+      "respuestas": [
+        { "campo": "operacion.bajoLlamada", "respuesta": "si", "nota": "La guardia nocturna atiende por teléfono." },
+        { "campo": "operacion.presenciaNocturna", "respuesta": "no", "nota": "No hay veterinario en la clínica de noche." }
+      ]
+    }
+  ]
+}

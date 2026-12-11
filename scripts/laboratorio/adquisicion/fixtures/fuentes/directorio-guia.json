@@ -1,0 +1,14 @@
+{
+  "directorio": "Guía Comercial Demo (ficticia)",
+  "entradas": [
+    { "nombre": "Cometa Vet", "telefono": "(506) 0201 0001", "provincia": "Alajuela", "canton": "San Carlos", "direccion": "Complejo de Ensayo, módulo Llanura", "horario": "24 horas", "servicios": ["Hospitalización", "Emergencias 24 horas"], "actualizado": "2026-11-20" },
+    { "nombre": "Hospital Veterinario Demo Nexo", "telefono": "0206 0001", "provincia": "Alajuela", "canton": "Alajuela", "horario": "24 horas", "servicios": ["Cirugía", "Exóticos"], "actualizado": "2026-11-20" },
+    { "nombre": "Hosp. Vet. Nexo Demo — Central", "telefono": "+506 0206-0001", "provincia": "Alajuela", "canton": "Alajuela", "horario": "Lunes a domingo 24 horas", "actualizado": "2026-11-18" },
+    { "nombre": "Veterinaria Demo Ópalo", "sucursal": "Playa", "telefono": "0209-0002", "provincia": "Puntarenas", "canton": "Garabito", "servicios": ["Hospitalización", "Cirugía"], "descripcion": "Atendemos emergencias durante el horario de atención.", "actualizado": "2026-11-20" },
+    { "nombre": "Clínica Veterinaria Helios", "telefono": "0300-0101", "web": "https://helios-limon.vet24-demo.invalid", "provincia": "Limón", "canton": "Siquirres", "direccion": "Calle de Prueba 9 (ubicación ficticia)", "horario": "Lunes a sábado 8:00 a.m. - 6:00 p.m.", "actualizado": "2026-11-20" },
+    { "nombre": "Clínica Demo Aurora", "telefono": "0300-0202", "provincia": "Guanacaste", "canton": "Nicoya", "direccion": "Plaza de Ensayo 3 (ubicación ficticia)", "horario": "L-V 08:00-17:00", "servicios": ["Cirugía"], "actualizado": "2026-11-20" },
+    { "nombre": "Veterinaria Ventisca", "provincia": "Heredia", "canton": "Barva", "horario": "Lunes a viernes 8:00 a.m. - 5:00 p.m.", "actualizado": "2026-11-20" },
+    { "nombre": "Guardia Demo Órbita", "telefono": "0203-0001", "provincia": "Heredia", "canton": "Heredia", "descripcion": "Atención 24 horas.", "actualizado": "2026-11-20" },
+    { "nombre": "Clínica Demo Centella", "provincia": "Cartago", "canton": "Cartago Centro", "telefono": "1234", "actualizado": "2026-11-20" }
+  ]
+}
