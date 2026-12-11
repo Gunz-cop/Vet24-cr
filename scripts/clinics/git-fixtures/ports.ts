@@ -26,6 +26,12 @@ export interface GitTarget {
   readBase(slug: string): Promise<GitBase>;
   stageObjects(plan: GitFixturePlan, beforeWrite: ObjectGuard): Promise<void>;
   stageRef(plan: GitFixturePlan): Promise<void>;
+  /** H42: whether the single right to send of this fixture was ever claimed, by any operation of any
+   * private history. The mark lives with the Git fixture and outlives D1 and its witness. */
+  dispatchClaimed(): Promise<boolean>;
+  /** Claims that right, irreversibly and at most once per fixture. False: already claimed. A throw
+   * leaves the claim unknown: the caller must not send. */
+  claimDispatch(operationId: string): Promise<boolean>;
   observe(ref: string): Promise<GitObservation>;
   observeObjects(plan: GitFixturePlan): Promise<'verified' | 'incomplete'>;
 }

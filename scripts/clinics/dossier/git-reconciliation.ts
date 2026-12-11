@@ -24,7 +24,7 @@ const result = (status: Result['status'], reason: Reason, observation: Observati
   ({status, reason, observation, authorization: 'not_granted'});
 
 class Blocked extends Error {}
-/** H40: the one-time dispatch right of this fixture was already consumed (or could not be). */
+/** The one-time dispatch right of this fixture was already consumed, in the witness or in the fixture. */
 class Consumed extends Error {}
 function reasonOf(error: unknown): Reason {
   if (error instanceof Blocked) return 'dossier_or_registry_changed';
@@ -61,9 +61,9 @@ export const intentDigest = (row: Intent) => createHash('sha256').update('vet24:
  *
  * H40 (ADR-F4-004 §6): it only runs over a CONTINUITY store. Before anything, D1 must be proven at
  * the witness's point; a fixture is associated in the witness BEFORE its journal row is reserved, so
- * a lost or restored-away journal never reserves it again; the right to send the ref is consumed in
- * the witness BEFORE the journal moves to ref_pending, so stageRef runs at most once per fixture,
- * ever; any evidence lost after a confirmation, a diverged base or ref, or a changed dossier or
+ * a lost or restored-away journal never reserves it again; the right to send the ref is consumed
+ * BEFORE the journal moves to ref_pending, in the witness and then in an exclusive mark inside the
+ * fixture (H42): stageRef runs at most once per fixture while EITHER survives; any evidence lost after a confirmation, a diverged base or ref, or a changed dossier or
  * registry is recorded in the witness as a sticky negative BEFORE the compensation is attempted. */
 export function fixtureGitReconciliation(options: {
   continuity: ContinuityStore; store?: DossierStore;
@@ -216,10 +216,14 @@ export function fixtureGitReconciliation(options: {
       await continuity.gate.verify();
       row = await journal.get(git.fixtureId);
       let binding = await witness.fixture(git.fixtureId);
+      // H42: the fixture's own mark. It survives the joint loss of D1 and the witness, so no other
+      // history (whatever its UUID) reserves, writes objects or sends again.
+      const claimed = await git.dispatchClaimed();
       if (!row) {
         // An association without its journal row is a lost journal, never a fresh fixture: no new
         // reservation, whatever the operation (relevo, tabla de diario).
         if (binding) return result('reconcile_required', 'integrity');
+        if (claimed) throw new Consumed();
         const prepared = await prepare(request);
         row = await journal.reserve(prepared.intent) ?? await journal.get(git.fixtureId);
         if (!row) return result('stopped', 'conflict');
@@ -241,6 +245,7 @@ export function fixtureGitReconciliation(options: {
       if (!binding || binding.storeId !== continuity.storeId || binding.operationId !== row.operation_id ||
         binding.intentDigest !== intentDigest(row)) return result('reconcile_required', 'integrity', row.observation);
       if (binding.negative) return result('reconcile_required', negativeReason[binding.negative], row.observation);
+      if (claimed && row.state === 'prepared') throw new Consumed();
       row = await journal.take(row);
       if (!row) return result('busy', 'lease');
       if (row.state !== 'prepared') return await settle(row, request, row.ref_attempted ? 'outcome_unknown' : 'interrupted_objects');
@@ -257,9 +262,11 @@ export function fixtureGitReconciliation(options: {
       row = staged;
 
       await preflight(row);
-      // The one-time right is consumed BEFORE the journal moves: an unanswered advance can never
-      // leave a second executor (or this one after a restore) with a right to send.
+      // The one-time right is consumed BEFORE the journal moves, in the witness and then in the
+      // fixture: an unanswered claim or advance can never leave a second executor (or this one after
+      // a restore) with a right to send.
       if (!await witness.consumeDispatch(row.fixture_id, row.operation_id)) throw new Consumed();
+      if (!await git.claimDispatch(row.operation_id)) throw new Consumed();
       const dispatch = await journal.advance(row, 'ref_pending', 'dispatch', 'unobserved', true);
       if (!dispatch) throw new Blocked();
       row = dispatch;

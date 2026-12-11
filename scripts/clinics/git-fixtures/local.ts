@@ -11,6 +11,7 @@ const baseRef = 'refs/heads/fixture-base';
 const refPattern = /^refs\/heads\/vet24-sim-[a-f0-9]{64}$/;
 const oid = /^[a-f0-9]{40}$/;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const dispatchMark = 'vet24-fixture-dispatch';
 const privateMarker = /PRIVATE[_-]MARKER/i;
 const receiptRef = (ref: string) => ref.replace('refs/heads/', 'refs/vet24-fixture-receipts/');
 const hash = (kind: string, bytes: Uint8Array) => createHash('sha1')
@@ -134,6 +135,21 @@ function fixtureTarget(directory: string, fixtureId: string, beforeRefTransactio
         throw new GitFixtureFault('conflict');
       }
       throw new GitFixtureFault('outcome_unknown', 'ref_possible');
+    },
+    async dispatchClaimed() {
+      // Whatever it holds, a mark that exists is spent. Only a proven absence means unspent.
+      try { readFileSync(join(directory, dispatchMark)); return true; }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+        throw new GitFixtureFault('unavailable');
+      }
+    },
+    async claimDispatch(operationId) {
+      try { writeFileSync(join(directory, dispatchMark), operationId, {flag: 'wx'}); return true; }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+        throw new GitFixtureFault('outcome_unknown');
+      }
     },
     async observe(ref) {
       return observe(ref);
