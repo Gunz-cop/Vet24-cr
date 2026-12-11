@@ -1,8 +1,9 @@
-import type { Branch, Mode, Week } from "./model.ts";
+import type { Branch, CalendarChange, Mode, Week } from "./model.ts";
 
 export const clockTimeZone = "America/Costa_Rica";
 const clock = new Intl.DateTimeFormat("en-GB", {
-  timeZone: clockTimeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  timeZone: clockTimeZone, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -21,25 +22,29 @@ export const hoursLabels = {
   "on-call": "Atención bajo llamada",
   open: "Abierto según horario registrado",
   closed: "Cerrado según horario registrado",
+  closure: "Cierre extraordinario",
   unknown: "Horario desconocido",
   pending: "Horario pendiente de confirmar",
   registered: "Consultar horario registrado",
 } as const;
 
 type FixedHours = "always" | "on-call" | "unknown" | "pending";
-type Schedule = { state: FixedHours } | { state: "registered"; week: Week };
+export type Schedule = { state: FixedHours } | { state: "registered"; week: Week };
 
-export function displayMode(branch: Pick<Branch, "availability" | "hours">): DisplayMode {
-  const { availability, hours } = branch;
+type ModeFields = Pick<Branch, "availability" | "hours" | "attention">;
+
+export function displayMode(branch: ModeFields): DisplayMode {
+  const { availability, hours, attention } = branch;
   if (availability.state !== "confirmed") return "incomplete";
-  if (availability.value.mode === "always" &&
-    (hours.state !== "confirmed" || !hours.value.every((day) => day === "24 horas"))) {
+  // 24/7 exige el horario completo y que ninguna fuente niegue la presencia en sede a toda hora.
+  if (availability.value.mode === "always" && (attention.inPerson24h.state === "not-offered" ||
+    hours.state !== "confirmed" || !hours.value.every((day) => day === "24 horas"))) {
     return "incomplete";
   }
   return availability.value.mode;
 }
 
-export function displaySchedule(branch: Pick<Branch, "availability" | "hours">): Schedule {
+export function displaySchedule(branch: ModeFields): Schedule {
   const mode = displayMode(branch);
   if (mode === "always" || mode === "on-call") return { state: mode };
   const { availability, hours } = branch;
@@ -59,13 +64,46 @@ function interval(day: string) {
   return start === end ? null : { start, end };
 }
 
-export function registeredHoursState(week: Week, at: Date = new Date()): "open" | "closed" | "pending" {
-  const parts = clock.formatToParts(at);
-  const day = weekdays.indexOf(parts.find((part) => part.type === "weekday")?.value ?? "");
-  const minute = 60 * Number(parts.find((part) => part.type === "hour")?.value) +
-    Number(parts.find((part) => part.type === "minute")?.value);
-  const today = week[day];
-  const previous = interval(week[(day + 6) % 7]);
+function localClock(at: Date) {
+  const parts = Object.fromEntries(clock.formatToParts(at).map(({ type, value }) => [type, value]));
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    day: weekdays.indexOf(parts.weekday),
+    minute: 60 * Number(parts.hour) + Number(parts.minute),
+  };
+}
+
+/** Compara una fecha AAAA-MM-DD con el día actual en Costa Rica. El último día cuenta como vigente. */
+export function isPast(date: string, at: Date = new Date()) {
+  return date < localClock(at).date;
+}
+
+type Calendar = Branch["calendar"];
+
+/** Cambio que rige en una fecha. Un cierre confirmado prevalece; lo no confirmado impide afirmar el horario. */
+function changeOn(calendar: Calendar, date: string): { confirmed: boolean; change: CalendarChange } | null {
+  const active = calendar.flatMap((claim) => (claim.state === "confirmed" || claim.state === "unconfirmed") && claim.value &&
+    claim.value.from <= date && date <= claim.value.to ? [{ confirmed: claim.state === "confirmed", change: claim.value }] : []);
+  return active.find(({ confirmed, change }) => confirmed && change.kind === "closure") ??
+    active.find(({ confirmed }) => !confirmed) ?? active[0] ?? null;
+}
+
+function dayHours({ confirmed, change }: NonNullable<ReturnType<typeof changeOn>>) {
+  if (!confirmed) return "Por confirmar";
+  return change.kind === "closure" ? "Cerrado" : change.hours ?? "Por confirmar";
+}
+
+export function registeredHoursState(
+  week: Week, at: Date = new Date(), calendar: Calendar = [],
+): "open" | "closed" | "closure" | "pending" {
+  const { date, day, minute } = localClock(at);
+  const yesterday = new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
+  const change = changeOn(calendar, date);
+  // El cierre rige desde las 00:00, aunque la jornada anterior terminara de madrugada.
+  if (change?.change.kind === "closure") return change.confirmed ? "closure" : "pending";
+  const previousChange = changeOn(calendar, yesterday);
+  const today = change ? dayHours(change) : week[day];
+  const previous = interval(previousChange ? dayHours(previousChange) : week[(day + 6) % 7]);
   if (today === "24 horas" || (previous && previous.end < previous.start && minute < previous.end)) return "open";
   if (today === "Cerrado") return "closed";
 
@@ -75,7 +113,17 @@ export function registeredHoursState(week: Week, at: Date = new Date()): "open" 
   return minute >= start && (end < start || minute < end) ? "open" : "closed";
 }
 
-export function hoursState(branch: Pick<Branch, "availability" | "hours">, at: Date = new Date()) {
-  const schedule = displaySchedule(branch);
-  return schedule.state === "registered" ? registeredHoursState(schedule.week, at) : schedule.state;
+const sameEveryDay = (hours: string): Week => [hours, hours, hours, hours, hours, hours, hours];
+
+/** Estado en un momento dado, con los cambios del calendario aplicados sobre el horario registrado. */
+export function scheduleState(schedule: Schedule, calendar: Calendar, at: Date = new Date()) {
+  if (schedule.state === "registered") return registeredHoursState(schedule.week, at, calendar);
+  if (!changeOn(calendar, localClock(at).date)) return schedule.state;
+  const state = registeredHoursState(sameEveryDay(schedule.state === "always" ? "24 horas" : "Por confirmar"), at, calendar);
+  // Un horario reducido en sede no dice si la guardia telefónica sigue activa.
+  return schedule.state === "on-call" && state !== "closure" ? "pending" : state;
+}
+
+export function hoursState(branch: ModeFields & Pick<Branch, "calendar">, at: Date = new Date()) {
+  return scheduleState(displaySchedule(branch), branch.calendar, at);
 }

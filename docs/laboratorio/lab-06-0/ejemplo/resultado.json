@@ -171,24 +171,9 @@
     "reutilizados": 0
   },
   "carenciasContrato": {
-    "contacto.facebook": "Branch no tiene redes sociales (F4 L3).",
-    "contacto.instagram": "Branch no tiene redes sociales (F4 L3).",
-    "contacto.otro": "Sin canal genérico en el contrato.",
-    "contacto.web": "Branch no tiene enlaces web (F4 L3).",
-    "contacto.whatsapp": "El contrato solo prevé «Línea de atención» y «Correo» (F4 L1).",
-    "operacion.atencion24h": "Se expresa solo mediante availability.mode.",
-    "operacion.bajoLlamada": "Se expresa solo mediante availability.mode.",
-    "operacion.excepcion": "No hay excepciones temporales en el contrato.",
-    "operacion.horarioEspecial": "Week no admite fechas especiales.",
-    "operacion.horarioExtendido": "Se expresa solo mediante availability.mode.",
-    "organizacion.alias": "Profile no tiene nombres alternativos.",
+    "operacion.horarioExtendido": "Lo expresa la modalidad de atención; no se duplica como dato aparte.",
     "organizacion.nombre": "Se usa el nombre registrado.",
-    "servicio.cuidadosIntensivos": "Sin clave propia; se resume en «Servicios adicionales».",
-    "servicio.imagenes": "Sin clave propia; se resume en «Servicios adicionales».",
-    "servicio.laboratorio": "Sin clave propia; se resume en «Servicios adicionales».",
-    "sucursal.nombre": "Se usa el nombre registrado.",
-    "ubicacion.coordenadas": "Location no tiene coordenadas.",
-    "ubicacion.distrito": "Location no tiene distrito."
+    "sucursal.nombre": "Se usa el nombre registrado."
   },
   "contraste": {
     "campos": [
@@ -581,8 +566,8 @@
         "catalogo": {
           "clave": "facebook:orbita.demo",
           "estado": "confirmed",
-          "fecha": "2026-12-08",
-          "fuente": "Índice de identificadores (2026-12-08)",
+          "fecha": "2026-12-04",
+          "fuente": "Declaración ficticia de la organización (2026-12-04)",
           "valor": "facebook:orbita.demo"
         },
         "contradiccion": false,
@@ -1194,7 +1179,7 @@
           "clave": "+506 0203-0001",
           "estado": "confirmed",
           "fecha": "2026-12-08",
-          "fuente": "Índice de identificadores (2026-12-08)",
+          "fuente": "Simulación de llamada (2026-12-08)",
           "lista": [
             "+506 0203-0001"
           ],
@@ -9040,6 +9025,10 @@
         "propuesta": "nueva-sucursal:cand:suc:red-vet-cometa/esparza:-:db943544"
       },
       {
+        "efecto": "suc:hospital-solsticio/humedal: contacto.whatsapp → confirmed",
+        "propuesta": "actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384"
+      },
+      {
         "efecto": "suc:hospital-solsticio/humedal: ubicacion.direccion → confirmed",
         "propuesta": "actualizacion-direccion:suc:hospital-solsticio/humedal:ubicacion.direccion:54b0da32"
       },
@@ -9058,12 +9047,98 @@
     ],
     "perfiles": [
       {
+        "aliases": [
+          {
+            "source": {
+              "acquired": "2026-12-07",
+              "date": "2026-12-05",
+              "kind": "sitio-web",
+              "validUntil": "2028-12-04"
+            },
+            "state": "confirmed",
+            "value": "Lumen Mascotas Demo"
+          }
+        ],
         "branches": [
           {
+            "additionalServices": [
+              {
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-07",
+                    "date": "2026-12-05",
+                    "kind": "sitio-web",
+                    "validUntil": "2027-06-03"
+                  },
+                  "state": "confirmed",
+                  "value": "Ecografía con cita previa."
+                },
+                "service": "imaging"
+              },
+              {
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-07",
+                    "date": "2026-11-30",
+                    "kind": "instagram"
+                  },
+                  "state": "unconfirmed",
+                  "value": "Limpieza dental."
+                },
+                "service": "dentistry"
+              },
+              {
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "not-offered"
+                },
+                "service": "laboratory"
+              }
+            ],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Avenida del Boceto, local B (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Contestaron a las 21:30 de un martes, dentro del horario registrado."
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede durante el horario registrado."
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9072,27 +9147,120 @@
                 "mode": "extended"
               }
             },
-            "contacts": {
+            "calendar": [
+              {
+                "source": {
+                  "date": "2026-12-06",
+                  "kind": "comunicado",
+                  "validUntil": "2026-12-24"
+                },
+                "state": "confirmed",
+                "value": {
+                  "detail": "Jornada reducida por Nochebuena.",
+                  "from": "2026-12-24",
+                  "hours": "09:00–13:00",
+                  "kind": "special-hours",
+                  "to": "2026-12-24"
+                }
+              },
+              {
+                "source": {
+                  "date": "2026-12-06",
+                  "kind": "comunicado",
+                  "validUntil": "2026-12-25"
+                },
+                "state": "confirmed",
+                "value": {
+                  "detail": "Cierre por Navidad.",
+                  "from": "2026-12-25",
+                  "hours": null,
+                  "kind": "closure",
+                  "to": "2026-12-25"
+                }
+              },
+              {
+                "source": {
+                  "date": "2026-12-06",
+                  "kind": "comunicado",
+                  "validUntil": "2026-12-31"
+                },
+                "state": "confirmed",
+                "value": {
+                  "detail": "Jornada reducida por fin de año.",
+                  "from": "2026-12-31",
+                  "hours": "09:00–13:00",
+                  "kind": "special-hours",
+                  "to": "2026-12-31"
+                }
+              }
+            ],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "+506 0212-0001"
+                }
+              },
+              {
+                "channel": "whatsapp",
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-07",
+                    "date": "2026-11-28",
+                    "kind": "google-business"
+                  },
+                  "state": "unconfirmed",
+                  "value": "+506 0212-0002"
+                }
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "lumen@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
               "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "acquired": "2026-12-07",
+                "date": "2026-11-28",
+                "kind": "google-business"
+              },
+              "state": "unconfirmed",
+              "value": {
+                "lat": 10.0163,
+                "lng": -84.2212
+              }
+            },
+            "district": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-12-05",
+                "kind": "sitio-web",
+                "validUntil": "2027-12-05"
               },
               "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo 02"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "lumen@vet24-demo.invalid"
-                }
-              ]
+              "value": "San Antonio"
             },
             "hours": {
               "source": {
+                "acquired": "2026-12-10",
                 "date": "2026-12-07",
-                "kind": "Aviso ficticio de la sucursal"
+                "kind": "comunicado",
+                "reference": "obs:c9c8362468c8",
+                "validUntil": "2027-03-07"
               },
               "state": "confirmed",
               "value": [
@@ -9105,15 +9273,16 @@
                 "Cerrado"
               ]
             },
+            "id": "suc:veterinaria-lumen/oeste",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Avenida del Boceto, local B (ubicación ficticia)",
                 "canton": "Alajuela",
                 "province": "Alajuela"
               }
@@ -9123,7 +9292,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Vacunación y ecografía."
@@ -9131,7 +9301,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Atiende urgencias dentro del horario de la sede."
@@ -9142,21 +9313,24 @@
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               },
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "not-offered"
               },
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía programada."
@@ -9165,18 +9339,83 @@
             "slug": "oeste"
           }
         ],
+        "contacts": [
+          {
+            "channel": "website",
+            "claim": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-12-05",
+                "kind": "sitio-web",
+                "validUntil": "2027-06-03"
+              },
+              "state": "confirmed",
+              "value": "https://lumen.vet24-demo.invalid"
+            }
+          },
+          {
+            "channel": "instagram",
+            "claim": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-11-30",
+                "kind": "instagram"
+              },
+              "state": "unconfirmed",
+              "value": "@lumen.demo"
+            }
+          }
+        ],
+        "id": "org:veterinaria-lumen",
         "name": "Veterinaria Demo Lumen",
         "scenario": "Horario extendido",
         "slug": "veterinaria-lumen",
         "summary": "Atención hasta tarde, con urgencias dentro del horario de la sede."
       },
       {
+        "aliases": [],
         "branches": [
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Andén de Muestra, local F (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe en la sede solo con cita previa."
+              },
+              "inPerson24h": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "not-offered"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9185,23 +9424,54 @@
                 "mode": "appointment"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-09",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "+506 0204-0001"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "whatsapp",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "not-offered"
                 }
-              ]
+              },
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-10",
+                    "date": "2026-12-09",
+                    "kind": "llamada",
+                    "reference": "obs:cfb2c5a361f3",
+                    "validUntil": "2027-06-07"
+                  },
+                  "state": "confirmed",
+                  "value": "+506 0204-0001"
+                }
+              }
+            ],
+            "coordinates": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-11-28",
+                "kind": "google-business"
+              },
+              "state": "unconfirmed",
+              "value": {
+                "lat": 9.9763,
+                "lng": -84.8384
+              }
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-06",
-                "kind": "Aviso ficticio de la sucursal"
+                "kind": "comunicado",
+                "validUntil": "2027-03-06"
               },
               "state": "confirmed",
               "value": [
@@ -9214,15 +9484,16 @@
                 "Cerrado"
               ]
             },
+            "id": "suc:consulta-nube/pacifico",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Andén de Muestra, local F (ubicación ficticia)",
                 "canton": "Puntarenas",
                 "province": "Puntarenas"
               }
@@ -9232,15 +9503,19 @@
               "additional": {
                 "source": {
                   "date": "2026-12-06",
-                  "kind": "Aviso ficticio de la sucursal"
+                  "kind": "comunicado",
+                  "validUntil": "2027-06-04"
                 },
                 "state": "confirmed",
                 "value": "Medicina preventiva."
               },
               "emergency": {
                 "source": {
+                  "acquired": "2026-12-10",
                   "date": "2026-12-09",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "reference": "obs:5b0adf13cb67",
+                  "validUntil": "2027-01-23"
                 },
                 "state": "not-offered"
               },
@@ -9256,7 +9531,8 @@
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               }
@@ -9264,18 +9540,88 @@
             "slug": "pacifico"
           }
         ],
+        "contacts": [
+          {
+            "channel": "website",
+            "claim": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-11-28",
+                "kind": "google-business"
+              },
+              "state": "unconfirmed",
+              "value": "https://nube.vet24-demo.invalid"
+            }
+          }
+        ],
+        "id": "org:consulta-nube",
         "name": "Consulta Demo Nube",
         "scenario": "Verificación parcial",
         "slug": "consulta-nube",
         "summary": "Ubicación y horario documentados. La atención de emergencias sigue pendiente."
       },
       {
+        "aliases": [
+          {
+            "source": {
+              "date": "2025-02-15",
+              "kind": "directorio",
+              "validUntil": "2027-02-15"
+            },
+            "state": "outdated",
+            "value": "Faro Animal Demo"
+          }
+        ],
         "branches": [
           {
+            "additionalServices": [
+              {
+                "claim": {
+                  "source": {
+                    "date": "2025-02-15",
+                    "kind": "directorio",
+                    "validUntil": "2025-08-14"
+                  },
+                  "state": "outdated",
+                  "value": "La ficha anterior listaba vacunación."
+                },
+                "service": "preventive"
+              }
+            ],
+            "address": {
+              "source": {
+                "date": "2025-02-15",
+                "kind": "directorio",
+                "validUntil": "2026-02-15"
+              },
+              "state": "outdated",
+              "value": "Paseo del Plano, local G (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2025-02-15",
+                  "kind": "directorio",
+                  "validUntil": "2025-04-01"
+                },
+                "state": "outdated",
+                "value": "La ficha anterior mencionaba recepción en la sede."
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2025-02-15",
-                "kind": "Directorio ficticio"
+                "kind": "directorio",
+                "validUntil": "2025-04-01"
               },
               "state": "outdated",
               "value": {
@@ -9284,23 +9630,34 @@
                 "mode": "extended"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2025-02-15",
-                "kind": "Directorio ficticio"
-              },
-              "state": "outdated",
-              "value": [
-                {
-                  "channel": "Correo",
-                  "display": "faro@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2025-02-15",
+                    "kind": "directorio",
+                    "validUntil": "2025-08-14"
+                  },
+                  "state": "outdated",
+                  "value": "faro@vet24-demo.invalid"
                 }
-              ]
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
+                "acquired": "2026-12-10",
                 "date": "2026-12-09",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "reference": "obs:8a1780ad08ae",
+                "validUntil": "2027-03-09"
               },
               "state": "confirmed",
               "value": [
@@ -9313,15 +9670,16 @@
                 "Por confirmar"
               ]
             },
+            "id": "suc:clinica-faro/caribe",
             "lastVerified": null,
             "location": {
               "source": {
                 "date": "2025-02-15",
-                "kind": "Directorio ficticio"
+                "kind": "directorio",
+                "validUntil": "2026-02-15"
               },
               "state": "outdated",
               "value": {
-                "address": "Paseo del Plano, local G (ubicación ficticia)",
                 "canton": "Limón",
                 "province": "Limón"
               }
@@ -9334,7 +9692,8 @@
               "emergency": {
                 "source": {
                   "date": "2025-02-15",
-                  "kind": "Directorio ficticio"
+                  "kind": "directorio",
+                  "validUntil": "2025-04-01"
                 },
                 "state": "outdated",
                 "value": "La ficha anterior mencionaba urgencias diurnas."
@@ -9345,7 +9704,7 @@
               "hospitalization": {
                 "source": {
                   "date": "2026-12-06",
-                  "kind": "Aviso ficticio de la sucursal"
+                  "kind": "comunicado"
                 },
                 "state": "unconfirmed",
                 "value": null
@@ -9356,7 +9715,8 @@
               "surgery": {
                 "source": {
                   "date": "2025-02-15",
-                  "kind": "Directorio ficticio"
+                  "kind": "directorio",
+                  "validUntil": "2025-08-14"
                 },
                 "state": "outdated",
                 "value": "La ficha anterior listaba cirugía programada."
@@ -9365,18 +9725,71 @@
             "slug": "caribe"
           }
         ],
+        "contacts": [
+          {
+            "channel": "facebook",
+            "claim": {
+              "source": {
+                "acquired": "2026-12-07",
+                "date": "2026-12-03",
+                "kind": "facebook"
+              },
+              "state": "unconfirmed",
+              "value": "@faro.demo"
+            }
+          }
+        ],
+        "id": "org:clinica-faro",
         "name": "Clínica Demo Faro",
         "scenario": "Pendiente de revisión",
         "slug": "clinica-faro",
         "summary": "La ficha conserva referencias históricas. La disponibilidad actual es desconocida."
       },
       {
+        "aliases": [],
         "branches": [
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Complejo de Ensayo, módulo Bosque (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede a cualquier hora."
+              },
+              "inPerson24h": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Personal en la sede las 24 horas, los siete días."
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9385,27 +9798,44 @@
                 "mode": "always"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo hospital-albor/bosque"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "hospital-albor-bosque@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo hospital-albor/bosque"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "hospital-albor-bosque@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-03-08"
               },
               "state": "confirmed",
               "value": [
@@ -9418,15 +9848,16 @@
                 "24 horas"
               ]
             },
+            "id": "suc:hospital-albor/bosque",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Complejo de Ensayo, módulo Bosque (ubicación ficticia)",
                 "canton": "Escazú",
                 "province": "San José"
               }
@@ -9436,7 +9867,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Radiografía y laboratorio."
@@ -9444,7 +9876,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Urgencias presenciales las 24 horas."
@@ -9452,7 +9885,8 @@
               "exotic": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Consulta de aves y pequeños mamíferos con cita previa."
@@ -9460,7 +9894,8 @@
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Internamiento con vigilancia continua."
@@ -9468,7 +9903,8 @@
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Personal veterinario en sede toda la noche."
@@ -9476,7 +9912,8 @@
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía general y de urgencias."
@@ -9485,10 +9922,41 @@
             "slug": "bosque"
           },
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Complejo de Ensayo, módulo Cordillera (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede durante el horario registrado."
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9497,27 +9965,46 @@
                 "mode": "extended"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo hospital-albor/cordillera"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "hospital-albor-cordillera@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo hospital-albor/cordillera"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "hospital-albor-cordillera@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
+                "acquired": "2026-12-10",
                 "date": "2026-12-01",
-                "kind": "Aviso ficticio de la sucursal"
+                "kind": "sitio-web",
+                "reference": "obs:a9318ddfac57",
+                "validUntil": "2027-03-01"
               },
               "state": "confirmed",
               "value": [
@@ -9530,15 +10017,16 @@
                 "Cerrado"
               ]
             },
+            "id": "suc:hospital-albor/cordillera",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Complejo de Ensayo, módulo Cordillera (ubicación ficticia)",
                 "canton": "La Unión",
                 "province": "Cartago"
               }
@@ -9548,7 +10036,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Vacunación y ecografía."
@@ -9556,7 +10045,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Atiende urgencias dentro del horario de la sede."
@@ -9567,21 +10057,24 @@
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               },
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "not-offered"
               },
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía programada."
@@ -9590,18 +10083,73 @@
             "slug": "cordillera"
           }
         ],
+        "contacts": [],
+        "id": "org:hospital-albor",
         "name": "Hospital Demo Albor",
         "scenario": "Múltiples sucursales",
         "slug": "hospital-albor",
         "summary": "Hospital Demo Albor"
       },
       {
+        "aliases": [],
         "branches": [
           {
+            "additionalServices": [
+              {
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-10",
+                    "date": "2026-12-01",
+                    "kind": "sitio-web",
+                    "reference": "obs:928393e25f0c",
+                    "validUntil": "2027-05-30"
+                  },
+                  "state": "confirmed",
+                  "value": "La fuente declara cuidados intensivos."
+                },
+                "service": "intensiveCare"
+              }
+            ],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Complejo de Ensayo, módulo Llanura (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede a cualquier hora."
+              },
+              "inPerson24h": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Personal en la sede las 24 horas, los siete días."
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9610,27 +10158,44 @@
                 "mode": "always"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo red-vet-cometa/llanura"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "red-vet-cometa-llanura@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo red-vet-cometa/llanura"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "red-vet-cometa-llanura@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-03-08"
               },
               "state": "confirmed",
               "value": [
@@ -9643,15 +10208,16 @@
                 "24 horas"
               ]
             },
+            "id": "suc:red-vet-cometa/llanura",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Complejo de Ensayo, módulo Llanura (ubicación ficticia)",
                 "canton": "San Carlos",
                 "province": "Alajuela"
               }
@@ -9660,16 +10226,18 @@
             "services": {
               "additional": {
                 "source": {
-                  "date": "2026-12-01",
-                  "kind": "Aviso ficticio de la sucursal"
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
-                "value": "Confirmado por la fuente (cuidadosIntensivos)."
+                "value": "Radiografía y laboratorio."
               },
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Urgencias presenciales las 24 horas."
@@ -9677,14 +10245,16 @@
               "exotic": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               },
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Internamiento con vigilancia continua."
@@ -9692,7 +10262,8 @@
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Personal veterinario en sede toda la noche."
@@ -9700,7 +10271,8 @@
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía general y de urgencias."
@@ -9709,10 +10281,47 @@
             "slug": "llanura"
           },
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Complejo de Ensayo, módulo Estación (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede durante el horario registrado."
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Fuera del horario presencial, la guardia confirma por teléfono si puede recibir."
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9721,27 +10330,44 @@
                 "mode": "on-call"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo red-vet-cometa/estacion"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "red-vet-cometa-estacion@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo red-vet-cometa/estacion"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "red-vet-cometa-estacion@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-03-08"
               },
               "state": "confirmed",
               "value": [
@@ -9754,15 +10380,16 @@
                 "Cerrado"
               ]
             },
+            "id": "suc:red-vet-cometa/estacion",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Complejo de Ensayo, módulo Estación (ubicación ficticia)",
                 "canton": "Belén",
                 "province": "Heredia"
               }
@@ -9772,7 +10399,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Consulta general y seguimiento."
@@ -9780,7 +10408,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Fuera del horario presencial, la guardia atiende bajo llamada."
@@ -9788,7 +10417,8 @@
               "exotic": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Consulta de aves y pequeños mamíferos con cita previa."
@@ -9799,14 +10429,16 @@
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "not-offered"
               },
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               }
@@ -9814,24 +10446,49 @@
             "slug": "estacion"
           },
           {
+            "additionalServices": [],
+            "address": {
+              "state": "unknown"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "state": "unknown"
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "state": "unknown"
             },
-            "contacts": {
+            "calendar": [],
+            "contacts": [],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
               "state": "unknown"
             },
             "hours": {
               "state": "unknown"
             },
+            "id": "suc:red-vet-cometa/esparza",
             "lastVerified": null,
             "location": {
               "source": {
+                "acquired": "2026-12-10",
                 "date": "2026-12-08",
-                "kind": "Directorio ficticio"
+                "kind": "facebook",
+                "reference": "obs:df74a539aff1"
               },
               "state": "unconfirmed",
               "value": {
-                "address": "Dirección por confirmar",
                 "canton": "Esparza",
                 "province": "Puntarenas"
               }
@@ -9860,18 +10517,58 @@
             "slug": "esparza"
           }
         ],
+        "contacts": [],
+        "id": "org:red-vet-cometa",
         "name": "Red Veterinaria Demo Cometa",
         "scenario": "Múltiples sucursales",
         "slug": "red-vet-cometa",
         "summary": "Red Veterinaria Demo Cometa"
       },
       {
+        "aliases": [],
         "branches": [
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
+              },
+              "state": "confirmed",
+              "value": "Complejo de Ensayo, módulo Sabana (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede a cualquier hora."
+              },
+              "inPerson24h": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Personal en la sede las 24 horas, los siete días."
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9880,27 +10577,44 @@
                 "mode": "always"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo hospital-solsticio/sabana"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "hospital-solsticio-sabana@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo hospital-solsticio/sabana"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "hospital-solsticio-sabana@vet24-demo.invalid"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-03-08"
               },
               "state": "confirmed",
               "value": [
@@ -9913,15 +10627,16 @@
                 "24 horas"
               ]
             },
+            "id": "suc:hospital-solsticio/sabana",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Complejo de Ensayo, módulo Sabana (ubicación ficticia)",
                 "canton": "Santa Cruz",
                 "province": "Guanacaste"
               }
@@ -9931,7 +10646,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Radiografía y laboratorio."
@@ -9939,7 +10655,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Urgencias presenciales las 24 horas."
@@ -9947,14 +10664,16 @@
               "exotic": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               },
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Internamiento con vigilancia continua."
@@ -9962,7 +10681,8 @@
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Personal veterinario en sede toda la noche."
@@ -9970,7 +10690,8 @@
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía general y de urgencias."
@@ -9979,10 +10700,43 @@
             "slug": "sabana"
           },
           {
+            "additionalServices": [],
+            "address": {
+              "source": {
+                "acquired": "2026-12-10",
+                "date": "2026-12-03",
+                "kind": "organizacion",
+                "reference": "obs:b3d70521f4d4",
+                "validUntil": "2027-12-03"
+              },
+              "state": "confirmed",
+              "value": "Bulevar de Prueba 12, frente al parque (ubicación ficticia)"
+            },
+            "attention": {
+              "effective": {
+                "state": "unknown"
+              },
+              "inPerson": {
+                "source": {
+                  "date": "2026-12-08",
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
+                },
+                "state": "confirmed",
+                "value": "Recibe pacientes en la sede durante el horario registrado."
+              },
+              "inPerson24h": {
+                "state": "unknown"
+              },
+              "onCall": {
+                "state": "unknown"
+              }
+            },
             "availability": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-01-22"
               },
               "state": "confirmed",
               "value": {
@@ -9991,27 +10745,58 @@
                 "mode": "daytime"
               }
             },
-            "contacts": {
-              "source": {
-                "date": "2026-12-08",
-                "kind": "Simulación de llamada"
-              },
-              "state": "confirmed",
-              "value": [
-                {
-                  "channel": "Línea de atención",
-                  "display": "Demo hospital-solsticio/humedal"
-                },
-                {
-                  "channel": "Correo",
-                  "display": "hospital-solsticio-humedal@vet24-demo.invalid"
+            "calendar": [],
+            "contacts": [
+              {
+                "channel": "phone",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "Demo hospital-solsticio/humedal"
                 }
-              ]
+              },
+              {
+                "channel": "email",
+                "claim": {
+                  "source": {
+                    "date": "2026-12-08",
+                    "kind": "llamada",
+                    "validUntil": "2027-06-06"
+                  },
+                  "state": "confirmed",
+                  "value": "hospital-solsticio-humedal@vet24-demo.invalid"
+                }
+              },
+              {
+                "channel": "whatsapp",
+                "claim": {
+                  "source": {
+                    "acquired": "2026-12-10",
+                    "date": "2026-12-03",
+                    "kind": "organizacion",
+                    "reference": "obs:5fa612592e38",
+                    "validUntil": "2027-06-01"
+                  },
+                  "state": "confirmed",
+                  "value": "+506 0210-0099"
+                }
+              }
+            ],
+            "coordinates": {
+              "state": "unknown"
+            },
+            "district": {
+              "state": "unknown"
             },
             "hours": {
               "source": {
                 "date": "2026-12-08",
-                "kind": "Simulación de llamada"
+                "kind": "llamada",
+                "validUntil": "2027-03-08"
               },
               "state": "confirmed",
               "value": [
@@ -10024,15 +10809,16 @@
                 "Cerrado"
               ]
             },
+            "id": "suc:hospital-solsticio/humedal",
             "lastVerified": "2026-12-08",
             "location": {
               "source": {
-                "date": "2026-12-03",
-                "kind": "Aviso ficticio de la sucursal"
+                "date": "2026-12-08",
+                "kind": "llamada",
+                "validUntil": "2027-12-08"
               },
               "state": "confirmed",
               "value": {
-                "address": "Bulevar de Prueba 12, frente al parque (ubicación ficticia)",
                 "canton": "Pococí",
                 "province": "Limón"
               }
@@ -10042,7 +10828,8 @@
               "additional": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Vacunación y ecografía."
@@ -10050,7 +10837,8 @@
               "emergency": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "confirmed",
                 "value": "Atiende urgencias dentro del horario de la sede."
@@ -10058,7 +10846,8 @@
               "exotic": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Consulta de aves y pequeños mamíferos con cita previa."
@@ -10066,21 +10855,24 @@
               "hospitalization": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "not-offered"
               },
               "nightStaff": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-01-22"
                 },
                 "state": "not-offered"
               },
               "surgery": {
                 "source": {
                   "date": "2026-12-08",
-                  "kind": "Simulación de llamada"
+                  "kind": "llamada",
+                  "validUntil": "2027-06-06"
                 },
                 "state": "confirmed",
                 "value": "Cirugía programada."
@@ -10089,6 +10881,8 @@
             "slug": "humedal"
           }
         ],
+        "contacts": [],
+        "id": "org:hospital-solsticio",
         "name": "Hospital Demo Solsticio",
         "scenario": "Múltiples sucursales",
         "slug": "hospital-solsticio",
@@ -10096,11 +10890,6 @@
       }
     ],
     "sinRepresentacion": [
-      {
-        "campo": "contacto.whatsapp",
-        "motivo": "El contrato solo prevé «Línea de atención» y «Correo» (F4 L1).",
-        "propuesta": "actualizacion-contacto:suc:hospital-solsticio/humedal:contacto.whatsapp:def65384"
-      },
       {
         "campo": null,
         "motivo": "Las fusiones no se automatizan: se ejecutan a mano tras la revisión.",
@@ -10501,42 +11290,6 @@
         "ultimaConfirmacion": null
       },
       {
-        "campo": "contacto.telefono",
-        "edadDias": null,
-        "entidad": "suc:hospital-cobalto/central",
-        "estado": "sin-verificar",
-        "limiteDias": 180,
-        "puntuacion": 6,
-        "ultimaConfirmacion": null
-      },
-      {
-        "campo": "contacto.telefono",
-        "edadDias": null,
-        "entidad": "suc:red-prisma/este",
-        "estado": "sin-verificar",
-        "limiteDias": 180,
-        "puntuacion": 6,
-        "ultimaConfirmacion": null
-      },
-      {
-        "campo": "contacto.telefono",
-        "edadDias": null,
-        "entidad": "suc:red-prisma/sur",
-        "estado": "sin-verificar",
-        "limiteDias": 180,
-        "puntuacion": 6,
-        "ultimaConfirmacion": null
-      },
-      {
-        "campo": "contacto.telefono",
-        "edadDias": null,
-        "entidad": "suc:veterinaria-lumen/oeste",
-        "estado": "sin-verificar",
-        "limiteDias": 180,
-        "puntuacion": 6,
-        "ultimaConfirmacion": null
-      },
-      {
         "campo": "contacto.correo",
         "edadDias": null,
         "entidad": "suc:veterinaria-trazo/rio",
@@ -10882,8 +11635,8 @@
     "resumen": {
       "desactualizada": 8,
       "proxima-revision": 0,
-      "sin-verificar": 72,
-      "vigente": 280
+      "sin-verificar": 68,
+      "vigente": 284
     }
   }
 }

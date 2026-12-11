@@ -13,6 +13,7 @@ export interface DirectoryEntry {
 
 export function toDirectoryEntries(profiles: readonly Profile[]): DirectoryEntry[] {
   return profiles.flatMap((profile) => profile.branches.map((branch) => {
+    const aliases = profile.aliases.flatMap((alias) => alias.state === "confirmed" ? [alias.value] : []);
     const location = branch.location.state === "confirmed" ? branch.location.value : null;
     const serviceKeys = Object.keys(branch.services) as Service[];
     return {
@@ -20,7 +21,7 @@ export function toDirectoryEntries(profiles: readonly Profile[]): DirectoryEntry
       branch,
       href: profilePath(profile, branch),
       filters: {
-        searchText: normalizeSearch(`${profile.name} ${branch.name}`),
+        searchText: normalizeSearch([profile.name, branch.name, ...aliases].join(" ")),
         province: location?.province ?? "",
         canton: location ? cantonKey(location.province, location.canton) : "",
         mode: displayMode(branch),

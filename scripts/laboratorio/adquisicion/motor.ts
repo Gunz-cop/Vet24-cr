@@ -122,7 +122,7 @@ export function ejecutar(o: OpcionesMotor): ResultadoMotor {
 
   // Revisión editorial simulada y adaptación al contrato de presentación.
   const revision = o.decisiones ? revisar(propuestas, o.decisiones) : null;
-  const proyeccion = revision ? proyectar(o.catalogo.perfiles(), revision) : null;
+  const proyeccion = revision ? proyectar(o.catalogo.perfiles(), revision, o.politica) : null;
 
   const { asignacion: _asignacion, ...identidadExportable } = identidad;
   return {

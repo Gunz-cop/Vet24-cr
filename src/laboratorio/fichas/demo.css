@@ -112,13 +112,16 @@
 }
 .demo-badge[data-state="confirmed"] { color: var(--brand-primary); background: var(--brand-success-bg); border-color: var(--brand-success-border); }
 .demo-badge[data-state="unconfirmed"],
+.demo-badge[data-state="closure"],
 .demo-badge[data-state="outdated"] { color: var(--brand-warning-text); background: var(--brand-warning-bg); border-color: var(--brand-warning-border); }
 .demo-badge[data-state="not-offered"] { color: var(--brand-text); }
 
 .demo-scenarios,
 .demo-priority,
 .demo-service-grid,
-.demo-profile-bottom { display: grid; gap: 1rem; }
+.demo-profile-bottom,
+.demo-side { display: grid; gap: 1rem; }
+.demo-priority > .demo-services { margin-top: 0.75rem; }
 .demo-scenario { display: grid; align-content: space-between; gap: 1.2rem; }
 .demo-scenario h2 a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-text); text-decoration-color: var(--brand-primary); }
 .demo-scenario .demo-muted { margin-top: 0.4rem; }
@@ -183,13 +186,24 @@
 .demo-contact dl,
 .demo-contact ul,
 .demo-contact > p { margin-block: 0.8rem; }
+.demo-contact h3 { margin-top: 1rem; font-size: 1rem; }
+.demo-contact h3 + dl { margin-block: 0.2rem 0.6rem; }
+.demo-contact dt .demo-badge { margin-left: 0.35rem; }
+.demo-contact dd.demo-muted { font-weight: 500; }
+.demo-contact code { font-size: 0.85rem; font-weight: 500; }
 .demo-contact dl > div { padding-block: 0.6rem; border-bottom: 1px solid var(--brand-card-border); }
 .demo-contact dt { color: var(--brand-text-muted); font-size: 0.85rem; }
 .demo-contact dd { margin-top: 0.12rem; font-weight: 700; }
 .demo-evidence-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9rem; font-weight: 750; }
 
+.demo-calendar { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--brand-card-border); }
+.demo-calendar > p { font-size: 0.85rem; }
+.demo-calendar strong + .demo-badge { margin-left: 0.35rem; }
+.demo-calendar li { margin-top: 0.7rem; font-size: 0.92rem; }
+
 .demo-profile-bottom { margin-top: 1.75rem; }
 .demo-services > h2 { margin-bottom: 0.75rem; }
+.demo-services > p { margin-bottom: 0.75rem; max-width: 62ch; }
 .demo-service { display: grid; align-content: start; justify-items: start; gap: 0.55rem; }
 .demo-service p { font-size: 0.92rem; }
 .demo-verification .demo-muted { margin-block: 0.4rem 0.75rem; }
@@ -197,6 +211,7 @@
 .demo-verification strong { color: var(--brand-text); }
 .demo-verification > p time,
 .demo-verification > p strong { display: block; }
+.demo-expired { margin-bottom: 0.75rem; color: var(--brand-warning-text); font-size: 0.9rem; font-weight: 700; }
 .demo-disclosure { border-top: 1px solid var(--brand-card-border); }
 .demo-evidence > * { padding: 0.5rem 0; font-size: 0.86rem; }
 .demo-evidence > * + * { border-top: 1px solid var(--brand-card-border); }
@@ -214,6 +229,9 @@
   .demo-scenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .demo-priority,
   .demo-profile-bottom { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
+  /* El contacto ocupa las dos filas de su columna para no dejar un hueco junto a la disponibilidad. */
+  .demo-priority { grid-template-rows: auto 1fr; }
+  .demo-priority > .demo-contact { grid-column: 2; grid-row: 1 / span 2; }
 }
 
 .light .ficha-demo .demo-badge[data-state="confirmed"],

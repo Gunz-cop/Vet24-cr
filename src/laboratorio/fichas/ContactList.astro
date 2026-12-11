@@ -1,0 +1,18 @@
+---
+import StateBadge from "./StateBadge.astro";
+import { contactLabels, serviceText, type Contact } from "./model";
+
+interface Props { title: string; contacts: readonly Contact[] }
+const { title, contacts } = Astro.props;
+---
+{contacts.length > 0 && (
+  <h3>{title}</h3>
+  <dl>
+    {contacts.map(({ channel, name, claim }) => (
+      <div data-channel={channel}>
+        <dt>{contactLabels[channel]}{name && ` · ${name}`} <StateBadge state={claim.state} /></dt>
+        <dd class:list={[claim.state !== "confirmed" && "demo-muted"]}>{serviceText(claim)}</dd>
+      </div>
+    ))}
+  </dl>
+)}

@@ -5,26 +5,35 @@ import { displaySchedule, hoursLabels } from "./schedule";
 interface Props { branch: Branch }
 const { branch } = Astro.props;
 const schedule = displaySchedule(branch);
-const label = hoursLabels[schedule.state];
+// La modalidad ya muestra 24/7 y bajo llamada: la insignia solo aparece si rige un cambio con fecha.
+const covered = schedule.state === "always" || schedule.state === "on-call";
+const tracked = schedule.state === "registered" || branch.calendar.length > 0;
 ---
-{schedule.state === "registered" ? (
-  <span class="demo-badge" data-state="registered" data-registered-hours={JSON.stringify(schedule.week)}>{label}</span>
-) : schedule.state !== "always" && schedule.state !== "on-call" && (
-  <span class="demo-badge" data-state={schedule.state === "pending" ? "unconfirmed" : schedule.state}>{label}</span>
+{(!covered || tracked) && (
+  <span
+    class="demo-badge"
+    data-state={schedule.state === "pending" ? "unconfirmed" : schedule.state}
+    data-schedule={tracked ? JSON.stringify(schedule) : undefined}
+    data-calendar={tracked ? JSON.stringify(branch.calendar) : undefined}
+    hidden={covered}
+  >{hoursLabels[schedule.state]}</span>
 )}
 <script>
-  import type { Week } from "./model";
-  import { hoursLabels, registeredHoursState } from "./schedule";
+  import type { Branch } from "./model";
+  import { hoursLabels, scheduleState, type Schedule } from "./schedule";
 
-  const tracked = [...document.querySelectorAll<HTMLElement>("[data-registered-hours]")].map((element) => ({
-    element, week: JSON.parse(element.dataset.registeredHours!) as Week,
+  const tracked = [...document.querySelectorAll<HTMLElement>("[data-schedule]")].map((element) => ({
+    element,
+    schedule: JSON.parse(element.dataset.schedule!) as Schedule,
+    calendar: JSON.parse(element.dataset.calendar!) as Branch["calendar"],
   }));
   function refresh() {
     const now = new Date();
-    for (const { element, week } of tracked) {
-      const state = registeredHoursState(week, now);
+    for (const { element, schedule, calendar } of tracked) {
+      const state = scheduleState(schedule, calendar, now);
       if (element.textContent !== hoursLabels[state]) element.textContent = hoursLabels[state];
       element.dataset.state = state === "open" ? "confirmed" : state === "pending" ? "unconfirmed" : state;
+      element.hidden = state === "always" || state === "on-call";
     }
   }
   if (tracked.length) {

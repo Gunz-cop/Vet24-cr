@@ -1,11 +1,15 @@
 // Puerto de catálogo sobre el directorio experimental de LAB-05.1 (solo lectura).
-// El contrato de presentación no guarda teléfonos, dominios ni redes (limitaciones L1 y L3 de F4):
-// el motor los mantiene aparte, en un índice de identificadores sintéticos.
+// Los canales salen del contrato de presentación. El índice de identificadores sintéticos completa
+// las fichas que todavía no los tienen; si ambos existen, prevalece el contrato.
 import { readFileSync } from "node:fs";
-import type { Branch, Claim, Profile, Service } from "../../../src/laboratorio/fichas/model.ts";
+import type {
+  AdditionalServiceKey, Attention, Branch, Claim, Contact, ContactChannel, Profile, Service,
+} from "../../../src/laboratorio/fichas/model.ts";
+import { sourceLabels } from "../../../src/laboratorio/fichas/model.ts";
+import { camposMultiples } from "./contratos.ts";
 import type { Campo, OrganizacionCatalogo, PuertoCatalogo, SucursalCatalogo, ValorCatalogo, Valor } from "./contratos.ts";
 import { normalizarCanton, normalizarProvincia } from "./geografia.ts";
-import { normalizarCorreo, normalizarRed, normalizarTelefono, normalizarUrl } from "./normalizacion.ts";
+import { limpiarNombre, normalizarCorreo, normalizarRed, normalizarTelefono, normalizarUrl } from "./normalizacion.ts";
 import { plano } from "./texto.ts";
 
 export interface IndiceIdentificadores {
@@ -16,26 +20,74 @@ export interface IndiceIdentificadores {
   }>;
 }
 
-export const idOrganizacion = (slug: string) => `org:${slug}`;
-export const idSucursal = (org: string, sucursal: string) => `suc:${org}/${sucursal}`;
-
 /** Clave de comparación de un valor booleano según el estado de LAB-05. */
 function claveBooleana(estado: Claim<unknown>["state"]) {
   return estado === "not-offered" ? "no" : estado === "unconfirmed" ? "mencion" : "si";
 }
 
+const nombreFuente = ({ kind, date }: { kind: keyof typeof sourceLabels; date: string }) => `${sourceLabels[kind]} (${date})`;
+
 function desdeClaim<T>(claim: Claim<T>, valor: (v: T) => Valor, clave: (v: T) => string): ValorCatalogo | undefined {
   if (claim.state === "unknown") return undefined;
-  const fuente = `${claim.source.kind} (${claim.source.date})`;
+  const fuente = nombreFuente(claim.source);
   if (claim.state === "not-offered") return { estado: "not-offered", valor: false, clave: "no", fecha: claim.source.date, fuente };
   if (claim.value === null) return { estado: claim.state, valor: null, clave: "mencion", fecha: claim.source.date, fuente };
   return { estado: claim.state, valor: valor(claim.value), clave: clave(claim.value), fecha: claim.source.date, fuente };
 }
 
-const servicios: Record<Service, Campo> = {
+// Correspondencia entre el contrato de presentación y los campos del motor, en ambos sentidos.
+export const campoServicio: Record<Service, Campo> = {
   emergency: "operacion.emergencias", nightStaff: "operacion.presenciaNocturna", hospitalization: "servicio.hospitalizacion",
   surgery: "servicio.cirugia", exotic: "servicio.exoticos", additional: "servicio.otros",
 };
+export const campoAdicional: Partial<Record<AdditionalServiceKey, Campo>> = {
+  intensiveCare: "servicio.cuidadosIntensivos", imaging: "servicio.imagenes", laboratory: "servicio.laboratorio",
+};
+export const campoAtencion: Partial<Record<Attention, Campo>> = { inPerson24h: "operacion.atencion24h", onCall: "operacion.bajoLlamada" };
+export const campoCanal: Record<ContactChannel, Campo> = {
+  phone: "contacto.telefono", whatsapp: "contacto.whatsapp", email: "contacto.correo", website: "contacto.web",
+  facebook: "contacto.facebook", instagram: "contacto.instagram", other: "contacto.otro",
+};
+
+function normalizarCanal(canal: ContactChannel, texto: string): string | null {
+  if (canal === "phone" || canal === "whatsapp") return normalizarTelefono(texto);
+  if (canal === "email") return normalizarCorreo(texto);
+  if (canal === "website") return normalizarUrl(texto)?.url ?? null;
+  if (canal === "other") return limpiarNombre(texto) || null;
+  return normalizarRed(canal, texto);
+}
+
+/** Valores de un canal. Un valor de muestra que no se puede normalizar («Demo 01») no cuenta como dato. */
+function desdeCanal(contactos: readonly Contact[], canal: ContactChannel): ValorCatalogo | undefined {
+  const claims = contactos.filter((c) => c.channel === canal).map((c) => c.claim);
+  const valores = claims.flatMap((claim) => {
+    const valor = "value" in claim && claim.value ? normalizarCanal(canal, claim.value) : null;
+    return valor && "source" in claim ? [{ estado: claim.state, valor, source: claim.source }] : [];
+  });
+  const principal = valores.find((v) => v.estado === "confirmed") ?? valores[0];
+  if (!principal) {
+    const negado = claims.find((c) => c.state === "not-offered");
+    return negado && desdeClaim(negado, (v) => v, plano);
+  }
+  const clave = (v: string) => canal === "other" ? plano(v) : v;
+  const lista = valores.filter((v) => v.estado === principal.estado).map((v) => clave(v.valor));
+  const multiple = camposMultiples.includes(campoCanal[canal]);
+  return { estado: principal.estado, valor: principal.valor, clave: multiple ? lista.join("|") : clave(principal.valor),
+    ...(multiple ? { lista } : {}), fecha: principal.source.date, fuente: nombreFuente(principal.source) };
+}
+
+/** Cambios con fecha confirmados, con las mismas claves que produce la normalización del motor. */
+function desdeCalendario(b: Branch, campo: "operacion.horarioEspecial" | "operacion.excepcion"): ValorCatalogo | undefined {
+  const especial = campo === "operacion.horarioEspecial";
+  const cambios = b.calendar.flatMap((c) => c.state === "confirmed" && (c.value.kind === "special-hours") === especial
+    ? [{ ...c.value, source: c.source }] : []);
+  if (!cambios.length) return undefined;
+  const tipo = (kind: string) => kind === "closure" ? "cierre" as const : "horario" as const;
+  const lista = cambios.map((c) => especial ? `${c.from}|${plano(c.hours ?? "")}` : `${c.from}..${c.to}|${tipo(c.kind)}`);
+  const [c] = cambios;
+  return { estado: "confirmed", clave: lista.join("|"), lista, fecha: c.source.date, fuente: nombreFuente(c.source),
+    valor: especial ? { fecha: c.from, horario: c.hours ?? "", motivo: c.detail } : { desde: c.from, hasta: c.to, tipo: tipo(c.kind), detalle: c.detail } };
+}
 
 export function valoresSucursal(b: Branch): Partial<Record<Campo, ValorCatalogo>> {
   const v: Partial<Record<Campo, ValorCatalogo>> = {};
@@ -43,26 +95,30 @@ export function valoresSucursal(b: Branch): Partial<Record<Campo, ValorCatalogo>
   const provincia = b.location.state !== "unknown" && "value" in b.location && b.location.value ? normalizarProvincia(b.location.value.province) : null;
   poner("ubicacion.provincia", desdeClaim(b.location, (l) => provincia ?? l.province, () => plano(provincia ?? "")));
   poner("ubicacion.canton", desdeClaim(b.location, (l) => normalizarCanton(l.canton, provincia) ?? l.canton, (l) => plano(l.canton)));
-  poner("ubicacion.direccion", desdeClaim(b.location, (l) => l.address, (l) => plano(l.address)));
+  poner("ubicacion.direccion", desdeClaim(b.address, (d) => d, plano));
+  poner("ubicacion.distrito", desdeClaim(b.district, (d) => d, plano));
+  poner("ubicacion.coordenadas", desdeClaim(b.coordinates, (c) => c, (c) => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`));
   poner("operacion.horario", desdeClaim(b.hours, (w) => w, (w) => w.join("|")));
   poner("operacion.modalidad", desdeClaim(b.availability, (a) => a.mode, (a) => a.mode));
+  for (const campo of ["operacion.horarioEspecial", "operacion.excepcion"] as const) poner(campo, desdeCalendario(b, campo));
   // La modalidad registrada implica estos indicadores con el mismo estado; no se deducen otros.
   if (b.availability.state !== "unknown" && b.availability.state !== "not-offered" && b.availability.value) {
     const derivado = { estado: b.availability.state, valor: true, clave: "si", fecha: b.availability.source.date,
-      fuente: `${b.availability.source.kind} (${b.availability.source.date})` } as const;
+      fuente: nombreFuente(b.availability.source) } as const;
     if (b.availability.value.mode === "always") v["operacion.atencion24h"] = { ...derivado };
     if (b.availability.value.mode === "on-call") v["operacion.bajoLlamada"] = { ...derivado };
   }
-  const correos = b.contacts.state !== "unknown" && b.contacts.state !== "not-offered" && b.contacts.value
-    ? b.contacts.value.filter((c) => c.channel === "Correo").map((c) => normalizarCorreo(c.display)).filter((c): c is string => !!c) : [];
-  if (correos.length && b.contacts.state !== "unknown" && b.contacts.state !== "not-offered") {
-    v["contacto.correo"] = { estado: b.contacts.state, valor: correos[0], clave: correos.join("|"), lista: correos,
-      fecha: b.contacts.source.date, fuente: `${b.contacts.source.kind} (${b.contacts.source.date})` };
-  }
-  for (const [servicio, campo] of Object.entries(servicios) as [Service, Campo][]) {
+  // Lo declarado de forma expresa prevalece sobre lo que implica la modalidad.
+  const booleano = (claim: Claim<string>) => desdeClaim(claim, () => true, () => claveBooleana(claim.state));
+  for (const [hecho, campo] of Object.entries(campoAtencion) as [Attention, Campo][]) poner(campo, booleano(b.attention[hecho]));
+  for (const canal of ["phone", "whatsapp", "email", "other"] as const) poner(campoCanal[canal], desdeCanal(b.contacts, canal));
+  for (const [servicio, campo] of Object.entries(campoServicio) as [Service, Campo][]) {
     const claim = b.services[servicio];
-    poner(campo, campo === "servicio.otros" ? desdeClaim(claim, (t) => t, (t) => plano(t))
-      : desdeClaim(claim, () => claim.state !== "not-offered", () => claveBooleana(claim.state)));
+    poner(campo, campo === "servicio.otros" ? desdeClaim(claim, (t) => t, plano) : booleano(claim));
+  }
+  for (const { service, claim } of b.additionalServices) {
+    const campo = campoAdicional[service];
+    if (campo) poner(campo, booleano(claim));
   }
   return v;
 }
@@ -75,34 +131,44 @@ export function construirCatalogo(perfiles: readonly Profile[], indice: IndiceId
     ({ estado: "confirmed", valor, clave, fecha, fuente: `Índice de identificadores (${fecha})`, lista });
   return perfiles.map((p) => {
     const extra = indice.organizaciones[p.slug] ?? {};
-    const web = extra.web ? normalizarUrl(extra.web) : null;
-    const redes = [extra.facebook && normalizarRed("facebook", extra.facebook), extra.instagram && normalizarRed("instagram", extra.instagram)]
-      .filter((r): r is string => !!r);
     const valores: Partial<Record<Campo, ValorCatalogo>> = {
       "organizacion.nombre": registro(p.name, plano(p.name)),
     };
-    if (extra.alias?.length) valores["organizacion.alias"] = registro(extra.alias[0], extra.alias.map(plano).join("|"), extra.alias.map(plano));
-    if (web) valores["contacto.web"] = registro(web.url, web.url);
-    if (extra.facebook) valores["contacto.facebook"] = registro(redes.find((r) => r.startsWith("facebook:"))!, redes.find((r) => r.startsWith("facebook:"))!);
-    if (extra.instagram) valores["contacto.instagram"] = registro(redes.find((r) => r.startsWith("instagram:"))!, redes.find((r) => r.startsWith("instagram:"))!);
+    const alias = [...p.aliases.flatMap((a) => a.state === "confirmed" ? [a.value] : []), ...(extra.alias ?? [])];
+    const declarado = p.aliases.find((a) => a.state === "confirmed");
+    if (alias.length) {
+      const claves = alias.map(plano);
+      valores["organizacion.alias"] = declarado ? { ...desdeClaim(declarado, (a) => a, plano)!, clave: claves.join("|"), lista: claves }
+        : registro(alias[0], claves.join("|"), claves);
+    }
+    for (const [canal, indice] of [["website", extra.web], ["facebook", extra.facebook], ["instagram", extra.instagram]] as const) {
+      const respaldo = indice ? normalizarCanal(canal, indice) : null;
+      const valor = desdeCanal(p.contacts, canal) ?? (respaldo ? registro(respaldo, respaldo) : undefined);
+      if (valor) valores[campoCanal[canal]] = valor;
+    }
+    const identificador = (campo: Campo) => valores[campo]?.estado === "confirmed" ? [String(valores[campo].valor)] : [];
+    const dominios = identificador("contacto.web").map((url) => normalizarUrl(url)!.dominio);
+    const redes = [...identificador("contacto.facebook"), ...identificador("contacto.instagram")];
     const sucursales: SucursalCatalogo[] = p.branches.map((b) => {
       const v = valoresSucursal(b);
-      const telefonos = (extra.sucursales?.[b.slug]?.telefonos ?? []).map((t) => {
+      const indexados = (extra.sucursales?.[b.slug]?.telefonos ?? []).map((t) => {
         const n = normalizarTelefono(t);
         if (!n) throw new Error(`Teléfono inválido en el índice: ${p.slug}/${b.slug}`);
         return n;
       });
-      if (telefonos.length) v["contacto.telefono"] = registro(telefonos[0], telefonos.join("|"), telefonos);
+      const propio = v["contacto.telefono"];
+      if (!propio && indexados.length) v["contacto.telefono"] = registro(indexados[0], indexados.join("|"), indexados);
+      const telefonos = [...new Set([...(propio?.estado === "confirmed" ? propio.lista ?? [] : []), ...indexados])];
       return {
-        id: idSucursal(p.slug, b.slug), slug: b.slug, nombre: b.name,
+        id: b.id, slug: b.slug, nombre: b.name,
         provincia: v["ubicacion.provincia"]?.estado === "confirmed" ? String(v["ubicacion.provincia"].valor) : undefined,
         canton: v["ubicacion.canton"]?.estado === "confirmed" ? String(v["ubicacion.canton"].valor) : undefined,
         telefonos, correos: v["contacto.correo"]?.lista ?? [], valores: v,
       };
     });
     return {
-      id: idOrganizacion(p.slug), slug: p.slug, nombre: p.name, alias: extra.alias ?? [],
-      dominios: web ? [web.dominio] : [], redes, valores, sucursales,
+      id: p.id, slug: p.slug, nombre: p.name, alias,
+      dominios, redes, valores, sucursales,
     };
   });
 }
