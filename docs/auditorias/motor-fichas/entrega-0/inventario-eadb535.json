@@ -1,0 +1,906 @@
+{
+  "schemaVersion": 2,
+  "baselineCommit": "eadb53519ac9883243725c792211b7b5bc892505",
+  "scope": "committed-tree-only",
+  "clinicCount": 112,
+  "evidenceCount": 0,
+  "records": [
+    {
+      "path": "src/content/clinicas/agromedica-escazu.md",
+      "fileSlug": "agromedica-escazu",
+      "gitBlob": "20ba09432d45124b05c8d071b5befe6dad5a3ce5",
+      "bytes": 1609,
+      "rawSha256": "8e2454ca778395d8569cf367d468691a8b5ddde09817fc66f97304822b5173d4",
+      "recordSha256": "8e2454ca778395d8569cf367d468691a8b5ddde09817fc66f97304822b5173d4"
+    },
+    {
+      "path": "src/content/clinicas/agrovet-don-bosco-quepos.md",
+      "fileSlug": "agrovet-don-bosco-quepos",
+      "gitBlob": "62dabdf01353a08ef19b6acbd7e548244e3c5e6d",
+      "bytes": 1265,
+      "rawSha256": "fa7e4b38986526ae29fa10f3d0108c03d06326b1e477fa0a3a6b1c804a6a8117",
+      "recordSha256": "fa7e4b38986526ae29fa10f3d0108c03d06326b1e477fa0a3a6b1c804a6a8117"
+    },
+    {
+      "path": "src/content/clinicas/agroveterinaria-el-colono-siquirres.md",
+      "fileSlug": "agroveterinaria-el-colono-siquirres",
+      "gitBlob": "a9fa5fe0f088814e4f053a4651848e5629a12efe",
+      "bytes": 1283,
+      "rawSha256": "4428a7042728832be4be587d6b9b52e59c424e9b9d7d7e94bd8c9c6de1796979",
+      "recordSha256": "4428a7042728832be4be587d6b9b52e59c424e9b9d7d7e94bd8c9c6de1796979"
+    },
+    {
+      "path": "src/content/clinicas/aruma-centro-veterinario-upala.md",
+      "fileSlug": "aruma-centro-veterinario-upala",
+      "gitBlob": "515a0a961c975a23dacfbb5a286217794a3975e3",
+      "bytes": 1434,
+      "rawSha256": "475d21e5b13c4c147694aeed235b9b661fd6ec8b85c39797b07e36122b4e068f",
+      "recordSha256": "475d21e5b13c4c147694aeed235b9b661fd6ec8b85c39797b07e36122b4e068f"
+    },
+    {
+      "path": "src/content/clinicas/asistencia-veterinaria-sa-guapiles.md",
+      "fileSlug": "asistencia-veterinaria-sa-guapiles",
+      "gitBlob": "10553b74d6728c8d5fca53116cbde60bce445100",
+      "bytes": 1288,
+      "rawSha256": "ed8a4ff278e23ddf6eb0713b25152aa6b008074325fd700416f82e78cf6252bc",
+      "recordSha256": "ed8a4ff278e23ddf6eb0713b25152aa6b008074325fd700416f82e78cf6252bc"
+    },
+    {
+      "path": "src/content/clinicas/atlantic-vet-guapiles.md",
+      "fileSlug": "atlantic-vet-guapiles",
+      "gitBlob": "7577bd847a9e1eacdf3b78ec73298c236d78eaf9",
+      "bytes": 1240,
+      "rawSha256": "04168c0185fefa4a20429213fc94335cbeee0380fdb1bf186f2c3bd6ebff5c0e",
+      "recordSha256": "04168c0185fefa4a20429213fc94335cbeee0380fdb1bf186f2c3bd6ebff5c0e"
+    },
+    {
+      "path": "src/content/clinicas/central-veterinaria-santa-cruz.md",
+      "fileSlug": "central-veterinaria-santa-cruz",
+      "gitBlob": "6819d65faf8436eadfd71658b48f53ddf502a927",
+      "bytes": 1351,
+      "rawSha256": "16c407818eb976fa21e2ee21b24937d15d35e4c5a702114d897bd1d1c4deb3c8",
+      "recordSha256": "16c407818eb976fa21e2ee21b24937d15d35e4c5a702114d897bd1d1c4deb3c8"
+    },
+    {
+      "path": "src/content/clinicas/centro-de-mascotas-pto-viejo.md",
+      "fileSlug": "centro-de-mascotas-pto-viejo",
+      "gitBlob": "722574170f9d088593cd5e7d1aede8fb4327d06f",
+      "bytes": 1350,
+      "rawSha256": "8277a9e463bb28779a023037f7ab75ee2af724287cc3eb2dc4732fdab04ac438",
+      "recordSha256": "8277a9e463bb28779a023037f7ab75ee2af724287cc3eb2dc4732fdab04ac438"
+    },
+    {
+      "path": "src/content/clinicas/centro-medico-veterinario-aguilar-turrialba.md",
+      "fileSlug": "centro-medico-veterinario-aguilar-turrialba",
+      "gitBlob": "ee02da19876b4b0c03758ba29bb13904021a91f1",
+      "bytes": 1539,
+      "rawSha256": "ad63e005a2bc671cce2fc06357b5328fa53fbe46de09425c6293682bf284509b",
+      "recordSha256": "ad63e005a2bc671cce2fc06357b5328fa53fbe46de09425c6293682bf284509b"
+    },
+    {
+      "path": "src/content/clinicas/centro-medico-veterinario-dr-villalobos-san-ramon.md",
+      "fileSlug": "centro-medico-veterinario-dr-villalobos-san-ramon",
+      "gitBlob": "641850218c5478539e344d00707184570c453ae7",
+      "bytes": 1406,
+      "rawSha256": "3a551e3b964bc9e02121cc4fa68997708a304e60860772978c63454e8b44e519",
+      "recordSha256": "3a551e3b964bc9e02121cc4fa68997708a304e60860772978c63454e8b44e519"
+    },
+    {
+      "path": "src/content/clinicas/centro-veterinario-cariari-cariari.md",
+      "fileSlug": "centro-veterinario-cariari-cariari",
+      "gitBlob": "31ef12c4246ffc756fe1a45d15941307db64de32",
+      "bytes": 1387,
+      "rawSha256": "03f880807f017961255c251c0e60e4c12349a9423918bb2dec17787bf431bba7",
+      "recordSha256": "03f880807f017961255c251c0e60e4c12349a9423918bb2dec17787bf431bba7"
+    },
+    {
+      "path": "src/content/clinicas/centro-veterinario-medipets-limon-centro.md",
+      "fileSlug": "centro-veterinario-medipets-limon-centro",
+      "gitBlob": "22c8d0110cb71ef4b30779db8b5fe37c05b59213",
+      "bytes": 1432,
+      "rawSha256": "79aac9b3da23ade6c7b767264bb5c29d4f699033cf557fc439192b7f8b3c3eba",
+      "recordSha256": "79aac9b3da23ade6c7b767264bb5c29d4f699033cf557fc439192b7f8b3c3eba"
+    },
+    {
+      "path": "src/content/clinicas/centro-veterinario-nambi-cobano.md",
+      "fileSlug": "centro-veterinario-nambi-cobano",
+      "gitBlob": "14dee365670f842f814a174b0e3a5e9fc1adfb8c",
+      "bytes": 1489,
+      "rawSha256": "fe74f2b2527067538358b51e366a4121494b94e9992255751618d52b183f2e02",
+      "recordSha256": "fe74f2b2527067538358b51e366a4121494b94e9992255751618d52b183f2e02"
+    },
+    {
+      "path": "src/content/clinicas/cevet-san-pedro.md",
+      "fileSlug": "cevet-san-pedro",
+      "gitBlob": "377132a471bc7811dd3d5063d7038ade6de09f92",
+      "bytes": 1850,
+      "rawSha256": "c3a7c76faf8bfeeef1fc8703f619e4610dcdb102d617e629ad7874ecfd90f309",
+      "recordSha256": "c3a7c76faf8bfeeef1fc8703f619e4610dcdb102d617e629ad7874ecfd90f309"
+    },
+    {
+      "path": "src/content/clinicas/clinica-de-atenas-atenas-centro.md",
+      "fileSlug": "clinica-de-atenas-atenas-centro",
+      "gitBlob": "7424994551b0abd1b0c41ddcbc8cc5a2faca8235",
+      "bytes": 1433,
+      "rawSha256": "3b0c4dd4cf01c2436be600044c9b0a9e34b4cb5d75a7bc3297389e394c3327e1",
+      "recordSha256": "3b0c4dd4cf01c2436be600044c9b0a9e34b4cb5d75a7bc3297389e394c3327e1"
+    },
+    {
+      "path": "src/content/clinicas/clinica-vet-san-juan-la-union.md",
+      "fileSlug": "clinica-vet-san-juan-la-union",
+      "gitBlob": "34dd72c83e5e9f8074ffec8d4cdf0c9160f87a83",
+      "bytes": 1388,
+      "rawSha256": "2aa136d279a3f787f18ee5cd907e4ce3540721d2286648a491f42c5d2da63a15",
+      "recordSha256": "2aa136d279a3f787f18ee5cd907e4ce3540721d2286648a491f42c5d2da63a15"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-alfarovet-santa-cruz.md",
+      "fileSlug": "clinica-veterinaria-alfarovet-santa-cruz",
+      "gitBlob": "5bf50780556a78d374d72a39b3d48a86ba134c32",
+      "bytes": 1818,
+      "rawSha256": "f01cbac8ab840064e40105b1f4031282c6e8e43b28afca5d0fac3a9f147d7b34",
+      "recordSha256": "f01cbac8ab840064e40105b1f4031282c6e8e43b28afca5d0fac3a9f147d7b34"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-castellana-siquirres.md",
+      "fileSlug": "clinica-veterinaria-castellana-siquirres",
+      "gitBlob": "cfc11a779a27a2eae9ea7ee189f53c6ad6907ae1",
+      "bytes": 1315,
+      "rawSha256": "1c255a0eafca1cf3cacc0e4b50043b75062905ba68a8f39663ba3e4c93bb110c",
+      "recordSha256": "1c255a0eafca1cf3cacc0e4b50043b75062905ba68a8f39663ba3e4c93bb110c"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-churucavet-oreamuno.md",
+      "fileSlug": "clinica-veterinaria-churucavet-oreamuno",
+      "gitBlob": "aa50e358da1a49d8462b785eef3dd7d9f85f75e6",
+      "bytes": 1363,
+      "rawSha256": "23678d435914fa52670e51a359d3f8771d88e613b0562f79302651c051253f8a",
+      "recordSha256": "23678d435914fa52670e51a359d3f8771d88e613b0562f79302651c051253f8a"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dr-cardenas-guapiles.md",
+      "fileSlug": "clinica-veterinaria-dr-cardenas-guapiles",
+      "gitBlob": "850db3d56f0b1ddb980b58413d0d16d0da1abb7d",
+      "bytes": 1311,
+      "rawSha256": "ebbce6e855172daa6b89ceb28dfd039c67a81cf992921eccf47e71cf3e6d1407",
+      "recordSha256": "ebbce6e855172daa6b89ceb28dfd039c67a81cf992921eccf47e71cf3e6d1407"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dr-delgado-nicoya.md",
+      "fileSlug": "clinica-veterinaria-dr-delgado-nicoya",
+      "gitBlob": "4aea61a8bb28a40ad618e4e4ed7e1a12d7d49f64",
+      "bytes": 1347,
+      "rawSha256": "e979836ccddf44f4a98fc5784c62efb484fb5181565bfe60e87521d4854ec6d6",
+      "recordSha256": "e979836ccddf44f4a98fc5784c62efb484fb5181565bfe60e87521d4854ec6d6"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dr-desire-delgado-quepos.md",
+      "fileSlug": "clinica-veterinaria-dr-desire-delgado-quepos",
+      "gitBlob": "c0d901a9033634c1231845706bc4a8e4d049d4d2",
+      "bytes": 1376,
+      "rawSha256": "bdb650ac2df4ae9c4aa1881d75f0dcd275c63607d22f92f7c639ec8820a56951",
+      "recordSha256": "bdb650ac2df4ae9c4aa1881d75f0dcd275c63607d22f92f7c639ec8820a56951"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dr-maroto-naranjo.md",
+      "fileSlug": "clinica-veterinaria-dr-maroto-naranjo",
+      "gitBlob": "b7f3da330c8fb324552047e0c3f61ffc50d45d7a",
+      "bytes": 1355,
+      "rawSha256": "fbfc05119af3437c240643e82afc1d757284dd260e77934ce8530ea11c39f940",
+      "recordSha256": "fbfc05119af3437c240643e82afc1d757284dd260e77934ce8530ea11c39f940"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dr-roger-alfaro-quepos.md",
+      "fileSlug": "clinica-veterinaria-dr-roger-alfaro-quepos",
+      "gitBlob": "21917877e25d0ae2c84c2cba51c04212a0dc4ac5",
+      "bytes": 1329,
+      "rawSha256": "47f737d810a65243f91a2923365b8d960108d158dc128eacffc7dc02d1901e38",
+      "recordSha256": "47f737d810a65243f91a2923365b8d960108d158dc128eacffc7dc02d1901e38"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dra-carolina-quiros-esparza.md",
+      "fileSlug": "clinica-veterinaria-dra-carolina-quiros-esparza",
+      "gitBlob": "c05e235f26362ef8487750331ecbeb6b79129916",
+      "bytes": 1402,
+      "rawSha256": "8e591d7e9a16f52e61b2d01803c038ac2744c8b6c2d9a3e4bed701f56304d2f0",
+      "recordSha256": "8e591d7e9a16f52e61b2d01803c038ac2744c8b6c2d9a3e4bed701f56304d2f0"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-dra-rojas-el-guarco.md",
+      "fileSlug": "clinica-veterinaria-dra-rojas-el-guarco",
+      "gitBlob": "8fcf152b75f8a9e044dcc533265c1db9e9cbdaff",
+      "bytes": 1347,
+      "rawSha256": "c69bb434f5a00211f345151bb943f87c875be95ea4c669f400a93742ec2e954f",
+      "recordSha256": "c69bb434f5a00211f345151bb943f87c875be95ea4c669f400a93742ec2e954f"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-jaco-pets.md",
+      "fileSlug": "clinica-veterinaria-jaco-pets",
+      "gitBlob": "fdffac8459787d3aef7f0015036907a0f7ba9fb8",
+      "bytes": 1294,
+      "rawSha256": "0c20a117e873138be09444db2b87f0aaf3630b84bc8b47ccea8ab90feb21a351",
+      "recordSha256": "0c20a117e873138be09444db2b87f0aaf3630b84bc8b47ccea8ab90feb21a351"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-memo-grecia.md",
+      "fileSlug": "clinica-veterinaria-memo-grecia",
+      "gitBlob": "1b07881d283aa590984a4a875cbbf3597adfda14",
+      "bytes": 1289,
+      "rawSha256": "d6b280dfea4af45e11158301a99c4542db773116e20219b4d2278416aaed2008",
+      "recordSha256": "d6b280dfea4af45e11158301a99c4542db773116e20219b4d2278416aaed2008"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-osavet-puerto-jimenez.md",
+      "fileSlug": "clinica-veterinaria-osavet-puerto-jimenez",
+      "gitBlob": "896eca39d96aa662bcdabb13e8b4c43bcbd17ab1",
+      "bytes": 1544,
+      "rawSha256": "af9a97fffe8a48e50c2a3558f67e2e07c0ec34c3f6daa630bcc929bd91a484ed",
+      "recordSha256": "af9a97fffe8a48e50c2a3558f67e2e07c0ec34c3f6daa630bcc929bd91a484ed"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-pet-shop-tauro-guapiles.md",
+      "fileSlug": "clinica-veterinaria-pet-shop-tauro-guapiles",
+      "gitBlob": "f02907b731e070f38ccf919f1da2639f8bd583cb",
+      "bytes": 1338,
+      "rawSha256": "c9182ca5203441fe937571763f179be4aaa660403e526e3e694da1423dfe95fe",
+      "recordSha256": "c9182ca5203441fe937571763f179be4aaa660403e526e3e694da1423dfe95fe"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-ramirez-heredia.md",
+      "fileSlug": "clinica-veterinaria-ramirez-heredia",
+      "gitBlob": "b044436f7d4a8d56f73e98cbe815c6a50a51e68e",
+      "bytes": 1586,
+      "rawSha256": "3049b9ec57092ef2ec48227964aef9c89ccc04f397df552755e690a5e4de18aa",
+      "recordSha256": "3049b9ec57092ef2ec48227964aef9c89ccc04f397df552755e690a5e4de18aa"
+    },
+    {
+      "path": "src/content/clinicas/clinica-veterinaria-san-francisco-de-asis-naranjo.md",
+      "fileSlug": "clinica-veterinaria-san-francisco-de-asis-naranjo",
+      "gitBlob": "b410f59b00b5216c0a7f2cd8f8e7aada27b2bfff",
+      "bytes": 1393,
+      "rawSha256": "3078e0b34dc6e287061cdf8e2fe307f9188dc776541c90a99bcb5e168ec333e3",
+      "recordSha256": "3078e0b34dc6e287061cdf8e2fe307f9188dc776541c90a99bcb5e168ec333e3"
+    },
+    {
+      "path": "src/content/clinicas/colono-agropecuario-guapiles.md",
+      "fileSlug": "colono-agropecuario-guapiles",
+      "gitBlob": "c86e1fd492cfa9cd97acc8ca80815e50c354feb5",
+      "bytes": 1317,
+      "rawSha256": "791d22f9d3d1c562f0419aee38da925b672d1f41f3589ca862fff02c752a0ab5",
+      "recordSha256": "791d22f9d3d1c562f0419aee38da925b672d1f41f3589ca862fff02c752a0ab5"
+    },
+    {
+      "path": "src/content/clinicas/consultorio-veterinario-dr-gomez-puntarenas-centro.md",
+      "fileSlug": "consultorio-veterinario-dr-gomez-puntarenas-centro",
+      "gitBlob": "1c2071729297e0754a1408021f97918d4e835a06",
+      "bytes": 1537,
+      "rawSha256": "415a09c07ecb6ac51b5f7487faa3515072caa41fd25083ca91af0e66b5becd9e",
+      "recordSha256": "415a09c07ecb6ac51b5f7487faa3515072caa41fd25083ca91af0e66b5becd9e"
+    },
+    {
+      "path": "src/content/clinicas/coral-vet-cahuita-talamanca.md",
+      "fileSlug": "coral-vet-cahuita-talamanca",
+      "gitBlob": "4dc22f0c718d75d86c4df4945cb84c95fd0b3b79",
+      "bytes": 1502,
+      "rawSha256": "79ec014a480bf8792c47fdaa80b63eb2cac34814c0a1a78120aa5699b915b008",
+      "recordSha256": "79ec014a480bf8792c47fdaa80b63eb2cac34814c0a1a78120aa5699b915b008"
+    },
+    {
+      "path": "src/content/clinicas/corral-del-sol-perez-zeledon.md",
+      "fileSlug": "corral-del-sol-perez-zeledon",
+      "gitBlob": "dfc4a2eee663eaa6615f612f87a9bfa0e18baefb",
+      "bytes": 1626,
+      "rawSha256": "8302864ad19d9ac39a71e1cf43b91168afec65de93ea7ccaf90cab232115ae9d",
+      "recordSha256": "8302864ad19d9ac39a71e1cf43b91168afec65de93ea7ccaf90cab232115ae9d"
+    },
+    {
+      "path": "src/content/clinicas/cruz-vet-tilaran.md",
+      "fileSlug": "cruz-vet-tilaran",
+      "gitBlob": "d27bc2c3c77dd8b4e6a867cff9619fa253f5495a",
+      "bytes": 1361,
+      "rawSha256": "473512ec98b0bdab047469b0559952c60c22b2b3b807cfee40cf3c12d6d227b9",
+      "recordSha256": "473512ec98b0bdab047469b0559952c60c22b2b3b807cfee40cf3c12d6d227b9"
+    },
+    {
+      "path": "src/content/clinicas/dr-jara-veterinaria-pacayas.md",
+      "fileSlug": "dr-jara-veterinaria-pacayas",
+      "gitBlob": "275b52cb3327921ba416f149973c91ad50c3c3b4",
+      "bytes": 1461,
+      "rawSha256": "615843b23a795d5e1e09b53b8a8d2ca0c6860e17e89373fbcfe37314b41fd6e2",
+      "recordSha256": "615843b23a795d5e1e09b53b8a8d2ca0c6860e17e89373fbcfe37314b41fd6e2"
+    },
+    {
+      "path": "src/content/clinicas/farmacia-veterinaria-dr-furio-consumi-san-vito.md",
+      "fileSlug": "farmacia-veterinaria-dr-furio-consumi-san-vito",
+      "gitBlob": "98b6f6c1b047ff65c3163e3af951dfb3cd9f9d3e",
+      "bytes": 1562,
+      "rawSha256": "e2bd0a4d4eb814b2b1703bef5ad196af4cf0cef66fd059940d3c75bf829977b7",
+      "recordSha256": "e2bd0a4d4eb814b2b1703bef5ad196af4cf0cef66fd059940d3c75bf829977b7"
+    },
+    {
+      "path": "src/content/clinicas/farmacia-veterinaria-dr-furio-san-vito.md",
+      "fileSlug": "farmacia-veterinaria-dr-furio-san-vito",
+      "gitBlob": "da2346ca6d7a83cba6356d80249e609f22326428",
+      "bytes": 1778,
+      "rawSha256": "1bf2cbadf59590702e0fe1b73b8c7d09aaa183567b74c9a97dc728922b8e51d5",
+      "recordSha256": "1bf2cbadf59590702e0fe1b73b8c7d09aaa183567b74c9a97dc728922b8e51d5"
+    },
+    {
+      "path": "src/content/clinicas/farmacia-veterinaria-san-ramon.md",
+      "fileSlug": "farmacia-veterinaria-san-ramon",
+      "gitBlob": "dec1fe4cb5395047ef5d7add191f970e268bee74",
+      "bytes": 1728,
+      "rawSha256": "3835594849eae9d868460d941603ee1765e36e38224fd6494e9d550f81599406",
+      "recordSha256": "3835594849eae9d868460d941603ee1765e36e38224fd6494e9d550f81599406"
+    },
+    {
+      "path": "src/content/clinicas/green-vet-hone-creek.md",
+      "fileSlug": "green-vet-hone-creek",
+      "gitBlob": "e284c66d8e10af0dd49908a0374abba67691b6ca",
+      "bytes": 1307,
+      "rawSha256": "06f5c08be34d405fdadedb853e114f356f2c95888c21b189a4e81311a752f8e0",
+      "recordSha256": "06f5c08be34d405fdadedb853e114f356f2c95888c21b189a4e81311a752f8e0"
+    },
+    {
+      "path": "src/content/clinicas/guanavet-liberia.md",
+      "fileSlug": "guanavet-liberia",
+      "gitBlob": "7ed8578bce8f8c48bd7b28614aea107c3d1c2b76",
+      "bytes": 1751,
+      "rawSha256": "479ad9bd7c12d0eb7c421106be71ef8dc27bc51e520247251f31e5f179100596",
+      "recordSha256": "479ad9bd7c12d0eb7c421106be71ef8dc27bc51e520247251f31e5f179100596"
+    },
+    {
+      "path": "src/content/clinicas/hems-una-heredia.md",
+      "fileSlug": "hems-una-heredia",
+      "gitBlob": "655b0b7ab80c7aa20d207fa2afb0abe75447402f",
+      "bytes": 1329,
+      "rawSha256": "40d22af4fe214fa3834c090bb2b806d43f2b10897ee8bb5aae438b131c4f02d0",
+      "recordSha256": "40d22af4fe214fa3834c090bb2b806d43f2b10897ee8bb5aae438b131c4f02d0"
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-drs-chacon-guadalupe.md",
+      "fileSlug": "hospital-vet-drs-chacon-guadalupe",
+      "gitBlob": "a36ed328aa4ddcf02134d415a24ca13b7d4da8fc",
+      "bytes": 1790,
+      "rawSha256": "cd42d92051f150728985b5653e9f7fc3d22a69e24dc6d6386a78c1affc7de6ea",
+      "recordSha256": "cd42d92051f150728985b5653e9f7fc3d22a69e24dc6d6386a78c1affc7de6ea"
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-hipermascotas-guadalupe.md",
+      "fileSlug": "hospital-vet-hipermascotas-guadalupe",
+      "gitBlob": "4c903752fde373ca5a8f65761b986a46990109f1",
+      "bytes": 1836,
+      "rawSha256": "53c85c138e96889c36a20aaaf9cab61f9691ade37aa29c87bbffd953fdbd5d8f",
+      "recordSha256": "53c85c138e96889c36a20aaaf9cab61f9691ade37aa29c87bbffd953fdbd5d8f"
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-medical-care-heredia.md",
+      "fileSlug": "hospital-vet-medical-care-heredia",
+      "gitBlob": "523b7cbf14dc29e119d77665e83f6f741cc8385b",
+      "bytes": 3274,
+      "rawSha256": "061d0f5d30ad35448ac9048f5acf3b2388fbded805e24ddbccfbda86bce66792",
+      "recordSha256": "061d0f5d30ad35448ac9048f5acf3b2388fbded805e24ddbccfbda86bce66792"
+    },
+    {
+      "path": "src/content/clinicas/hospital-vet-santamaria-alajuela.md",
+      "fileSlug": "hospital-vet-santamaria-alajuela",
+      "gitBlob": "a32c85769bd27ae7ccf8b5d0fc0e8db063b7afdb",
+      "bytes": 1460,
+      "rawSha256": "36a9280b0236c6accf51254a345b3bbf1c74ca8bec30b453ed39c187bd29514c",
+      "recordSha256": "36a9280b0236c6accf51254a345b3bbf1c74ca8bec30b453ed39c187bd29514c"
+    },
+    {
+      "path": "src/content/clinicas/hospital-veterinario-amigos-por-los-animales-liberia.md",
+      "fileSlug": "hospital-veterinario-amigos-por-los-animales-liberia",
+      "gitBlob": "df75e493cdc3e5c941ac4ca6268c263c464fd1de",
+      "bytes": 1368,
+      "rawSha256": "99b011112d8198af017c457fdfd29a1a81a5cef39d48dc416b2e6a20544a28a1",
+      "recordSha256": "99b011112d8198af017c457fdfd29a1a81a5cef39d48dc416b2e6a20544a28a1"
+    },
+    {
+      "path": "src/content/clinicas/hospital-veterinario-cavallini-tamarindo.md",
+      "fileSlug": "hospital-veterinario-cavallini-tamarindo",
+      "gitBlob": "5a82ba197050e5ddcdbf48a252e007b13a74b3f8",
+      "bytes": 1357,
+      "rawSha256": "cd4fd1f4a758a7af598433b12f70b40501419debc2a75b8b71c170ac08b63c62",
+      "recordSha256": "cd4fd1f4a758a7af598433b12f70b40501419debc2a75b8b71c170ac08b63c62"
+    },
+    {
+      "path": "src/content/clinicas/hospital-veterinario-ganagro-ciudad-quesada.md",
+      "fileSlug": "hospital-veterinario-ganagro-ciudad-quesada",
+      "gitBlob": "05891dca609661b96e6e91aa8a26b55e6166974b",
+      "bytes": 2020,
+      "rawSha256": "c7c3c917f89af004e7652d082e64d090b4fe6558b7e5253c0f828fb484455222",
+      "recordSha256": "c7c3c917f89af004e7652d082e64d090b4fe6558b7e5253c0f828fb484455222"
+    },
+    {
+      "path": "src/content/clinicas/ivdsa-santa-ana.md",
+      "fileSlug": "ivdsa-santa-ana",
+      "gitBlob": "824f6186aa29930f44b74d52074a502eb4a7b250",
+      "bytes": 1390,
+      "rawSha256": "230eb2e4b7414377a5d1763240d6da9d4d2f55a8a18dea22bff5b3044c652494",
+      "recordSha256": "230eb2e4b7414377a5d1763240d6da9d4d2f55a8a18dea22bff5b3044c652494"
+    },
+    {
+      "path": "src/content/clinicas/ivdsa-tres-rios.md",
+      "fileSlug": "ivdsa-tres-rios",
+      "gitBlob": "474aa2ff506cbe8f1aeddde108359f161445df94",
+      "bytes": 1371,
+      "rawSha256": "0952e05d2df226bce36dacaf5a8bbdfaf15509903ae611b56bdd5df91fec2b13",
+      "recordSha256": "0952e05d2df226bce36dacaf5a8bbdfaf15509903ae611b56bdd5df91fec2b13"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-agromedica-san-rafael-alajuela.md",
+      "fileSlug": "la-vete-agromedica-san-rafael-alajuela",
+      "gitBlob": "98c05f5061012217557ccae8ff1871c2824d6cce",
+      "bytes": 1461,
+      "rawSha256": "f82847487efc6d744c55510188d565627704fd078c1c33c0f8ee24b8b16fc806",
+      "recordSha256": "f82847487efc6d744c55510188d565627704fd078c1c33c0f8ee24b8b16fc806"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-alajuela.md",
+      "fileSlug": "la-vete-alajuela",
+      "gitBlob": "7de4ce9e0376ca3a49809c199649a4a6a99bcdff",
+      "bytes": 1367,
+      "rawSha256": "03e7d3ebdebc67d44a89a73c39a56fa4c195bcf497ce0849978b837d7fe84a9e",
+      "recordSha256": "03e7d3ebdebc67d44a89a73c39a56fa4c195bcf497ce0849978b837d7fe84a9e"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-cariari-heredia.md",
+      "fileSlug": "la-vete-cariari-heredia",
+      "gitBlob": "2bf286ab6c0f2df8d0a3002906965bf2c89f2b1d",
+      "bytes": 1354,
+      "rawSha256": "2890de560883c28675cb3ca22d132aad1258efc5d353f3de02c7b949db907861",
+      "recordSha256": "2890de560883c28675cb3ca22d132aad1258efc5d353f3de02c7b949db907861"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-curridabat.md",
+      "fileSlug": "la-vete-curridabat",
+      "gitBlob": "7d73649d9547792b1bb3c163ac845f8383c12e2b",
+      "bytes": 1444,
+      "rawSha256": "9d2b1f1b695b058eff7532fa7f971cafece929d9dd0bb99d655f7d02149e97ca",
+      "recordSha256": "9d2b1f1b695b058eff7532fa7f971cafece929d9dd0bb99d655f7d02149e97ca"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-escazu.md",
+      "fileSlug": "la-vete-escazu",
+      "gitBlob": "cabc2ede7d49130ff7b9732064e86b793cd2dc4a",
+      "bytes": 1468,
+      "rawSha256": "d958917a1e879eff72539d3e7916e7f22547616173a85dd87dc74c42659c4cd0",
+      "recordSha256": "d958917a1e879eff72539d3e7916e7f22547616173a85dd87dc74c42659c4cd0"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-herradura-jaco.md",
+      "fileSlug": "la-vete-herradura-jaco",
+      "gitBlob": "7d9d616eb30d012b56d75e3af64ae4e52c65004d",
+      "bytes": 1527,
+      "rawSha256": "36e7a90dd2e8ce56fdb54ba99ecd1283de3eb58ce409af5f86f11b53272f5e3e",
+      "recordSha256": "36e7a90dd2e8ce56fdb54ba99ecd1283de3eb58ce409af5f86f11b53272f5e3e"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-mall-oxigeno.md",
+      "fileSlug": "la-vete-mall-oxigeno",
+      "gitBlob": "afdf9f2cedb98b75cd9c6494b7973c59a6a14afc",
+      "bytes": 1432,
+      "rawSha256": "54cff86db22cbfc07a35c6e17173be8fdab6f008731720261e1e7352bb9f8e97",
+      "recordSha256": "54cff86db22cbfc07a35c6e17173be8fdab6f008731720261e1e7352bb9f8e97"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-san-francisco-dos-rios.md",
+      "fileSlug": "la-vete-san-francisco-dos-rios",
+      "gitBlob": "e9a5625f9fcecc500406bcee6aec02ff8aa497d9",
+      "bytes": 1474,
+      "rawSha256": "8fb64d41bd781b400a1fa46391a4bc10d737be022939def77d1df8dbcaca29fa",
+      "recordSha256": "8fb64d41bd781b400a1fa46391a4bc10d737be022939def77d1df8dbcaca29fa"
+    },
+    {
+      "path": "src/content/clinicas/la-vete-san-pablo-heredia.md",
+      "fileSlug": "la-vete-san-pablo-heredia",
+      "gitBlob": "4ad238a62c615bf9ecd81cb0133997f301a17a20",
+      "bytes": 1388,
+      "rawSha256": "6c0bd95223491d39cc274ef5be8630211e357fab0599dfa49db37dfc2bb18009",
+      "recordSha256": "6c0bd95223491d39cc274ef5be8630211e357fab0599dfa49db37dfc2bb18009"
+    },
+    {
+      "path": "src/content/clinicas/lotovet-golfito.md",
+      "fileSlug": "lotovet-golfito",
+      "gitBlob": "6364eb20c4a1288dc305d739b15ecafa147cece4",
+      "bytes": 1371,
+      "rawSha256": "ef2dbc206529fdb2c1232264e54a7700daa2f7218003050529cb8546209370db",
+      "recordSha256": "ef2dbc206529fdb2c1232264e54a7700daa2f7218003050529cb8546209370db"
+    },
+    {
+      "path": "src/content/clinicas/medical-pets-cartago.md",
+      "fileSlug": "medical-pets-cartago",
+      "gitBlob": "28e57820170a4dda4ed9efb598e2408af50bdfba",
+      "bytes": 1300,
+      "rawSha256": "c6bbdac4f457e45817462a962e2aaddf537c3273f679dace1a3ad699ddf10b72",
+      "recordSha256": "c6bbdac4f457e45817462a962e2aaddf537c3273f679dace1a3ad699ddf10b72"
+    },
+    {
+      "path": "src/content/clinicas/medical-pets-curridabat.md",
+      "fileSlug": "medical-pets-curridabat",
+      "gitBlob": "5e3043ec3bdc82cd7350d035fa285b7acf9b1074",
+      "bytes": 1295,
+      "rawSha256": "bdf4162d3c37cd73aaf14d973dd9492319bfc944372334d39b0b1809d3525c8e",
+      "recordSha256": "bdf4162d3c37cd73aaf14d973dd9492319bfc944372334d39b0b1809d3525c8e"
+    },
+    {
+      "path": "src/content/clinicas/medicalpets-clinica-veterinaria-paraiso.md",
+      "fileSlug": "medicalpets-clinica-veterinaria-paraiso",
+      "gitBlob": "f8e2a8ff66609f7b9d2d5da875983f6544226c73",
+      "bytes": 1388,
+      "rawSha256": "016eca21867a02fe6a874c69d17224e244a581cede3465747afebe88a30bf7ca",
+      "recordSha256": "016eca21867a02fe6a874c69d17224e244a581cede3465747afebe88a30bf7ca"
+    },
+    {
+      "path": "src/content/clinicas/moralva-clinica-veterinaria-grecia.md",
+      "fileSlug": "moralva-clinica-veterinaria-grecia",
+      "gitBlob": "c33f52b2aa5e43370545ce36670a28b4dcac2efb",
+      "bytes": 1330,
+      "rawSha256": "cc41c86f3ea861fcb2c1429beadb65d1cf8176843f15ffde7a3478bc2fa51726",
+      "recordSha256": "cc41c86f3ea861fcb2c1429beadb65d1cf8176843f15ffde7a3478bc2fa51726"
+    },
+    {
+      "path": "src/content/clinicas/mundo-mascota-dr-sandi-liberia.md",
+      "fileSlug": "mundo-mascota-dr-sandi-liberia",
+      "gitBlob": "613c104fb77fcab3ffd1f87c5050eb82b32cc518",
+      "bytes": 1245,
+      "rawSha256": "ec4b43a991fd736fc7b5497a3ccf4495c966fdd32320ac2f55f9462f35cc7331",
+      "recordSha256": "ec4b43a991fd736fc7b5497a3ccf4495c966fdd32320ac2f55f9462f35cc7331"
+    },
+    {
+      "path": "src/content/clinicas/naturalvet-san-ramon.md",
+      "fileSlug": "naturalvet-san-ramon",
+      "gitBlob": "d38112cd5b0323ba6104971965e0ab499811735f",
+      "bytes": 1688,
+      "rawSha256": "5a22cb1e3064d8e4bf8f038d68a7d0dda99477177119cc9dc704e93999675484",
+      "recordSha256": "5a22cb1e3064d8e4bf8f038d68a7d0dda99477177119cc9dc704e93999675484"
+    },
+    {
+      "path": "src/content/clinicas/nuske-vet-center-esparza.md",
+      "fileSlug": "nuske-vet-center-esparza",
+      "gitBlob": "456762b2bf5e700024892912bb7314df24e82cf0",
+      "bytes": 1330,
+      "rawSha256": "b502b273a094b630e5e529ea6602c6d8ce52c0f32cebe512f6a358485c22411e",
+      "recordSha256": "b502b273a094b630e5e529ea6602c6d8ce52c0f32cebe512f6a358485c22411e"
+    },
+    {
+      "path": "src/content/clinicas/petopia-tibas.md",
+      "fileSlug": "petopia-tibas",
+      "gitBlob": "579f330d8039b875296b08ef059bbc8f8c173d21",
+      "bytes": 1413,
+      "rawSha256": "1ba35cdebc05f6d521e7911f3ce35f9121e0e89a400d3158dd9b4eec5769929c",
+      "recordSha256": "1ba35cdebc05f6d521e7911f3ce35f9121e0e89a400d3158dd9b4eec5769929c"
+    },
+    {
+      "path": "src/content/clinicas/pets-plus-gravilias-desamparados.md",
+      "fileSlug": "pets-plus-gravilias-desamparados",
+      "gitBlob": "3bfc5b6cc5f059c137d58f5e4d04462371b51de2",
+      "bytes": 1793,
+      "rawSha256": "b9bcc104cce9166c5556e71f7fee2888d5e6514b8bb1e7167eca4c36a1f64ad3",
+      "recordSha256": "b9bcc104cce9166c5556e71f7fee2888d5e6514b8bb1e7167eca4c36a1f64ad3"
+    },
+    {
+      "path": "src/content/clinicas/pets-plus-san-antonio-belen.md",
+      "fileSlug": "pets-plus-san-antonio-belen",
+      "gitBlob": "df474846157f10cb5dcdbb82dcb23a477dba0151",
+      "bytes": 1491,
+      "rawSha256": "808f1e2ba3dc964d843ab721de7e5ed3b190047b2e4016952dad6d0979066fd9",
+      "recordSha256": "808f1e2ba3dc964d843ab721de7e5ed3b190047b2e4016952dad6d0979066fd9"
+    },
+    {
+      "path": "src/content/clinicas/san-martin-de-porres-desamparados.md",
+      "fileSlug": "san-martin-de-porres-desamparados",
+      "gitBlob": "41a26242da8049d89f71197476df116201dbe14f",
+      "bytes": 1568,
+      "rawSha256": "550976bb741aace1d7d528f52b59c8e2958eda1d48038f6e5d0f0d71fc3b1ba7",
+      "recordSha256": "550976bb741aace1d7d528f52b59c8e2958eda1d48038f6e5d0f0d71fc3b1ba7"
+    },
+    {
+      "path": "src/content/clinicas/santivet-san-isidro.md",
+      "fileSlug": "santivet-san-isidro",
+      "gitBlob": "c20edba92277a2081d147bfaa187d44c9547e4be",
+      "bytes": 1795,
+      "rawSha256": "2e4236a2bef164f8c49a8bf1454cc8c603df1e6e11ca6d595c93bc61189aec75",
+      "recordSha256": "2e4236a2bef164f8c49a8bf1454cc8c603df1e6e11ca6d595c93bc61189aec75"
+    },
+    {
+      "path": "src/content/clinicas/solera-animal-center-liberia.md",
+      "fileSlug": "solera-animal-center-liberia",
+      "gitBlob": "9dd0adf5a91b3d4e1bb1728e97d5e75ca1d7d0b6",
+      "bytes": 1277,
+      "rawSha256": "6841315a3ec4307edf93769f3f0826fbe498479b288b6578875ffa39b97f208c",
+      "recordSha256": "6841315a3ec4307edf93769f3f0826fbe498479b288b6578875ffa39b97f208c"
+    },
+    {
+      "path": "src/content/clinicas/soluciones-veterinarias-santiago-puriscal.md",
+      "fileSlug": "soluciones-veterinarias-santiago-puriscal",
+      "gitBlob": "945b6f8a2cd19f96af45b6a888fc4f6789f9701f",
+      "bytes": 1470,
+      "rawSha256": "c7f0f92836b68078364944ba8ce629787f1249f38d7930cef87ce44a481b6a82",
+      "recordSha256": "c7f0f92836b68078364944ba8ce629787f1249f38d7930cef87ce44a481b6a82"
+    },
+    {
+      "path": "src/content/clinicas/super-veterinaria-liberia.md",
+      "fileSlug": "super-veterinaria-liberia",
+      "gitBlob": "b233e58a796fcc0385efb92229cc3264e56eac14",
+      "bytes": 1264,
+      "rawSha256": "e7db6dc86c53d5a150c9a0009229109b96fb2a26e2aa3935fe3d7a610132d3b7",
+      "recordSha256": "e7db6dc86c53d5a150c9a0009229109b96fb2a26e2aa3935fe3d7a610132d3b7"
+    },
+    {
+      "path": "src/content/clinicas/vehasa-hatillo.md",
+      "fileSlug": "vehasa-hatillo",
+      "gitBlob": "215ceb42d30eb4832a5813e9ab1943c403826c51",
+      "bytes": 1562,
+      "rawSha256": "489b2dfb5d853fb65c8db5b0427b6005d57f64b28166a600259ddce25b3bf74c",
+      "recordSha256": "489b2dfb5d853fb65c8db5b0427b6005d57f64b28166a600259ddce25b3bf74c"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-alvarado-limon.md",
+      "fileSlug": "veterinaria-alvarado-limon",
+      "gitBlob": "5524bf1e1ef5d4b627036cdcc7acbb68e0d31187",
+      "bytes": 1271,
+      "rawSha256": "564717779f5e3e92f79db14d3a00c9a68acdf94f490f4a9234db48feb80142b8",
+      "recordSha256": "564717779f5e3e92f79db14d3a00c9a68acdf94f490f4a9234db48feb80142b8"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-animal-care-liberia.md",
+      "fileSlug": "veterinaria-animal-care-liberia",
+      "gitBlob": "e637a120fd3676d7f1e1e26b4de8aa50e688fb7a",
+      "bytes": 1253,
+      "rawSha256": "13501fd33a179d337542c12df8a807b68becc0a95601b863a6498f7bb42d5c8e",
+      "recordSha256": "13501fd33a179d337542c12df8a807b68becc0a95601b863a6498f7bb42d5c8e"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-bagaces-bagaces.md",
+      "fileSlug": "veterinaria-bagaces-bagaces",
+      "gitBlob": "82efab84665e8ccf77c92299c5417c775abc0b19",
+      "bytes": 1342,
+      "rawSha256": "69203f23e2d1ff8f622054e25b41588aa4605ba2855e04328c8147d5a3059292",
+      "recordSha256": "69203f23e2d1ff8f622054e25b41588aa4605ba2855e04328c8147d5a3059292"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-bethellos-guacimo.md",
+      "fileSlug": "veterinaria-bethellos-guacimo",
+      "gitBlob": "ce8405895540fbc114b23d12a52a46b55522336c",
+      "bytes": 1420,
+      "rawSha256": "56bd78e05136c75efed5f710b24ce2e0e1b8c136c198afcd50811332e4b84df5",
+      "recordSha256": "56bd78e05136c75efed5f710b24ce2e0e1b8c136c198afcd50811332e4b84df5"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-biopet-barva.md",
+      "fileSlug": "veterinaria-biopet-barva",
+      "gitBlob": "d3660e5c79321a807feeb844210011888e1ebbec",
+      "bytes": 1283,
+      "rawSha256": "7fd4e3ad87c782b39bd4151a091679809f30e0de2ec795f7ae73d48b3c8f3cd4",
+      "recordSha256": "7fd4e3ad87c782b39bd4151a091679809f30e0de2ec795f7ae73d48b3c8f3cd4"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-bosque-verde-san-isidro-de-heredia.md",
+      "fileSlug": "veterinaria-bosque-verde-san-isidro-de-heredia",
+      "gitBlob": "5e7d63de76430c2ac40fc210a2acda5c3db125e3",
+      "bytes": 1457,
+      "rawSha256": "ae727e5d6ac1670c7d6b7c6e7ab4300244141b07c165690c9939eb3030b59ee3",
+      "recordSha256": "ae727e5d6ac1670c7d6b7c6e7ab4300244141b07c165690c9939eb3030b59ee3"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-canas-canas-centro.md",
+      "fileSlug": "veterinaria-canas-canas-centro",
+      "gitBlob": "a27f543889a7e6d3d16762335b25ba73a9994db1",
+      "bytes": 1469,
+      "rawSha256": "32c848a97fac676003e289bb068929bfcd8d427b4599fca0a709c496960e66e4",
+      "recordSha256": "32c848a97fac676003e289bb068929bfcd8d427b4599fca0a709c496960e66e4"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-ciudad-neily-corredores.md",
+      "fileSlug": "veterinaria-ciudad-neily-corredores",
+      "gitBlob": "cad45ce509c1f3bec96799c32bc481d757b0c6c6",
+      "bytes": 1558,
+      "rawSha256": "3397875b0784d50525f5be0855753f89e8d0c0aadd8d257be1e166dae446fec8",
+      "recordSha256": "3397875b0784d50525f5be0855753f89e8d0c0aadd8d257be1e166dae446fec8"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-donde-chiza-27-abril.md",
+      "fileSlug": "veterinaria-donde-chiza-27-abril",
+      "gitBlob": "8f69870ece5c8d8db6839f9dad86412a5252e8c9",
+      "bytes": 1937,
+      "rawSha256": "219c8df4587dbe7f72dda29b55c2c7f2cb30dff208080a1e8f97d0ec0db540d6",
+      "recordSha256": "219c8df4587dbe7f72dda29b55c2c7f2cb30dff208080a1e8f97d0ec0db540d6"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-dr-alejandro-acevedo-perez-zeledon.md",
+      "fileSlug": "veterinaria-dr-alejandro-acevedo-perez-zeledon",
+      "gitBlob": "bbb5815964a1c58d61281c15b2af93e08e1657f5",
+      "bytes": 1938,
+      "rawSha256": "6b4f8be4db195d7084f6316ceea30305d494a51d82507e4d6c7fa885a63bcfd0",
+      "recordSha256": "6b4f8be4db195d7084f6316ceea30305d494a51d82507e4d6c7fa885a63bcfd0"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-dr-sabino-paraiso.md",
+      "fileSlug": "veterinaria-dr-sabino-paraiso",
+      "gitBlob": "67313b3fa0f752bc29ee62916e62935ee4c19e74",
+      "bytes": 1236,
+      "rawSha256": "df9e9232cb2076215653490bc17b1b684846abb95fd88300f13ea86bc3fd489d",
+      "recordSha256": "df9e9232cb2076215653490bc17b1b684846abb95fd88300f13ea86bc3fd489d"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-duarok-santa-barbara.md",
+      "fileSlug": "veterinaria-duarok-santa-barbara",
+      "gitBlob": "b799cc15a6dbd11bab673281a05d6adab69a6bd0",
+      "bytes": 1480,
+      "rawSha256": "96b911fccad648649396d12e086b7589c4831678cb615995a678ffe5436bcc47",
+      "recordSha256": "96b911fccad648649396d12e086b7589c4831678cb615995a678ffe5436bcc47"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-el-tremedal-san-ramon.md",
+      "fileSlug": "veterinaria-el-tremedal-san-ramon",
+      "gitBlob": "e25b4cf93c0f798c695ba35b9ad8e61c083698d9",
+      "bytes": 1747,
+      "rawSha256": "9d7e0bef0c8ad622af8037d8ceb2f874e194a773ba92e92e61c1420111789c23",
+      "recordSha256": "9d7e0bef0c8ad622af8037d8ceb2f874e194a773ba92e92e61c1420111789c23"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-gocha-santo-domingo.md",
+      "fileSlug": "veterinaria-gocha-santo-domingo",
+      "gitBlob": "a7194151e216721c91e7b5509c78fe94b571492d",
+      "bytes": 2082,
+      "rawSha256": "e0661554f69e3fcf183a663f8a115a8327fd7dcc02c02dce1aba0acf7bc1152c",
+      "recordSha256": "e0661554f69e3fcf183a663f8a115a8327fd7dcc02c02dce1aba0acf7bc1152c"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-jaco-dra-wendy-villalobos.md",
+      "fileSlug": "veterinaria-jaco-dra-wendy-villalobos",
+      "gitBlob": "b76912a27b9aeb92c8d2d55ca8a7ca4f7b6077a8",
+      "bytes": 1340,
+      "rawSha256": "2927d542866b2cbcc5f31e7348f5d762f97583e59f1eaadae780e47550abcd5d",
+      "recordSha256": "2927d542866b2cbcc5f31e7348f5d762f97583e59f1eaadae780e47550abcd5d"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-jaco-vetcenter.md",
+      "fileSlug": "veterinaria-jaco-vetcenter",
+      "gitBlob": "beabca0a39fea094fa1cdbc2f6011ef14c1f9904",
+      "bytes": 1303,
+      "rawSha256": "0ace07b501008b5a2056ae38d27f7319e2a2e7e70cceb0232e4bc61daae58b00",
+      "recordSha256": "0ace07b501008b5a2056ae38d27f7319e2a2e7e70cceb0232e4bc61daae58b00"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-la-esparzana.md",
+      "fileSlug": "veterinaria-la-esparzana",
+      "gitBlob": "9f31e66e58a6e7974ec7a2046f0a880ce6575f80",
+      "bytes": 1250,
+      "rawSha256": "d35d3602da9a78fcf08c7d97c8f36cfb59df7a0536896c555ff57688bc2984e2",
+      "recordSha256": "d35d3602da9a78fcf08c7d97c8f36cfb59df7a0536896c555ff57688bc2984e2"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-la-isla-grecia.md",
+      "fileSlug": "veterinaria-la-isla-grecia",
+      "gitBlob": "f983be8d8210013a6a9f1e96177177e5a9ea47fc",
+      "bytes": 1901,
+      "rawSha256": "9640bda13f3fe0d0e54e3ac4167a108587604148bad3e55039d4545cf0068a33",
+      "recordSha256": "9640bda13f3fe0d0e54e3ac4167a108587604148bad3e55039d4545cf0068a33"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-la-troja-san-ramon.md",
+      "fileSlug": "veterinaria-la-troja-san-ramon",
+      "gitBlob": "6a98906fe8bea046ce786a22587cd830c75b5978",
+      "bytes": 1710,
+      "rawSha256": "5c280dbf2e2745a3f42b5bc426548c473d1881605ee70284a15d341b7d475adf",
+      "recordSha256": "5c280dbf2e2745a3f42b5bc426548c473d1881605ee70284a15d341b7d475adf"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-la-yunta-nicoya.md",
+      "fileSlug": "veterinaria-la-yunta-nicoya",
+      "gitBlob": "6a215abadbe1d7940fac64c15d59e7d232007710",
+      "bytes": 1253,
+      "rawSha256": "dc835a81f2217cf8230ce359c3df34bc5d5b48c41e9a33638ac6e5f156c7b8a8",
+      "recordSha256": "dc835a81f2217cf8230ce359c3df34bc5d5b48c41e9a33638ac6e5f156c7b8a8"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-lancelot-santo-domingo.md",
+      "fileSlug": "veterinaria-lancelot-santo-domingo",
+      "gitBlob": "5b875a676e2942a34443ee51e8afdcf8413063f8",
+      "bytes": 1298,
+      "rawSha256": "eee93013e72eace9cbd8157c1af9e7be0c1c7a68991635b849f7b74df67f854e",
+      "recordSha256": "eee93013e72eace9cbd8157c1af9e7be0c1c7a68991635b849f7b74df67f854e"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-moravia-moravia.md",
+      "fileSlug": "veterinaria-moravia-moravia",
+      "gitBlob": "6a6776b0ad55ac5eb5a2a39203303ac19f323bb9",
+      "bytes": 1412,
+      "rawSha256": "f2ea4adc5d34d763a6d77db0605eb115cdc2956f8ecc1c067971a36c2be16b5e",
+      "recordSha256": "f2ea4adc5d34d763a6d77db0605eb115cdc2956f8ecc1c067971a36c2be16b5e"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-muri-guapiles.md",
+      "fileSlug": "veterinaria-muri-guapiles",
+      "gitBlob": "b70fac9d459dc3ddfabd0d5dd5b5e1349ecc52ad",
+      "bytes": 1657,
+      "rawSha256": "b9376f094aeec8f746946333c440e978c6ba9642a098ee42eb8cb6784a104d29",
+      "recordSha256": "b9376f094aeec8f746946333c440e978c6ba9642a098ee42eb8cb6784a104d29"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-nouba-pet-playas-del-coco.md",
+      "fileSlug": "veterinaria-nouba-pet-playas-del-coco",
+      "gitBlob": "6906345c2cb135bb95157490bc533d3d74bcb152",
+      "bytes": 1648,
+      "rawSha256": "6c2655788c9e8b2a59b59a801cb212cb10c73f63f8fed99fd98fc71326572c80",
+      "recordSha256": "6c2655788c9e8b2a59b59a801cb212cb10c73f63f8fed99fd98fc71326572c80"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-orotina.md",
+      "fileSlug": "veterinaria-orotina",
+      "gitBlob": "1ccae987ac535ee3bbaf8cd70785b6d5bb66e274",
+      "bytes": 1841,
+      "rawSha256": "4bd02690beba1a985f852a6117e0d556434becdce3ef79473649f9690276bb67",
+      "recordSha256": "4bd02690beba1a985f852a6117e0d556434becdce3ef79473649f9690276bb67"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-palmares-palmares.md",
+      "fileSlug": "veterinaria-palmares-palmares",
+      "gitBlob": "6f0528a5124672dfcc61d8408e638b26fa015d4a",
+      "bytes": 1495,
+      "rawSha256": "d499d91e0d56d68a0b2a2a3a6beb1fea779c5c56f55d7c54c4c8ce60c34666f1",
+      "recordSha256": "d499d91e0d56d68a0b2a2a3a6beb1fea779c5c56f55d7c54c4c8ce60c34666f1"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-paraiso-de-mascotas.md",
+      "fileSlug": "veterinaria-paraiso-de-mascotas",
+      "gitBlob": "787c6766b1c86531790ccee9990736b915e3b85b",
+      "bytes": 1302,
+      "rawSha256": "e7bf13fd6bdfa14c5792c0673f4ae9a15653830cb7f2573fa349aa73fd571ba2",
+      "recordSha256": "e7bf13fd6bdfa14c5792c0673f4ae9a15653830cb7f2573fa349aa73fd571ba2"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-salvet-24-cartago.md",
+      "fileSlug": "veterinaria-salvet-24-cartago",
+      "gitBlob": "fd515e36ba8caa39e090bd1aa4f64587ab55d555",
+      "bytes": 1415,
+      "rawSha256": "968fdaa1ef36632d7a138d41b9e3fd0b5f0d88d837c7c4f196e0a4ddcf14609c",
+      "recordSha256": "968fdaa1ef36632d7a138d41b9e3fd0b5f0d88d837c7c4f196e0a4ddcf14609c"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-sarapiqui-puerto-viejo.md",
+      "fileSlug": "veterinaria-sarapiqui-puerto-viejo",
+      "gitBlob": "98525fa67bf3fb16d43e319a3be4aa3ef0f28c4c",
+      "bytes": 1506,
+      "rawSha256": "09148522d6525db0617ee2ad694680499b3e6b982369acbe2d2b542dfc41213d",
+      "recordSha256": "09148522d6525db0617ee2ad694680499b3e6b982369acbe2d2b542dfc41213d"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-spa-dr-pet-naranjo.md",
+      "fileSlug": "veterinaria-spa-dr-pet-naranjo",
+      "gitBlob": "bae9e9737306779c143e960fc08f6c5b8bb24f1b",
+      "bytes": 1301,
+      "rawSha256": "b99d7366838c8f4cd297ac289ea0064a59e3d044d7834de20b1bd5e388441fed",
+      "recordSha256": "b99d7366838c8f4cd297ac289ea0064a59e3d044d7834de20b1bd5e388441fed"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-vida-animal-turrialba.md",
+      "fileSlug": "veterinaria-vida-animal-turrialba",
+      "gitBlob": "091c479ae012b4acfe86c35cdce0e2ea718ba70c",
+      "bytes": 1713,
+      "rawSha256": "770b80d3d0faa8ed83a87b6041089aea07fbbba9539ee4ed1d2b87524541e996",
+      "recordSha256": "770b80d3d0faa8ed83a87b6041089aea07fbbba9539ee4ed1d2b87524541e996"
+    },
+    {
+      "path": "src/content/clinicas/veterinaria-villa-mascotas-san-vito.md",
+      "fileSlug": "veterinaria-villa-mascotas-san-vito",
+      "gitBlob": "5fb33cb7f455d4427a4da411390c3ce29d0f4165",
+      "bytes": 2045,
+      "rawSha256": "429e0088832f381b68a7ec301cffa2da7956fd5d00687395ba038d7cb61775a8",
+      "recordSha256": "429e0088832f381b68a7ec301cffa2da7956fd5d00687395ba038d7cb61775a8"
+    },
+    {
+      "path": "src/content/clinicas/vitalvet-cartago.md",
+      "fileSlug": "vitalvet-cartago",
+      "gitBlob": "c6d68277667d4b20e3372e4822f81eb19b0905db",
+      "bytes": 1363,
+      "rawSha256": "1c683a282270723c25f0c97e201ac8756a19af88ef4689ad572e178a79bbe173",
+      "recordSha256": "1c683a282270723c25f0c97e201ac8756a19af88ef4689ad572e178a79bbe173"
+    }
+  ],
+  "evidence": []
+}
