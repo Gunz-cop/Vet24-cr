@@ -4,7 +4,7 @@ nombre: "Atlantic Vet"
 provincia: "Limón"
 zona: "Guápiles"
 direccion: "Guápiles Centro, Pococí, Limón"
-telefono1: "2710-3019"
+telefono1: ""
 telefono2: ""
 whatsapp: "8643-8516"
 horarioTexto: "L-S 8am-6pm"
@@ -24,7 +24,7 @@ confidence_score: "high"
 record_status: "VERIFIED"
 emergency_tier: "Tier C"
 last_verified: "2026-06-09"
-phone_verified: true
+phone_verified: false
 address_verified: true
 schedule_verified: true
 emergency_verified: false
