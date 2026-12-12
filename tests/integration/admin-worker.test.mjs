@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { parseFrontmatter } from 'astro/markdown';
@@ -57,12 +57,24 @@ test('Worker compilado: Access, host, métodos, assets y retiro legacy', async (
     for (const claims of [{ aud: 'wrong' }, { iss: 'https://evil.example' }, { exp: now - 1 }, { nbf: now + 600 }, { sub: '' }]) {
       await check(await fetch('/api/admin/', 'GET', await sign(claims)), claims.sub === '' ? 403 : 401);
     }
+    const deniedPage = await fetch('/admin/');
+    assert.equal(deniedPage.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.match(await deniedPage.text(), /<meta charset="utf-8"/i);
+    const deniedApi = await fetch('/api/admin/');
+    assert.equal(deniedApi.headers.get('content-type'), 'application/json; charset=utf-8');
     await check(await fetch('/api/admin/', 'GET', await sign({ sub: 'other' })), 403);
     await check(await fetch('/api/admin/', 'GET', await sign({}, 'unknown-key')), 401);
     await check(await fetch('/api/admin/', 'GET', token.slice(0, -12) + 'forged'), 401);
     for (const path of ['/admin/', '/admin/nueva/', '/admin/editar/hems-una-heredia/']) {
-      await check(await fetch(path, 'GET', token), 200);
-      await check(await fetch(path, 'HEAD', token), 200, 'HEAD');
+      const html = await fetch(path, 'GET', token);
+      await check(html, 200);
+      assert.equal(html.headers.get('content-type'), 'text/html; charset=utf-8');
+      const markup = await html.text();
+      assert.match(markup.slice(0, 1024), /<meta charset="utf-8"/i);
+      assert.match(markup, /Administración/);
+      const head = await fetch(path, 'HEAD', token);
+      await check(head, 200, 'HEAD');
+      assert.equal(head.headers.get('content-type'), 'text/html; charset=utf-8');
       const rejected = await fetch(path, 'POST', token);
       await check(rejected, 405);
       assert.equal(rejected.headers.get('allow'), 'GET, HEAD');
@@ -109,8 +121,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
   const jwk = { ...await exportJWK(publicKey), kid: 'admin-contract-key', alg: 'RS256', use: 'sig' };
   const issuer = 'https://admin-contracts.cloudflareaccess.com';
   const now = Math.floor(Date.now() / 1000);
-  const expectedCommit = 'a'.repeat(40);
-  let expectedBlobSha = null;
+  const gitRevision = (ref) => execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim();
+  const expectedCommit = gitRevision('HEAD');
+  const cevetSlug = 'cevet-san-pedro';
+  const cevetPath = `src/content/clinicas/${cevetSlug}.md`;
+  const cevetBlob = gitRevision(`${expectedCommit}:${cevetPath}`);
   let githubBlobSha = null;
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
   const mf = new Miniflare(convertV4MiniflareOptions({
@@ -121,8 +136,11 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
-      if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
-      if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
+      const url = new URL(request.url);
+      if (url.pathname.endsWith(`/commits/${expectedCommit}`)) return Response.json({ sha: expectedCommit });
+      if (url.searchParams.get('ref') === expectedCommit && url.pathname.includes('/contents/src/content/clinicas/')) {
+        return Response.json({ sha: url.pathname.endsWith(`/contents/${cevetPath}`) ? cevetBlob : githubBlobSha });
+      }
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
@@ -143,10 +161,27 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const detailResponse = await fetch(`/api/admin/clinics/${slug}/`);
     assert.equal(detailResponse.status, 200);
     const detail = await detailResponse.json();
-    const rawClinic = readFileSync(`src/content/clinicas/${slug}.md`);
-    expectedBlobSha = createHash('sha1').update(`blob ${rawClinic.byteLength}\0`).update(rawClinic).digest('hex');
-    githubBlobSha = expectedBlobSha;
-    assert.equal(detail.blobSha, expectedBlobSha);
+    githubBlobSha = gitRevision(`${expectedCommit}:src/content/clinicas/${slug}.md`);
+    assert.equal(detail.blobSha, githubBlobSha);
+    const rawClinic = execFileSync('git', ['show', `${expectedCommit}:src/content/clinicas/${slug}.md`]);
+
+    await t.test('una ficha CEVET intacta admite una propuesta de teléfono sobre el blob de Git', async () => {
+      const source = await fetch(`/api/admin/clinics/${cevetSlug}/`);
+      assert.equal(source.status, 200);
+      const cevet = await source.json();
+      assert.equal(cevet.baseCommit, expectedCommit);
+      assert.equal(cevet.blobSha, cevetBlob);
+      const response = await fetch('/api/admin/clinic-proposals/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ slug: cevetSlug, newClinic: false, baseCommit: cevet.baseCommit, blobSha: cevet.blobSha, clinic: { telefono1: '2123-4567' } }),
+      });
+      const result = await response.json();
+      assert.equal(response.status, 202, JSON.stringify(result));
+      assert.equal(result.status, 'under_review');
+      assert.deepEqual(result.reviewFields, ['telefono1']);
+      await db.prepare('DELETE FROM clinic_proposals WHERE operation_id = ?').bind(result.operationId).run();
+    });
 
     const overrideKey = crypto.randomUUID();
     const overrideBody = { expectedRevision: 0, temporarilyClosed: false, message: '', schedule: null, expiresAt: null };
@@ -325,7 +360,7 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
           branches.add(JSON.parse(init.body).ref.slice('refs/heads/'.length));
           return Response.json({});
         }
-        if (path.includes('/contents/')) return Response.json({ sha: expectedBlobSha, content: rawClinic.toString('base64') });
+        if (path.includes('/contents/')) return Response.json({ sha: detail.blobSha, content: rawClinic.toString('base64') });
         if (path === '/git/blobs') {
           blobs.push(JSON.parse(init.body).content);
           return Response.json({ sha: 'blob-' + blobs.length });
