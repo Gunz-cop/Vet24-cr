@@ -13,6 +13,10 @@
 //   node scripts/verification/tier-freeze.mjs --write-baseline [--dist dist/client] [--source-commit <sha>]
 //
 // No usa dependencias: solo Node y git.
+//
+// Pendiente conocido (congelado, no corregido aquí): src/pages/index.astro publica en el
+// JSON-LD de la portada «Lista de las mejores clínicas veterinarias…». Es lenguaje de ranking
+// y está en el baseline como public_copy / remove, a cargo de #40.
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
