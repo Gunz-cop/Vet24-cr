@@ -60,12 +60,27 @@ test('an emergency flag never turns a schedule into "open": the parser ignores i
   const attr = parseScheduleToRules('L-S 8am-6pm', true);
   assert.equal(state(attr, 3, 3), 'CLOSED');
   assert.equal(state(attr, 0, 12), 'UNCONFIRMED');
+  // Entrega 2: an emergency announced in the text is not opening hours either. Outside the
+  // ordinary hours the clinic is "por confirmar" (never "abierto", never "cerrado").
+  const announced = parseScheduleToRules('L-S 8am-6pm | Emergencias 24/7 por llamada');
+  assert.equal(announced, '~1:8-18,2:8-18,3:8-18,4:8-18,5:8-18,6:8-18');
+  assert.equal(state(announced, 3, 10), 'OPEN');
+  assert.equal(state(announced, 3, 3), 'UNCONFIRMED');
+  assert.equal(state(announced, 3, 22), 'UNCONFIRMED');
+  assert.equal(state(announced, 0, 12), 'UNCONFIRMED');
 });
 
 // Reference implementation: the evaluator that used to live in schedule.ts.
-function reference(attr: string, time: { day: number; hour: number }) {
+function reference(attr: string, time: { day: number; hour: number }): string {
   if (!Number.isInteger(time.day) || time.day < 0 || time.day > 6 || !Number.isFinite(time.hour) || time.hour < 0 || time.hour >= 24) return 'UNCONFIRMED/invalid';
   if (!attr) return 'UNCONFIRMED/unknown';
+  // Entrega 2: `~` = announced emergency/on-call service; outside the intervals it is unknown, never closed.
+  if (attr.startsWith('~')) {
+    const inner = attr.slice(1);
+    if (!inner || inner.startsWith('~')) return 'UNCONFIRMED/invalid';
+    const result = reference(inner, time);
+    return result === 'CLOSED/scheduled' ? 'UNCONFIRMED/unknown' : result;
+  }
   if (attr === '24h') return 'OPEN/scheduled';
   let schedule = emptySchedule();
   const days = (a: number, b: number) => { const out = [a]; while (out.at(-1) !== b) out.push((out.at(-1)! + 1) % 7); return out; };
@@ -87,7 +102,7 @@ function reference(attr: string, time: { day: number; hour: number }) {
 
 test('the shared resolver answers exactly like the previous server evaluator on the real catalogue and on fuzzed attributes', () => {
   const texts = readdirSync('src/content/clinicas').filter(f => f.endsWith('.md')).map(f => /^horarioTexto:\s*"?(.*?)"?\s*$/m.exec(readFileSync(`src/content/clinicas/${f}`, 'utf8'))?.[1] ?? '');
-  const attrs = new Set<string>(['', '24h', '1:7-12,1:13.5-18', '5:22-24,6:0-2', '5:22-2', '0-6:0-24', '5-1:8-17', '1:8-8', '1:8-12,1:11-13', ...texts.map(t => parseScheduleToRules(t))]);
+  const attrs = new Set<string>(['', '24h', '1:7-12,1:13.5-18', '5:22-24,6:0-2', '5:22-2', '0-6:0-24', '5-1:8-17', '1:8-8', '1:8-12,1:11-13', '~', '~~1:8-17', '~24h', '~1:8-17', '~5:22-2', '~1:8-8', ...texts.map(t => parseScheduleToRules(t))]);
   let seed = 7;
   const rnd = (n: number) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
   const hours = [0, 0.5, 6, 7.25, 8, 9.5, 12, 13.5, 17, 18, 21, 22, 23.5, 24];

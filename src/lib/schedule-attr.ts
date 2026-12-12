@@ -14,6 +14,9 @@
  *  - an interval with `end < start` crosses midnight and also opens the next day;
  *  - malformed, overlapping or over-long rules invalidate the whole attribute
  *    (UNCONFIRMED, reason `invalid`); an empty attribute is UNCONFIRMED.
+ *  - a leading `~` (Entrega 2) marks a clinic that announces an emergency or
+ *    on-call service: outside its listed intervals it is UNCONFIRMED, not CLOSED.
+ *    The mark never opens anything; inside the intervals the rules above apply.
  * It never reads emergency flags: a declared emergency service is not opening hours.
  * Time is always Costa Rica civil time (UTC-6, no daylight saving), whatever the
  * browser's own time zone is.
@@ -38,6 +41,9 @@ const daysInRange = (start: number, end: number): number[] => {
 export function evaluateScheduleAttr(attr: string, time: { day: number; hour: number } = getCostaRicaTime()): AttrEvaluation {
   if (!Number.isInteger(time.day) || time.day < 0 || time.day > 6 || !Number.isFinite(time.hour) || time.hour < 0 || time.hour >= 24) return invalid;
   if (!attr) return { state: 'UNCONFIRMED', reason: 'unknown' };
+  const unknownOutside = attr.startsWith('~');
+  if (unknownOutside) attr = attr.slice(1);
+  if (!attr || attr.startsWith('~')) return invalid;
   if (attr === '24h') return { state: 'OPEN', reason: 'scheduled' };
   const week: { start: number; end: number }[][] = Array.from({ length: 7 }, () => []);
   for (const rule of attr.split(',')) {
@@ -60,5 +66,6 @@ export function evaluateScheduleAttr(attr: string, time: { day: number; hour: nu
   const today = week[time.day];
   if (!today.length) return { state: 'UNCONFIRMED', reason: 'unknown' };
   const minute = Math.floor(time.hour * 60 + 1e-7);
-  return { state: today.some(i => minute >= i.start && minute < i.end) ? 'OPEN' : 'CLOSED', reason: 'scheduled' };
+  if (today.some(i => minute >= i.start && minute < i.end)) return { state: 'OPEN', reason: 'scheduled' };
+  return unknownOutside ? { state: 'UNCONFIRMED', reason: 'unknown' } : { state: 'CLOSED', reason: 'scheduled' };
 }

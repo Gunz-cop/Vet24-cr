@@ -21,6 +21,7 @@
     "validate:clinics": "node scripts/clinics/validate-clinics.ts",
     "check:no-google-content": "node scripts/clinics/check-no-google-content.ts",
     "check:tier-freeze": "node scripts/verification/tier-freeze.mjs",
+    "horarios:dry-run": "node scripts/clinics/horarios-dry-run.ts",
     "shorten": "node scripts/shorten-links.js",
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",

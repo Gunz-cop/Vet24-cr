@@ -45,7 +45,7 @@ test('sin heurísticas, sin días inventados y sin resultados parcialmente parse
   const sunday = parsed('D 10am-9pm');
   assert.deepEqual(sunday.days[0], { kind: 'open', intervals: [{ start: 600, end: 1260 }] });
   assert.equal(sunday.days[1].kind, 'unknown');
-  for (const text of ['8am-5pm', 'Oxígeno', 'L-V 13:99pm-5pm', 'L-V 8am-5pm | texto no interpretado', 'L-V 8am-5pm | 6pm-7pm', 'L 8am-5pm extra', 'L por confirmar | L 8am-5pm', 'L 8am-5pm | L cerrado', 'Horario a confirmar (posiblemente cierra ~19:00)', 'L-D 8am-6pm | Emergencias 24/7 por llamada']) {
+  for (const text of ['8am-5pm', 'Oxígeno', 'L-V 13:99pm-5pm', 'L-V 8am-5pm | texto no interpretado', 'L-V 8am-5pm | 6pm-7pm', 'L 8am-5pm extra', 'L por confirmar | L 8am-5pm', 'L 8am-5pm | L cerrado', 'Horario a confirmar ~19:00', 'L-D 8am-6pm | 24/7', 'L-V 8am-5pm | Cel: 8390', 'L-V 8am-5pm | S y domingos 9am-1pm', 'Citas L-D mañana']) {
     assert.equal(parseLegacySchedule(text).status, 'invalid', text);
     assert.equal(parseScheduleToRules(text, true), '', text);
   }
