@@ -1,0 +1,3920 @@
+{
+  "schemaVersion": 1,
+  "commit": "eadb53519ac9883243725c792211b7b5bc892505",
+  "estado": "Propuesta reproducible; la confirma el editor antes de ajustar reglas.",
+  "semilla": "vet24-entrega-0-2026-12-12",
+  "semillaCongelados": "vet24-entrega-0-congelados-2026-12-12",
+  "criterio": "Plan, entrega 5: 21 sedes con bandera de urgencias 24 h + 21 controles (5 de categoría B fuera del primer grupo, 2 C/D por provincia —una con web o redes y otra sin ellas— y 2 de horario complejo o conflicto). Orden y empates por SHA-256(semilla:slug).",
+  "conteos": {
+    "total": 112,
+    "riesgo": 21,
+    "controles": 21,
+    "pendientes": 70,
+    "congelados": 14,
+    "provincias": [
+      "Alajuela",
+      "Cartago",
+      "Guanacaste",
+      "Heredia",
+      "Limón",
+      "Puntarenas",
+      "San José"
+    ]
+  },
+  "controlesNombrados": [
+    {
+      "slug": "pets-plus-san-antonio-belen",
+      "motivo": "Primera prueba de la entrega 2: perfiles del hospital frente a los de Gravilias (plan, introducción y pruebas).",
+      "enPiloto": true
+    },
+    {
+      "slug": "pets-plus-gravilias-desamparados",
+      "motivo": "Pareja de PETS+ San Antonio: cero mezcla de sedes.",
+      "enPiloto": true
+    },
+    {
+      "slug": "hospital-vet-medical-care-heredia",
+      "motivo": "Regresión con hechos históricos: una web vieja de 09:00–21:00 no debe reponerse sobre el 24/7 corregido.",
+      "enPiloto": true
+    },
+    {
+      "slug": "veterinaria-gocha-santo-domingo",
+      "motivo": "Regresión con hechos históricos: puertas cerradas de noche y teléfono nocturno coexisten.",
+      "enPiloto": true
+    }
+  ],
+  "piloto": [
+    {
+      "slug": "veterinaria-villa-mascotas-san-vito",
+      "nombre": "Clínica Veterinaria Villa Mascotas",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": "https://www.instagram.com/veterinariavillamascotascr",
+        "verification_source": "https://www.voofla.com/CR/San-Vito/208811825654888/Veterinaria-Villa-Mascotas",
+        "last_verified": "2026-08-30"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook"
+      ],
+      "horarioTexto": "L-V 8am-7pm | S 8am-5:30pm | Emergencias 24/7 por llamada",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "ivdsa-santa-ana",
+      "nombre": "IVDSA Santa Ana",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "ivdsa.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría de datos",
+        "last_verified": null
+      },
+      "camposVacios": [
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified"
+      ],
+      "horarioTexto": "Emergencias 24/7",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "petopia-tibas",
+      "nombre": "Petopia Hospital Veterinario",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "petopia.cr",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Llamada directa de auditoría de prueba",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "24/7 todos los días",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "hospital-veterinario-cavallini-tamarindo",
+      "nombre": "Hospital Veterinario Cavallini",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-D 24h Emergencias",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "hospital-vet-drs-chacon-guadalupe",
+      "nombre": "Hospital Veterinario Drs. Chacón",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "https://hospitalveterinariodrschacon.com/",
+        "facebook": "facebook.com/Hosp.VeterinariaDrsChacon",
+        "instagram": null,
+        "verification_source": "Sitio oficial (hospitalveterinariodrschacon.com/urgencias/) + reporte de usuario",
+        "last_verified": "2026-10-23"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "instagram"
+      ],
+      "horarioTexto": "24/7",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-donde-chiza-27-abril",
+      "nombre": "Veterinaria Donde Chiza",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/veterinariadondechiza",
+        "instagram": null,
+        "verification_source": "https://www.facebook.com/veterinariadondechiza/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "web",
+        "instagram"
+      ],
+      "horarioTexto": "L-D 8am-6pm | Emergencias 24/7 por llamada",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "hospital-vet-medical-care-heredia",
+      "nombre": "Hospital Veterinario Medical Care",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/share/1J68nb12zZ",
+        "instagram": "@hosp.vet.medical.care",
+        "verification_source": "Confirmación directa del establecimiento por correo electrónico y llamada telefónica",
+        "last_verified": "2026-09-04"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web"
+      ],
+      "horarioTexto": "24/7 todos los días",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": true
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": "Regresión con hechos históricos: una web vieja de 09:00–21:00 no debe reponerse sobre el 24/7 corregido."
+    },
+    {
+      "slug": "ivdsa-tres-rios",
+      "nombre": "IVDSA Tres Ríos",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": "ivdsa.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría de datos",
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified"
+      ],
+      "horarioTexto": "Emergencias 24/7",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "clinica-vet-san-juan-la-union",
+      "nombre": "Clínica Veterinaria San Juan",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/clinicaveterinariasanjuancr",
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "instagram"
+      ],
+      "horarioTexto": "24/7",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "agromedica-escazu",
+      "nombre": "Hospital Veterinario Agromédica",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "hospitalveterinario.cr",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-D 8am-8pm | Emergencias 24/7 perros y gatos",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "vitalvet-cartago",
+      "nombre": "VitalVet – Veterinaria Cartago",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": "hospitalvitalvet.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "24/7",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "nuske-vet-center-esparza",
+      "nombre": "Nuske Vet Center",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "24/7 Urgencias (De 6pm a 6am atendemos emergencias)",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "la-vete-escazu",
+      "nombre": "La Vete Escazú",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": "Llamada directa de auditoría de prueba",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm | Emergencias 24/7",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "clinica-veterinaria-ramirez-heredia",
+      "nombre": "Clínica Veterinaria Ramírez",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "veteramirez.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "Emergencias 24/7",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "pets-plus-san-antonio-belen",
+      "nombre": "PETS+ San Antonio",
+      "provincia": "Heredia / Alajuela",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "petsmas.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "24/7 emergencias | Citas L-D todo el año",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": "Primera prueba de la entrega 2: perfiles del hospital frente a los de Gravilias (plan, introducción y pruebas)."
+    },
+    {
+      "slug": "veterinaria-salvet-24-cartago",
+      "nombre": "Veterinaria SALVET 24",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-D 24h (Llamar para emergencias nocturnas)",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "medical-pets-cartago",
+      "nombre": "Medical Pets Cartago",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": "medicalpetscr.com",
+        "facebook": null,
+        "instagram": "@medicalpetscr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "24/7 — Diurno L-S 9am-6pm",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "clinica-veterinaria-dra-rojas-el-guarco",
+      "nombre": "Clínica Veterinaria Dra. Rojas",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-8pm | Emergencias: 8854-6926",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Cierra después 21h",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "hospital-vet-santamaria-alajuela",
+      "nombre": "Hospital Veterinario Santamaría",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "hospitalveterinariosantamaria.com",
+        "facebook": "facebook.com/HospitalVeterinarioSantamaria",
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2",
+        "instagram"
+      ],
+      "horarioTexto": "24/7 todos los días",
+      "lecturaHorario": "parsed",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "medical-pets-curridabat",
+      "nombre": "Medical Pets Curridabat",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "medicalpetscr.com",
+        "facebook": null,
+        "instagram": "@medicalpetscr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "24/7 — Diurno L-S 9am-6pm",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "la-vete-curridabat",
+      "nombre": "La Vete Curridabat",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": "Llamada directa de auditoría de prueba",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm | Emergencias 24/7",
+      "lecturaHorario": "invalid",
+      "emergencias24h": true,
+      "emergency_tier": "Tier A",
+      "categoriaHorario": "24/7 Emergencias",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "riesgo",
+      "estrato": "Bandera histórica de urgencias 24 h",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "hospital-veterinario-ganagro-ciudad-quesada",
+      "nombre": "Hospital Veterinario Ganagro",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "https://veterinariaganagro.com/",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://veterinariaganagro.com/contacto/",
+        "last_verified": "2026-07-26"
+      },
+      "camposVacios": [
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Consultar horario | Emergencias: 8817-0000",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Categoría histórica B fuera del primer grupo",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "vehasa-hatillo",
+      "nombre": "Hospital Veterinario VEHASA (Beasa)",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-20"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 8am-7pm, S 8am-6pm, D 8am-4pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": true
+      },
+      "grupo": "control",
+      "estrato": "Categoría histórica B fuera del primer grupo",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "hems-una-heredia",
+      "nombre": "HEMS",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "medvet.una.ac.cr",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-V 9am-7pm | S-D solo emergencias 10am-5pm",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": true,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Categoría histórica B fuera del primer grupo",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "pets-plus-gravilias-desamparados",
+      "nombre": "PETS+ Gravilias",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "petsmas.com",
+        "facebook": "facebook.com/veterinariapetsmas",
+        "instagram": "@veterinariapetsmas",
+        "verification_source": "https://petsmas.com/pets-gravilias/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2"
+      ],
+      "horarioTexto": "L-D 8am-10pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Cierra después 21h",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Categoría histórica B fuera del primer grupo",
+      "congelado": false,
+      "control": "Pareja de PETS+ San Antonio: cero mezcla de sedes."
+    },
+    {
+      "slug": "veterinaria-gocha-santo-domingo",
+      "nombre": "Veterinaria Gocha",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "veterinariagocha.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Google Business Profile (horario y teléfono 2244-8726), verificado 2026-09-05; previo: micanton.com, wanderboat.ai",
+        "last_verified": "2026-09-05"
+      },
+      "camposVacios": [
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8:30am-6:30pm · Dom cerrado — urgencias nocturnas por teléfono",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier B",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Categoría histórica B fuera del primer grupo",
+      "congelado": false,
+      "control": "Regresión con hechos históricos: puertas cerradas de noche y teléfono nocturno coexisten."
+    },
+    {
+      "slug": "la-vete-alajuela",
+      "nombre": "La Vete Alajuela",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Alajuela, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-spa-dr-pet-naranjo",
+      "nombre": "Veterinaria y Spa Dr. Pet",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm | Cel: 8317-0547",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Alajuela, sin web ni redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-vida-animal-turrialba",
+      "nombre": "Veterinaria Vida Animal",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": "https://vetevidaanimal.com/",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://vetevidaanimal.com/",
+        "last_verified": "2026-07-26"
+      },
+      "camposVacios": [
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 9am-6pm | S 9am-1pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Cartago, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-paraiso-de-mascotas",
+      "nombre": "Veterinaria Paraíso de Mascotas",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Cartago, sin web ni redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "clinica-veterinaria-alfarovet-santa-cruz",
+      "nombre": "Clínica Veterinaria AlfaroVet",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/alfarovet",
+        "instagram": "@alfarovet",
+        "verification_source": "https://www.facebook.com/alfarovet/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web"
+      ],
+      "horarioTexto": "Horario por confirmar",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Guanacaste, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "cruz-vet-tilaran",
+      "nombre": "CRUZ Vet",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Guanacaste, sin web ni redes",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "la-vete-cariari-heredia",
+      "nombre": "La Vete Belén Cariari",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Heredia, con web o redes",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-biopet-barva",
+      "nombre": "Veterinaria Biopet Barva",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Heredia, sin web ni redes",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-muri-guapiles",
+      "nombre": "Clínica Veterinaria Muri",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/veterinariamuri",
+        "instagram": "@veterinariamuri",
+        "verification_source": "https://www.facebook.com/veterinariamuri/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web"
+      ],
+      "horarioTexto": "L-S 9am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Limón, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "clinica-veterinaria-dr-cardenas-guapiles",
+      "nombre": "Clínica Veterinaria Dr. Cárdenas",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Limón, sin web ni redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "la-vete-herradura-jaco",
+      "nombre": "La Vete Herradura",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Puntarenas, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "agrovet-don-bosco-quepos",
+      "nombre": "Agrovet Don Bosco",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D Puntarenas, sin web ni redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "la-vete-san-francisco-dos-rios",
+      "nombre": "La Vete San Francisco",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D San José, con web o redes",
+      "congelado": false,
+      "control": null
+    },
+    {
+      "slug": "san-martin-de-porres-desamparados",
+      "nombre": "Veterinaria San Martín de Porres",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Auditoría telefónica",
+        "last_verified": "2026-06-08"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-D 8:00am - 8:00pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "C/D San José, sin web ni redes",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "veterinaria-palmares-palmares",
+      "nombre": "Veterinaria Palmares",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 7am-12md, 1:30pm-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Horario complejo o en conflicto",
+      "congelado": true,
+      "control": null
+    },
+    {
+      "slug": "hospital-vet-hipermascotas-guadalupe",
+      "nombre": "Hospital Veterinario Hipermascotas",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web — infoguia.co.cr, chip247.com, hipermascotas.cr",
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram",
+        "last_verified"
+      ],
+      "horarioTexto": "Horario a confirmar (posiblemente cierra ~20:00)",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      },
+      "grupo": "control",
+      "estrato": "Horario complejo o en conflicto",
+      "congelado": true,
+      "control": null
+    }
+  ],
+  "pendientes": [
+    {
+      "slug": "agroveterinaria-el-colono-siquirres",
+      "nombre": "Agroveterinaria El Colono",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "aruma-centro-veterinario-upala",
+      "nombre": "ARUMA Centro Veterinario",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "asistencia-veterinaria-sa-guapiles",
+      "nombre": "Asistencia Veterinaria S.A.",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "atlantic-vet-guapiles",
+      "nombre": "Atlantic Vet",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono1",
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": false,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "central-veterinaria-santa-cruz",
+      "nombre": "Central Veterinaria Santa Cruz",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-de-mascotas-pto-viejo",
+      "nombre": "Centro de Mascotas Pto Viejo",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 9am-5pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-medico-veterinario-aguilar-turrialba",
+      "nombre": "Centro Médico Veterinario Aguilar",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-07-20"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-medico-veterinario-dr-villalobos-san-ramon",
+      "nombre": "Centro Médico Veterinario Dr. Villalobos",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-veterinario-cariari-cariari",
+      "nombre": "Centro Veterinario Cariari",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 8am-5pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-veterinario-medipets-limon-centro",
+      "nombre": "Centro Veterinario Medipets",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "centro-veterinario-nambi-cobano",
+      "nombre": "Centro Veterinario Nambí",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "cevet-san-pedro",
+      "nombre": "CEVET - Centro de Especialidades Veterinarias",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": "https://cevetcr.com/",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://cevetcr.com/",
+        "last_verified": "2026-07-26"
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Consultar horario",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-de-atenas-atenas-centro",
+      "nombre": "Clínica de Atenas",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 7am-10pm, Sáb-Dom 7am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Cierra después 21h",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-castellana-siquirres",
+      "nombre": "Clínica Veterinaria Castellana",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-churucavet-oreamuno",
+      "nombre": "Clínica Veterinaria Churucavet",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dr-delgado-nicoya",
+      "nombre": "Clínica Veterinaria Dr. Delgado",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dr-desire-delgado-quepos",
+      "nombre": "Clínica Veterinaria Dr. Desire Delgado",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dr-maroto-naranjo",
+      "nombre": "Clínica Veterinaria Dr. Maroto",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm | Cel: 8390-4481",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dr-roger-alfaro-quepos",
+      "nombre": "Clínica Veterinaria Dr. Roger Alfaro",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dra-carolina-quiros-esparza",
+      "nombre": "Clínica Veterinaria Dra. Carolina Quirós",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-jaco-pets",
+      "nombre": "Clínica Veterinaria Jacó Pets",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-memo-grecia",
+      "nombre": "Clínica Veterinaria Memo",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-osavet-puerto-jimenez",
+      "nombre": "Clínica Veterinaria OsaVet",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-07-20"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 7:30am-5:30pm, Sáb 7:30am-3pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-pet-shop-tauro-guapiles",
+      "nombre": "Clínica Veterinaria Pet Shop Tauro",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-san-francisco-de-asis-naranjo",
+      "nombre": "Clínica Veterinaria San Francisco de Asís",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "colono-agropecuario-guapiles",
+      "nombre": "Colono Agropecuario Guápiles",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "consultorio-veterinario-dr-gomez-puntarenas-centro",
+      "nombre": "Consultorio Veterinario Dr. Gómez",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "coral-vet-cahuita-talamanca",
+      "nombre": "Coral Vet",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-07-20"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "corral-del-sol-perez-zeledon",
+      "nombre": "Corral del Sol",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 8am-5:30pm, Sáb 8am-3pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "dr-jara-veterinaria-pacayas",
+      "nombre": "Dr. Jara Veterinaria",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "farmacia-veterinaria-dr-furio-consumi-san-vito",
+      "nombre": "Farmacia Veterinaria Dr. Furio Consumi",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono1",
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "farmacia-veterinaria-dr-furio-san-vito",
+      "nombre": "Farmacia y Clínica Veterinaria Dr. Furio Consumi",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://red.chip247.com/donde_chipear_mi_mascota.php?pais=227&provincia=1442",
+        "last_verified": "2026-08-30"
+      },
+      "camposVacios": [
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Consultar horario",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "farmacia-veterinaria-san-ramon",
+      "nombre": "Farmacia Veterinaria San Ramón",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "linktr.ee/vetsanramon",
+        "facebook": "facebook.com/VeterinariaSanRamon",
+        "instagram": null,
+        "verification_source": "https://www.facebook.com/VeterinariaSanRamon/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 7:30am-6pm | S 7:30am-4pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "green-vet-hone-creek",
+      "nombre": "Clínica Veterinaria Green Vet",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 9am-5pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "guanavet-liberia",
+      "nombre": "Guanavet",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": "guanavetcr.com",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web — directorios locales",
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "facebook",
+        "instagram",
+        "last_verified"
+      ],
+      "horarioTexto": "Horario a confirmar (posiblemente cierra ~19:00)",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "hospital-veterinario-amigos-por-los-animales-liberia",
+      "nombre": "Hospital Veterinario Amigos por los Animales",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "la-vete-agromedica-san-rafael-alajuela",
+      "nombre": "La Vete / Agromédica Alajuela",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "hospitalveterinario.cr",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "whatsapp",
+        "facebook",
+        "instagram",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-V 8am-9pm | S 9am-7pm | D y feriados 9am-5pm",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Cierra después 21h",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "la-vete-mall-oxigeno",
+      "nombre": "La Vete Mall Oxígeno",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 10am-9pm | D 10am-8pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Cierra después 21h",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "la-vete-san-pablo-heredia",
+      "nombre": "La Vete San Pablo",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": "lavete.com",
+        "facebook": "facebook.com/LaVeteCR",
+        "instagram": "@lavete_cr",
+        "verification_source": null,
+        "last_verified": null
+      },
+      "camposVacios": [
+        "telefono2",
+        "last_verified",
+        "verification_source"
+      ],
+      "horarioTexto": "L-S 8am-8pm | D 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "lotovet-golfito",
+      "nombre": "LOTOVET",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "medicalpets-clinica-veterinaria-paraiso",
+      "nombre": "MedicalPets Clínica Veterinaria Paraíso",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "moralva-clinica-veterinaria-grecia",
+      "nombre": "Moralva Clínica Veterinaria",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "mundo-mascota-dr-sandi-liberia",
+      "nombre": "Mundo Mascota Dr. Sandi",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "naturalvet-san-ramon",
+      "nombre": "Naturalvet Centro Veterinario",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/naturalvetsr",
+        "instagram": "@natural.vet",
+        "verification_source": "https://www.instagram.com/natural.vet/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web"
+      ],
+      "horarioTexto": "L-V 7am-6:30pm | S 8:30am-4pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "santivet-san-isidro",
+      "nombre": "Santivet",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://red.chip247.com/donde_chipear_mi_mascota.php?pais=227&provincia=1437",
+        "last_verified": "2026-08-30"
+      },
+      "camposVacios": [
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Consultar horario",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "solera-animal-center-liberia",
+      "nombre": "Solera Animal Center",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "soluciones-veterinarias-santiago-puriscal",
+      "nombre": "Soluciones Veterinarias Santiago",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "super-veterinaria-liberia",
+      "nombre": "Super Veterinaria Liberia",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-alvarado-limon",
+      "nombre": "Veterinaria Alvarado",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-animal-care-liberia",
+      "nombre": "Veterinaria Animal Care",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-bagaces-bagaces",
+      "nombre": "Veterinaria Bagaces",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono1",
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 7am-5pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-bethellos-guacimo",
+      "nombre": "Veterinaria Bethellos",
+      "provincia": "Limón",
+      "provinciaParaMuestreo": "Limón",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-bosque-verde-san-isidro-de-heredia",
+      "nombre": "Veterinaria Bosque Verde",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-canas-canas-centro",
+      "nombre": "Veterinaria Cañas",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 7am-8pm, Dom 7am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-ciudad-neily-corredores",
+      "nombre": "Veterinaria Ciudad Neily",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-07-20"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-dr-alejandro-acevedo-perez-zeledon",
+      "nombre": "Veterinaria Dr. Alejandro Acevedo Gutiérrez",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://www.perezzeledon.cr/directorios/veterinaria-dr-alejandro-acevedo-gutierrez-veterinario/",
+        "last_verified": "2026-08-30"
+      },
+      "camposVacios": [
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Consultar horario",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "PARTIAL",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": false,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-dr-sabino-paraiso",
+      "nombre": "Veterinaria Dr. Sabino",
+      "provincia": "Cartago",
+      "provinciaParaMuestreo": "Cartago",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-duarok-santa-barbara",
+      "nombre": "Veterinaria Duarök",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 8am-6pm, Sáb 8am-4pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-el-tremedal-san-ramon",
+      "nombre": "Granja Veterinaria El Tremedal",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/veterianariaeltremedal",
+        "instagram": "@veterinariatremedal",
+        "verification_source": "https://www.instagram.com/veterinariatremedal/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2",
+        "web"
+      ],
+      "horarioTexto": "L-M 8am-6pm | X 8am-2pm | J-V 8am-6pm | S 8am-5pm | D 9am-1pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-jaco-dra-wendy-villalobos",
+      "nombre": "Veterinaria Jacó Dra. Wendy Villalobos",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-jaco-vetcenter",
+      "nombre": "Veterinaria Jacó Vetcenter",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-7pm | Cel: 8888-4444",
+      "lecturaHorario": "invalid",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-la-esparzana",
+      "nombre": "Veterinaria La Esparzana",
+      "provincia": "Puntarenas",
+      "provinciaParaMuestreo": "Puntarenas",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-la-isla-grecia",
+      "nombre": "Centro Médico Veterinario y Hotel La Isla",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/hoteldemascotaslaisla",
+        "instagram": "@cmvhlaisla",
+        "verification_source": "https://www.grecia.go.cr/directorio-comercial/subcategorias/listado/110/veterinarias",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web"
+      ],
+      "horarioTexto": "L-D 7am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-la-troja-san-ramon",
+      "nombre": "Veterinaria La Troja",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": null,
+        "facebook": "facebook.com/veterinarialatrojacr",
+        "instagram": "@veterinarialatroja",
+        "verification_source": "https://www.facebook.com/veterinarialatrojacr/",
+        "last_verified": "2026-06-29"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-la-yunta-nicoya",
+      "nombre": "Veterinaria La Yunta",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-lancelot-santo-domingo",
+      "nombre": "Veterinaria Lancelot",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-06-09"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-S 8am-6pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-moravia-moravia",
+      "nombre": "Veterinaria Moravia",
+      "provincia": "San José",
+      "provinciaParaMuestreo": "San José",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Horario diurno, consultar disponibilidad",
+      "lecturaHorario": "unconfirmed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "low",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-nouba-pet-playas-del-coco",
+      "nombre": "Veterinaria Nouba Pet",
+      "provincia": "Guanacaste",
+      "provinciaParaMuestreo": "Guanacaste",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-08-14"
+      },
+      "camposVacios": [
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 9am-4pm, Sáb 9am-2pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier D",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-orotina",
+      "nombre": "Clínica Veterinaria Orotina",
+      "provincia": "Alajuela",
+      "provinciaParaMuestreo": "Alajuela",
+      "fuentes": {
+        "web": "https://www.veterinariaorotina.com/",
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "https://www.veterinariaorotina.com/",
+        "last_verified": "2026-07-26"
+      },
+      "camposVacios": [
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "Martes-Domingo con cita previa | Lunes cerrado",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "VERIFIED",
+      "confidence_score": "high",
+      "verificado": {
+        "telefono": true,
+        "horario": true,
+        "direccion": true,
+        "urgencias": false,
+        "oficial": false
+      }
+    },
+    {
+      "slug": "veterinaria-sarapiqui-puerto-viejo",
+      "nombre": "Veterinaria Sarapiquí",
+      "provincia": "Heredia",
+      "provinciaParaMuestreo": "Heredia",
+      "fuentes": {
+        "web": null,
+        "facebook": null,
+        "instagram": null,
+        "verification_source": "Búsqueda web - directorio local",
+        "last_verified": "2026-07-20"
+      },
+      "camposVacios": [
+        "telefono2",
+        "whatsapp",
+        "web",
+        "facebook",
+        "instagram"
+      ],
+      "horarioTexto": "L-V 7am-7pm",
+      "lecturaHorario": "parsed",
+      "emergencias24h": false,
+      "emergency_tier": "Tier C",
+      "categoriaHorario": "Horario normal",
+      "record_status": "REVIEW_REQUIRED",
+      "confidence_score": "medium",
+      "verificado": {
+        "telefono": false,
+        "horario": false,
+        "direccion": false,
+        "urgencias": false,
+        "oficial": false
+      }
+    }
+  ]
+}
