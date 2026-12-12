@@ -1,0 +1,28 @@
+---
+/**
+ * Entrega 4 · rótulo de urgencias de una sede. Sale del resolver único (`data-emergency`),
+ * nunca de la categoría de horario ni de la marca de la ficha.
+ */
+import { projectAvailability } from '../lib/availability';
+
+interface Props { emergency: string; schedule: string; class?: string }
+const { emergency, schedule, class: className = '' } = Astro.props;
+const view = projectAvailability({ schedule, emergency });
+const confirmed = view.access === 'confirmed_247';
+const styles = confirmed
+  ? 'bg-brand-danger-bg text-brand-emergency border-brand-danger-border'
+  : view.access === 'reported'
+    ? 'bg-brand-warning-bg text-brand-warning-text border-brand-warning-border'
+    : 'bg-brand-surface text-brand-text-muted border-brand-card-border';
+---
+{view.emergencyLabel && (
+  <span class={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full border ${styles} ${className}`} data-emergency-badge title={view.instruction ?? undefined}>
+    {confirmed && (
+      <span class="relative flex h-2 w-2" aria-hidden="true">
+        <span class="animate-sos-ping absolute inline-flex h-full w-full rounded-full bg-brand-emergency opacity-70"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-emergency"></span>
+      </span>
+    )}
+    {view.emergencyLabel}{view.instruction && <span class="font-semibold">· {view.instruction}</span>}
+  </span>
+)}

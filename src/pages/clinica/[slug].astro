@@ -5,6 +5,9 @@ import { relatedGuides } from '../../lib/blog-links';
 import { getPublishedBlogEntries } from '../../lib/blog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BadgeHorario from '../../components/BadgeHorario.astro';
+import EmergencyBadge from '../../components/EmergencyBadge.astro';
+import { emergencyAttrFor } from '../../lib/emergency-registry';
+import { projectAvailability } from '../../lib/availability';
 import linkzipCacheData from '../../linkzip-cache.json';
 const linkzipCache: Record<string, string> = linkzipCacheData;
 import { absoluteUrl, canonicalUrl, normalizeSlug } from '../../lib/seo';
@@ -18,7 +21,6 @@ import { TURNSTILE_SITE_KEY, TURNSTILE_TEST_SITE_KEY } from '../../lib/turnstile
 import {
   overnightDoctorStatus,
   hospitalizationStatus,
-  emergency247Status,
   petHotelStatus,
   capabilityStatus,
   recordStatusBadge,
@@ -64,7 +66,6 @@ const {
   confidence_score = "medium",
   record_status = "PARTIAL",
   officially_confirmed = false,
-  emergency_tier = "Tier C",
   last_verified = "",
   phone_verified = false,
   address_verified = false,
@@ -86,8 +87,23 @@ const {
 // solo que no está confirmado. Ver src/lib/capabilityStatus.ts.
 const overnightStatus = overnightDoctorStatus(overnight_doctor_present);
 const hospitalizationState = hospitalizationStatus(has_hospitalization);
-const emergency247Fact = emergency247Status(emergencias24h, 'Confirmada en esta ficha');
-const emergency247Service = emergency247Status(emergencias24h);
+// Entrega 4: el rótulo de urgencias sale del resolver único (registro de evidencia), igual que en
+// el directorio, el contador y el SOS. La marca `emergencias24h` de la ficha solo dice que la sede
+// anuncia urgencias; nunca confirma el 24/7 ni abre la sede.
+const emergencyAttr = emergencyAttrFor(clinica.data);
+const emergencyView = projectAvailability({
+  schedule: parseScheduleToRules(horarioTexto),
+  emergency: emergencyAttr,
+  temporarilyClosed: publicOverride?.temporarilyClosed === true,
+});
+const emergencyConfirmed = emergencyView.access === 'confirmed_247';
+const emergencyUntil = /@(\d{4}-\d{2}-\d{2})$/.exec(emergencyAttr)?.[1]?.split('-').reverse().join('/');
+const declaresEmergency = emergencyAttr !== '';
+const emergencyText = emergencyView.emergencyLabel
+  ? `${emergencyView.emergencyLabel}${emergencyView.instruction ? ` · ${emergencyView.instruction}` : ''}`
+  : 'No registrado';
+const emergency247Fact = { label: emergencyText, confirmed: emergencyConfirmed, title: emergencyView.instruction ?? undefined };
+const emergency247Service = { label: emergencyText, confirmed: emergencyConfirmed, title: emergencyView.instruction ?? undefined };
 const hotelFact = petHotelStatus(hotelMascotas, hotelVerificacion);
 const hotelService = petHotelStatus(hotelMascotas, hotelVerificacion, 'Sí Disponible');
 const exoticsStatus = capabilityStatus(atiendeExoticos, 'SÍ Atiende');
@@ -266,9 +282,11 @@ const schemaFaq = {
         "name": `¿${nombre} atiende emergencias 24 horas en ${zona}?`,
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": emergencias24h
-          ? `${nombre} aparece marcado con emergencias 24/7 en ${zona}, ${provincia}.`
-          : `${nombre} no aparece como emergencia 24/7 confirmada. Para urgencias nocturnas, revisa clínicas marcadas como 24/7 en Vet24 Costa Rica.`
+        "text": emergencyConfirmed
+          ? `${nombre} tiene urgencias 24/7 confirmadas en ${zona}, ${provincia}. ${emergencyView.instruction ?? ''}`.trim()
+          : declaresEmergency
+            ? `${nombre} anuncia urgencias en ${zona}, ${provincia}, pero Vet24 aún no las confirma. Llama antes de ir.`
+            : `${nombre} no aparece como emergencia 24/7 confirmada. Para urgencias nocturnas, revisa clínicas marcadas como 24/7 en Vet24 Costa Rica.`
       }
     },
     {
@@ -312,11 +330,15 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
         <!-- Header Info -->
         <header class="relative overflow-hidden bg-brand-card-bg border border-brand-card-border rounded-2xl p-6 sm:p-8 transition-colors duration-200">
           <div class="flex flex-wrap items-center gap-2.5 mb-4 relative z-10">
-            <BadgeHorario categoriaHorario={categoriaHorario} />
+            {declaresEmergency
+              ? <EmergencyBadge emergency={emergencyAttr} schedule={scheduleAttr} />
+              : categoriaHorario === 'Cierra después 21h' && <BadgeHorario categoriaHorario={categoriaHorario} />}
             <span
               class="detail-status-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-brand-card-bg/80 text-brand-text-muted border border-brand-card-border"
               data-detail-status="inline"
               data-schedule={scheduleAttr}
+              data-emergency={emergencyAttr}
+              data-closed={publicOverride?.temporarilyClosed ? 'true' : 'false'}
             >
               {initialScheduleStatus}
             </span>
@@ -371,6 +393,8 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
               class="detail-status-badge mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-card-bg text-brand-text-muted border border-brand-card-border shadow-sm"
               data-detail-status="block"
               data-schedule={scheduleAttr}
+              data-emergency={emergencyAttr}
+              data-closed={publicOverride?.temporarilyClosed ? 'true' : 'false'}
             >
               {initialScheduleStatus}
             </span>
@@ -430,13 +454,13 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
               <dt class="font-semibold text-brand-text-muted">Emergencias 24/7</dt>
               <dd class="mt-1 font-bold text-brand-emergency">{emergency247Fact.label}</dd>
             </div>
-            {emergencias24h && (
+            {declaresEmergency && (
               <div class="sm:col-span-2">
                 <dt class="font-semibold text-brand-text-muted">Alcance del 24/7 registrado</dt>
                 <dd class="mt-1 text-brand-text leading-relaxed">
-                  {hasOfficialVerification
-                    ? 'En esta ficha, 24/7 se refiere a la atención de emergencias veterinarias durante todo el día y la noche.'
-                    : 'La ficha registra atención de emergencias 24/7, pero este dato no tiene confirmación oficial registrada.'}
+                  {emergencyConfirmed
+                    ? `Urgencias confirmadas con el establecimiento hasta ${emergencyUntil ?? 'la próxima revisión'}. ${emergencyView.instruction ?? ''}`
+                    : 'El establecimiento anuncia urgencias, pero Vet24 aún no tiene una confirmación vigente. Llama antes de ir.'}
                   {' '}Las capacidades siguientes se registran por separado; no se infieren únicamente del 24/7.
                 </dd>
               </div>
@@ -474,7 +498,7 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
           </dl>
         </section>
 
-        {!emergencias24h && (
+        {!declaresEmergency && (
           <div class="bg-brand-warning-bg border border-brand-warning-border rounded-2xl p-4 sm:p-5 flex items-start gap-3 relative overflow-hidden transition-colors duration-200" id="warning-diurnal-alert">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 text-brand-warning-text shrink-0 mt-0.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
@@ -550,8 +574,10 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
           <div class="rounded-2xl border border-brand-card-border bg-brand-card-bg/35 p-5">
             <h3 class="text-sm font-bold text-brand-text mb-2">¿Atiende emergencias 24 horas en {zona}?</h3>
             <p class="text-sm text-brand-text-muted">
-              {emergencias24h
-                ? `${nombre} aparece como opción 24/7 para emergencias veterinarias en ${zona}, ${provincia}.`
+              {emergencyConfirmed
+                ? `${nombre} tiene urgencias 24/7 confirmadas en ${zona}, ${provincia}. ${emergencyView.instruction ?? ''}`.trim()
+                : declaresEmergency
+                ? `${nombre} anuncia urgencias en ${zona}, ${provincia}, pero Vet24 aún no las confirma. Llama antes de ir.`
                 : `${nombre} no aparece como 24/7 confirmado. Si es una urgencia nocturna, revisa opciones marcadas como 24/7 en el directorio.`}
             </p>
           </div>
@@ -593,16 +619,10 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
 
           <!-- Audit Checklist Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-2">
-            <!-- Tier Badge -->
+            <!-- Urgencias (resolver único; sin categorías públicas) -->
             <div class="p-4 rounded-xl bg-brand-bg/50 border border-brand-card-border flex flex-col justify-between transition-colors duration-200">
-              <span class="text-[10px] text-brand-text-muted font-bold uppercase tracking-wider">Clasificación Operativa</span>
-              <span class="text-sm font-bold text-brand-text mt-1 flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded bg-brand-danger-bg text-brand-danger-text border border-brand-danger-border text-xs font-bold">{emergency_tier}</span>
-                {emergency_tier === 'Tier A' ? 'Emergencia Real 24/7' :
-                 emergency_tier === 'Tier B' ? 'Emergencia Parcial' :
-                 emergency_tier === 'Tier C' ? 'Clínica Diurna' :
-                 'Pendiente de Auditoría'}
-              </span>
+              <span class="text-[10px] text-brand-text-muted font-bold uppercase tracking-wider">Urgencias</span>
+              <span class="text-sm font-bold text-brand-text mt-1">{emergencyText}</span>
             </div>
 
             <!-- Overnight Doctor Present -->
@@ -680,7 +700,7 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
           
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class={`p-4 rounded-xl border flex flex-col justify-between transition-all duration-200 ${
-              emergencias24h ? "bg-brand-danger-bg border-brand-danger-border text-brand-danger-text" : "bg-brand-bg/50 border-brand-card-border text-brand-text-muted"
+              emergencyConfirmed ? "bg-brand-danger-bg border-brand-danger-border text-brand-danger-text" : "bg-brand-bg/50 border-brand-card-border text-brand-text-muted"
             }`}>
               <span class="text-xs font-semibold uppercase tracking-wider mb-2">Emergencias 24/7</span>
               <div class="flex items-center gap-1.5 font-bold text-sm" title={emergency247Service.title} data-capability="emergency-247">
@@ -1002,28 +1022,31 @@ const turnstileSiteKey = import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : TURNSTI
 <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 <script>
-  import { evaluateScheduleAttr } from '../../lib/schedule-attr.ts';
+  import { projectAvailability } from '../../lib/availability.ts';
 
   function init() {
-    // Same resolver as the server and the directory (src/lib/schedule-attr.ts), in Costa Rica time.
-    // null = "por confirmar": unknown day, invalid or empty schedule. The emergency flag plays no part.
-    function isOpenBySchedule(schedule: string): boolean | null {
-      const { state } = evaluateScheduleAttr(schedule);
-      return state === 'UNCONFIRMED' ? null : state === 'OPEN';
+    // Entrega 4: la misma decisión de «abierta» que el directorio, el contador y el SOS
+    // (src/lib/availability.ts), en hora de Costa Rica. Solo un 24/7 confirmado abre fuera de horario.
+    function viewFor(badge: HTMLElement) {
+      return projectAvailability({
+        schedule: badge.getAttribute('data-schedule') || '',
+        emergency: badge.getAttribute('data-emergency'),
+        temporarilyClosed: badge.getAttribute('data-closed') === 'true',
+      });
     }
 
     function updateDetailStatusBadges() {
       const badges = document.querySelectorAll<HTMLElement>('[data-detail-status]');
       badges.forEach((badge) => {
-        const schedule = badge.getAttribute('data-schedule') || '';
-        const isOpen = isOpenBySchedule(schedule);
+        const view = viewFor(badge);
+        const isOpen = view.state === 'UNCONFIRMED' ? null : view.state === 'OPEN';
         const spacing = badge.getAttribute('data-detail-status') === 'block' ? 'mt-2 ' : '';
 
         if (isOpen === null) {
           badge.textContent = 'Horario por confirmar · Llamar';
           badge.className = `detail-status-badge ${spacing}inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-surface text-brand-text-muted border border-brand-card-border shadow-sm w-fit`;
         } else if (isOpen) {
-          badge.textContent = 'Abierto ahora';
+          badge.textContent = view.via === 'emergency' && view.instruction ? `Abierto ahora · ${view.instruction}` : 'Abierto ahora';
           badge.className = `detail-status-badge ${spacing}inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-brand-success-bg text-brand-success border border-brand-success-border shadow-sm w-fit`;
         } else {
           badge.textContent = 'Cerrado ahora';
