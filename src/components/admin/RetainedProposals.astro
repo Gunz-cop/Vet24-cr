@@ -1,0 +1,72 @@
+---
+import { listRetainedProposals } from '../../lib/admin/api.ts';
+const response = await listRetainedProposals(Astro.url);
+const data = await response.json() as {
+  items?: Array<{ operationId: string; slug: string; clinicName: string; newClinic: boolean; fields: string[]; retainedAt: string; reason: string }>;
+  previousCursor?: string | null; nextCursor?: string | null; message?: string;
+};
+const fields: Record<string, string> = {
+  web: 'Web', facebook: 'Facebook', instagram: 'Instagram', horarioTexto: 'Horario', schedule_v1: 'Horario',
+  telefono1: 'Teléfono', telefono2: 'Teléfono secundario', whatsapp: 'WhatsApp',
+};
+const datetime = new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Costa_Rica' });
+const pageUrl = (cursor: string) => `/admin/?${new URLSearchParams({ view: 'retenidas', cursor })}`;
+---
+<p class="admin-muted">Abre la ficha y vuelve a proponer el cambio con la fuente que lo respalda. Puedes descartar la propuesta anterior indicando el motivo.</p>
+<div id="retained-status" class="admin-status" role="status"></div>
+{!response.ok ? <p class="admin-status error">{data.message}</p> : data.items?.length ? (
+  <div class="admin-grid">
+    <table class="admin-table">
+      <thead><tr><th>Ficha</th><th>Campos retenidos</th><th>Fecha (Costa Rica)</th><th>Motivo</th><th>Acciones</th></tr></thead>
+      <tbody>{data.items.map(item => (
+        <tr>
+          <td data-label="Ficha">
+            <a href={item.newClinic ? '/admin/nueva/' : `/admin/editar/${encodeURIComponent(item.slug)}/`}>{item.clinicName}</a>
+            <br /><small>{item.slug}</small>
+          </td>
+          <td data-label="Campos retenidos">{item.fields.map(field => fields[field] ?? field).join(', ') || 'Sin detalle registrado'}</td>
+          <td data-label="Fecha"><time datetime={item.retainedAt.replace(' ', 'T') + 'Z'}>{datetime.format(new Date(item.retainedAt.replace(' ', 'T') + 'Z'))}</time></td>
+          <td data-label="Motivo">{item.reason}</td>
+          <td data-label="Acciones">
+            <form data-discard={item.operationId}>
+              <label for={`discard-${item.operationId}`}>Motivo del descarte</label>
+              <input id={`discard-${item.operationId}`} name="reason" required maxlength="500" />
+              <button type="submit" class="secondary">Descartar</button>
+            </form>
+          </td>
+        </tr>
+      ))}</tbody>
+    </table>
+  </div>
+) : <p>No hay propuestas retenidas.</p>}
+<div class="admin-actions admin-section">
+  {data.previousCursor && <a class="secondary" href={pageUrl(data.previousCursor)}>Anterior</a>}
+  {data.nextCursor && <a class="secondary" href={pageUrl(data.nextCursor)}>Siguiente</a>}
+</div>
+<script>
+  const status = document.querySelector('#retained-status');
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-discard]')) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      if (!button || !status || !form.dataset.discard) return;
+      const reason = String(new FormData(form).get('reason') || '').trim();
+      if (!reason) { status.textContent = 'Indica el motivo del descarte.'; return; }
+      button.disabled = true;
+      try {
+        const id = encodeURIComponent(form.dataset.discard);
+        const response = await fetch(`/api/admin/clinic-proposals/${id}/discard/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1' },
+          body: JSON.stringify({ reason }),
+        });
+        const result = await response.json() as { message?: string };
+        if (!response.ok) throw new Error(result.message || 'No se pudo descartar la propuesta.');
+        window.location.reload();
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'No se pudo descartar la propuesta.';
+        button.disabled = false;
+      }
+    });
+  }
+</script>

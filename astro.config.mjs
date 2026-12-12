@@ -5,10 +5,13 @@ import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 
+const labBuild = process.env.VET24_LAB_BUILD === '1';
+
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://vet24cr.com', // Reemplazar con el dominio final una vez adquirido
-  trailingSlash: 'always',
+  site: labBuild ? 'https://laboratorio.vet24cr.com' : 'https://vet24cr.com',
+  // En el laboratorio, el middleware aplica la barra final mediante 302.
+  trailingSlash: labBuild ? 'ignore' : 'always',
   output: 'static',
   adapter: cloudflare(),
   integrations: [sitemap({
@@ -19,6 +22,7 @@ export default defineConfig({
     port: process.env.PORT ? Number(process.env.PORT) : 4321
   },
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    ...(labBuild && { define: { __VET24_LAB__: 'true' } })
   }
 });

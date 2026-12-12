@@ -26,6 +26,9 @@ export const isProtectedFamily = isAdminPath;
 
 export function protectResponse(request: Request, response: Response): Response {
   const headers = new Headers(response.headers);
+  if (adminPath(new URL(request.url).pathname).ui && /^text\/html(?:\s*;|$)/i.test(headers.get('Content-Type') ?? '')) {
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+  }
   headers.set('Cache-Control', 'private, no-store');
   headers.set('X-Robots-Tag', 'noindex, nofollow');
   return new Response(request.method === 'HEAD' ? null : response.body, { status: response.status, statusText: response.statusText, headers });
@@ -33,7 +36,7 @@ export function protectResponse(request: Request, response: Response): Response 
 export function adminResponse(status: number, request: Request, error: string): Response {
   const ui = ['GET', 'HEAD'].includes(request.method) && adminPath(new URL(request.url).pathname).ui;
   const requestId = crypto.randomUUID();
-  const body = ui ? '<!doctype html><html lang="es"><head><title>Acceso administrativo</title></head><body><h1>Acceso denegado</h1><p>La sesión administrativa no está disponible.</p></body></html>' : JSON.stringify({ success: false, error, requestId });
+  const body = ui ? '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Acceso administrativo</title></head><body><h1>Acceso denegado</h1><p>La sesión administrativa no está disponible.</p></body></html>' : JSON.stringify({ success: false, error, requestId });
   return protectResponse(request, new Response(body, { status, headers: { 'Content-Type': ui ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8', 'X-Request-Id': requestId } }));
 }
 

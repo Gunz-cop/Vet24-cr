@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { parseFrontmatter } from 'astro/markdown';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+import { attachEditorEvidence, toEvidenceV2 } from '../../src/lib/admin/clinic-proposal-evidence.ts';
+import { runProposalRunner } from '../../src/lib/admin/proposal-runner.ts';
 
 // Real compiled product, ephemeral stores and test-only outbound JWKS fixture.
 // No test flags, signing keys or bypass are included in the product bundle.
@@ -54,12 +57,24 @@ test('Worker compilado: Access, host, métodos, assets y retiro legacy', async (
     for (const claims of [{ aud: 'wrong' }, { iss: 'https://evil.example' }, { exp: now - 1 }, { nbf: now + 600 }, { sub: '' }]) {
       await check(await fetch('/api/admin/', 'GET', await sign(claims)), claims.sub === '' ? 403 : 401);
     }
+    const deniedPage = await fetch('/admin/');
+    assert.equal(deniedPage.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.match(await deniedPage.text(), /<meta charset="utf-8"/i);
+    const deniedApi = await fetch('/api/admin/');
+    assert.equal(deniedApi.headers.get('content-type'), 'application/json; charset=utf-8');
     await check(await fetch('/api/admin/', 'GET', await sign({ sub: 'other' })), 403);
     await check(await fetch('/api/admin/', 'GET', await sign({}, 'unknown-key')), 401);
     await check(await fetch('/api/admin/', 'GET', token.slice(0, -12) + 'forged'), 401);
     for (const path of ['/admin/', '/admin/nueva/', '/admin/editar/hems-una-heredia/']) {
-      await check(await fetch(path, 'GET', token), 200);
-      await check(await fetch(path, 'HEAD', token), 200, 'HEAD');
+      const html = await fetch(path, 'GET', token);
+      await check(html, 200);
+      assert.equal(html.headers.get('content-type'), 'text/html; charset=utf-8');
+      const markup = await html.text();
+      assert.match(markup.slice(0, 1024), /<meta charset="utf-8"/i);
+      assert.match(markup, /Administración/);
+      const head = await fetch(path, 'HEAD', token);
+      await check(head, 200, 'HEAD');
+      assert.equal(head.headers.get('content-type'), 'text/html; charset=utf-8');
       const rejected = await fetch(path, 'POST', token);
       await check(rejected, 405);
       assert.equal(rejected.headers.get('allow'), 'GET, HEAD');
@@ -100,14 +115,17 @@ test('middleware compilado rechaza llamadas directas que omiten el wrapper Worke
   } finally { await mf.dispose(); }
 });
 
-test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durable', async () => {
+test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durable', async (t) => {
   const build = JSON.parse(readFileSync('dist/server/wrangler.json', 'utf8'));
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...await exportJWK(publicKey), kid: 'admin-contract-key', alg: 'RS256', use: 'sig' };
   const issuer = 'https://admin-contracts.cloudflareaccess.com';
   const now = Math.floor(Date.now() / 1000);
-  const expectedCommit = 'a'.repeat(40);
-  let expectedBlobSha = null;
+  const gitRevision = (ref) => execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim();
+  const expectedCommit = gitRevision('HEAD');
+  const cevetSlug = 'cevet-san-pedro';
+  const cevetPath = `src/content/clinicas/${cevetSlug}.md`;
+  const cevetBlob = gitRevision(`${expectedCommit}:${cevetPath}`);
   let githubBlobSha = null;
   const token = await new SignJWT({ iss: issuer, aud: 'admin-aud', sub: 'editor', nbf: now - 30, exp: now + 600 }).setProtectedHeader({ alg: 'RS256', kid: 'admin-contract-key' }).sign(privateKey);
   const mf = new Miniflare(convertV4MiniflareOptions({
@@ -118,14 +136,18 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     d1Databases: ['DB'], kvNamespaces: ['SESSION'],
     outboundService: async request => {
       if (request.url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
-      if (request.url.includes('/commits/')) return Response.json({ sha: expectedCommit });
-      if (request.url.includes('/contents/src/content/clinicas/')) return Response.json({ sha: githubBlobSha });
+      const url = new URL(request.url);
+      if (url.pathname.endsWith(`/commits/${expectedCommit}`)) return Response.json({ sha: expectedCommit });
+      if (url.searchParams.get('ref') === expectedCommit && url.pathname.includes('/contents/src/content/clinicas/')) {
+        return Response.json({ sha: url.pathname.endsWith(`/contents/${cevetPath}`) ? cevetBlob : githubBlobSha });
+      }
       throw new Error(`Unexpected outbound request: ${request.url}`);
     },
   }));
   try {
     const db = await mf.getD1Database('DB');
-    const migration = readFileSync('migrations/0001_admin_panel.sql', 'utf8').replace(/^--.*$/gm, '');
+    const migration = ['0001_admin_panel.sql', '0002_proposal_runner.sql']
+      .map(name => readFileSync(`migrations/${name}`, 'utf8')).join('\n').replace(/^--.*$/gm, '');
     for (const statement of migration.split(';').map(sql => sql.trim()).filter(Boolean)) await db.prepare(statement).run();
     const headers = { 'Cf-Access-Jwt-Assertion': token, Origin: 'https://vet24cr.com' };
     const fetch = (path, init = {}) => mf.dispatchFetch(`https://vet24cr.com${path}`, { redirect: 'manual', ...init, headers: { ...headers, ...(init.headers || {}) } });
@@ -139,10 +161,27 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const detailResponse = await fetch(`/api/admin/clinics/${slug}/`);
     assert.equal(detailResponse.status, 200);
     const detail = await detailResponse.json();
-    const rawClinic = readFileSync(`src/content/clinicas/${slug}.md`);
-    expectedBlobSha = createHash('sha1').update(`blob ${rawClinic.byteLength}\0`).update(rawClinic).digest('hex');
-    githubBlobSha = expectedBlobSha;
-    assert.equal(detail.blobSha, expectedBlobSha);
+    githubBlobSha = gitRevision(`${expectedCommit}:src/content/clinicas/${slug}.md`);
+    assert.equal(detail.blobSha, githubBlobSha);
+    const rawClinic = execFileSync('git', ['show', `${expectedCommit}:src/content/clinicas/${slug}.md`]);
+
+    await t.test('una ficha CEVET intacta admite una propuesta de teléfono sobre el blob de Git', async () => {
+      const source = await fetch(`/api/admin/clinics/${cevetSlug}/`);
+      assert.equal(source.status, 200);
+      const cevet = await source.json();
+      assert.equal(cevet.baseCommit, expectedCommit);
+      assert.equal(cevet.blobSha, cevetBlob);
+      const response = await fetch('/api/admin/clinic-proposals/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ slug: cevetSlug, newClinic: false, baseCommit: cevet.baseCommit, blobSha: cevet.blobSha, clinic: { telefono1: '2123-4567' } }),
+      });
+      const result = await response.json();
+      assert.equal(response.status, 202, JSON.stringify(result));
+      assert.equal(result.status, 'under_review');
+      assert.deepEqual(result.reviewFields, ['telefono1']);
+      await db.prepare('DELETE FROM clinic_proposals WHERE operation_id = ?').bind(result.operationId).run();
+    });
 
     const overrideKey = crypto.randomUUID();
     const overrideBody = { expectedRevision: 0, temporarilyClosed: false, message: '', schedule: null, expiresAt: null };
@@ -198,8 +237,157 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const scheduleResult = await scheduleProposal.json();
     assert.equal(scheduleProposal.status, 202, JSON.stringify(scheduleResult));
     const storedProposal = JSON.parse((await db.prepare("SELECT payload_json FROM clinic_proposals WHERE operation_id = ?").bind(scheduleResult.operationId).first()).payload_json);
-    assert.match(storedProposal.clinic.horarioTexto, /Domingo cerrado/);
-    assert.equal(storedProposal.clinic.categoriaHorario, 'Horario normal');
+    assert.equal(scheduleResult.status, 'under_review');
+    assert.deepEqual(scheduleResult.reviewFields, ['schedule_v1']);
+    assert.match(storedProposal.changes.horarioTexto, /Domingo cerrado/);
+    assert.equal(storedProposal.evidence.schemaVersion, 2);
+    assert.equal((await db.prepare('SELECT stage FROM clinic_proposals WHERE operation_id = ?').bind(scheduleResult.operationId).first()).stage, 'evidence_review');
+
+    const proposePatch = (clinic, evidence = null, bodyMarkdown) =>
+      fetch('/api/admin/clinic-proposals/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic, evidence, bodyMarkdown }),
+      });
+    const network = await proposePatch({ instagram: 'https://www.instagram.com/sede/' });
+    assert.equal(network.status, 202);
+    assert.deepEqual((await network.json()).reviewFields, ['instagram']);
+    const phone = await proposePatch({ telefono1: '2123-4567' });
+    assert.equal(phone.status, 202);
+    const phoneResult = await phone.json();
+    const storedPhone = JSON.parse((await db.prepare('SELECT payload_json FROM clinic_proposals WHERE operation_id = ?').bind(phoneResult.operationId).first()).payload_json);
+    assert.deepEqual(storedPhone.changes, { telefono1: '2123-4567' });
+    assert.equal(storedPhone.evidence.schemaVersion, 2);
+    assert.equal((await proposePatch({}, null, 'Nombre del reportante: Identidad Sintética')).status, 422);
+    const observedAt = new Date().toISOString();
+    const sourceInput = { kind: 'direct_confirmation', url: '', platform: '', method: 'telefono', reference: 'ref-llamada-a' };
+    const value = '2123-4567';
+    const confirmed = toEvidenceV2(null, slug, observedAt);
+    attachEditorEvidence(confirmed, sourceInput, [{ field: 'telefono1', value }], observedAt);
+    let confirmedOperation;
+    let emptyOperation;
+
+    await t.test('a. confirmación directa de teléfono encola una propuesta v2', async () => {
+      const response = await proposePatch({ telefono1: value }, confirmed);
+      assert.equal(response.status, 202);
+      confirmedOperation = await response.json();
+      assert.equal(confirmedOperation.status, 'pending');
+      assert.deepEqual(confirmedOperation.reviewFields, []);
+      assert.equal(confirmed.facts[0].value, value);
+      assert.equal(confirmed.sources[0].reuse, 'public_fact');
+    });
+
+    await t.test('b. el mismo cambio sin tipo se retiene como reported', async () => {
+      const evidence = toEvidenceV2(null, slug, observedAt);
+      attachEditorEvidence(evidence, { ...sourceInput, kind: '', method: '', reference: '' }, [{ field: 'telefono1', value }], observedAt);
+      const response = await proposePatch({ telefono1: value }, evidence);
+      assert.equal(response.status, 202);
+      const reported = await response.json();
+      assert.equal(reported.status, 'under_review');
+      assert.deepEqual(reported.reviewFields, ['telefono1']);
+      assert.equal(evidence.facts[0].status, 'reported');
+    });
+
+    await t.test('c. el panel muestra la retenida y la quita al descartar con motivo', async () => {
+      const page = await fetch('/admin/?view=retenidas');
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      assert.match(html, /Campos retenidos/);
+      assert.match(html, /Motivo del descarte/);
+      assert.ok(html.includes(`data-discard="${phoneResult.operationId}"`));
+      assert.ok(html.includes(slug));
+      assert.match(html, /Falta evidencia confirmada y vigente/);
+      for (const path of [`/admin/editar/${slug}/`, '/admin/nueva/']) {
+        const editor = await fetch(path);
+        const form = await editor.text();
+        assert.match(form, /Tipo de fuente/);
+        assert.match(form, /value="official_site"/);
+        assert.match(form, /value="official_social"/);
+        assert.match(form, /value="direct_confirmation"/);
+      }
+
+      const discard = (reason) => fetch(`/api/admin/clinic-proposals/${phoneResult.operationId}/discard/`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1' },
+        body: JSON.stringify({ reason }),
+      });
+      assert.equal((await discard('')).status, 422);
+      const reason = 'Fuente insuficiente para este cambio';
+      const result = await discard(reason);
+      assert.equal(result.status, 200);
+      assert.equal((await result.json()).status, 'discarded');
+      assert.equal((await discard(reason)).status, 200);
+      const queue = await (await fetch('/api/admin/clinic-proposals/')).json();
+      assert.ok(!queue.items.some(item => item.operationId === phoneResult.operationId));
+      assert.ok(!(await (await fetch('/admin/?view=retenidas')).text()).includes(`data-discard="${phoneResult.operationId}"`));
+      const row = await db.prepare("SELECT stage, blob_sha, json_extract(payload_json, '$.discard.reason') AS reason FROM clinic_proposals WHERE operation_id = ?").bind(phoneResult.operationId).first();
+      assert.deepEqual({ ...row }, { stage: 'discarded', blob_sha: null, reason });
+      assert.equal((await discard('Otro motivo')).status, 409);
+    });
+
+    await t.test('d. una referencia con correo o teléfono se rechaza antes de encolar', async () => {
+      const before = await db.prepare('SELECT COUNT(*) AS total FROM clinic_proposals').first();
+      for (const reference of ['ref-81234567', 'ref-8123-4567', 'informante@example.test']) {
+        const altered = structuredClone(confirmed);
+        altered.sources[0].reference = reference;
+        assert.equal((await proposePatch({ telefono1: value }, altered)).status, 422);
+      }
+      assert.deepEqual(await db.prepare('SELECT COUNT(*) AS total FROM clinic_proposals').first(), before);
+    });
+
+    await t.test('e. vaciar un teléfono está permitido sin evidencia', async () => {
+      assert.notEqual(detail.clinic.telefono1, '');
+      const response = await proposePatch({ telefono1: '' });
+      assert.equal(response.status, 202);
+      emptyOperation = await response.json();
+      assert.equal(emptyOperation.status, 'pending');
+      assert.deepEqual(emptyOperation.reviewFields, []);
+    });
+
+    await t.test('a, c, d y e. el runner escribe solo las dos operaciones elegibles a GitHub simulado', async () => {
+      await db.prepare("UPDATE clinic_proposals SET next_attempt_at = '2099-01-01' WHERE stage IS NULL AND operation_id NOT IN (?, ?)")
+        .bind(confirmedOperation.operationId, emptyOperation.operationId).run();
+      const branches = new Set();
+      const blobs = [];
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = async (url, init) => {
+        const path = new URL(String(url)).pathname.split('/repos/org/repo')[1];
+        if (path === '/git/ref/heads/main') return Response.json({ object: { sha: expectedCommit } });
+        if (path.startsWith('/git/ref/heads/')) {
+          return branches.has(decodeURIComponent(path.slice('/git/ref/heads/'.length)))
+            ? Response.json({ object: { sha: expectedCommit } }) : Response.json({}, { status: 404 });
+        }
+        if (path === '/git/refs' && init?.method === 'POST') {
+          branches.add(JSON.parse(init.body).ref.slice('refs/heads/'.length));
+          return Response.json({});
+        }
+        if (path.includes('/contents/')) return Response.json({ sha: detail.blobSha, content: rawClinic.toString('base64') });
+        if (path === '/git/blobs') {
+          blobs.push(JSON.parse(init.body).content);
+          return Response.json({ sha: 'blob-' + blobs.length });
+        }
+        if (path === '/git/trees' || path === '/git/commits') return Response.json({ sha: 'fixture-sha' });
+        if (path.startsWith('/git/refs/heads/')) return Response.json({});
+        if (path === '/pulls' && init?.method === 'POST') return Response.json({ html_url: 'https://example.test/pull/1' });
+        if (path === '/pulls') return Response.json([]);
+        throw new Error('Llamada GitHub inesperada: ' + path);
+      };
+      try {
+        const env = { DB: db, GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture' };
+        for (let tick = 0; tick < 7; tick += 1) await runProposalRunner(env);
+      } finally { globalThis.fetch = originalFetch; }
+
+      assert.equal(blobs.length, 4);
+      const phones = blobs.filter(blob => blob.startsWith('---')).map(blob => parseFrontmatter(blob).frontmatter.telefono1);
+      assert.deepEqual(phones.sort(), ['', value]);
+      const written = blobs.filter(blob => blob.startsWith('{')).map(blob => JSON.parse(blob));
+      assert.ok(written.some(evidence => evidence.facts.some(fact => fact.value === value && fact.status === 'confirmed')));
+      assert.ok(!branches.has('admin/clinic-proposal/' + phoneResult.operationId));
+      const operations = await db.prepare('SELECT operation_id AS id, status FROM clinic_proposals WHERE operation_id IN (?, ?)').bind(confirmedOperation.operationId, emptyOperation.operationId).all();
+      assert.deepEqual(operations.results.map(row => row.status), ['pr_open', 'pr_open']);
+    });
+
+    // The independent concurrency cases below have their own request window.
+    await db.prepare('DELETE FROM admin_rate_buckets').run();
     githubBlobSha = 'b'.repeat(40);
     const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(remoteConflict.status, 409);

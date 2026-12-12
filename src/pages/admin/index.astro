@@ -1,10 +1,13 @@
 ---
 export const prerender = false;
 import Shell from '../../components/admin/Shell.astro';
-const reportView = Astro.url.searchParams.get('view') === 'reportes';
+import RetainedProposals from '../../components/admin/RetainedProposals.astro';
+const view = Astro.url.searchParams.get('view');
+const reportView = view === 'reportes';
+const retainedView = view === 'retenidas';
 ---
-<Shell title={reportView ? 'Reportes de fichas' : 'Catálogo privado'} active={reportView ? 'reportes' : 'catalogo'}>
-  {reportView ? (
+<Shell title={retainedView ? 'Propuestas retenidas' : reportView ? 'Reportes de fichas' : 'Catálogo privado'} active={retainedView ? 'retenidas' : reportView ? 'reportes' : 'catalogo'}>
+  {retainedView ? <RetainedProposals /> : reportView ? (
     <>
       <p class="admin-muted">Revisa reportes sin exponer el contacto fuera de esta vista. Las revisiones concurrentes se rechazan para no perder cambios.</p>
       <form id="report-filters" class="admin-toolbar" role="search">
@@ -36,11 +39,13 @@ const reportView = Astro.url.searchParams.get('view') === 'reportes';
     </>
   )}
 </Shell>
-<script define:vars={{ reportView }}>
+<script define:vars={{ reportView, retainedView }}>
   // @ts-nocheck
   const isReports = reportView;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  if (isReports) {
+  if (retainedView) {
+    // This tab is rendered by RetainedProposals.
+  } else if (isReports) {
     const form = document.querySelector('#report-filters'), rows = document.querySelector('#report-rows'), status = document.querySelector('#report-status-message');
     const next = document.querySelector('#report-next'), prev = document.querySelector('#report-prev'); let cursor = null, history = []; const reportKeys = new Map();
     const query = () => { const params = new URLSearchParams(new FormData(form)); params.set('limit', '25'); if (cursor) params.set('cursor', cursor); return params; };
