@@ -14,7 +14,7 @@
  *    Modos confirmados: `onsite` (presencial 24/7), `call` (guardia por llamada 24/7),
  *    `mobile` y `window` (no cuentan como 24/7).
  *
- * Reglas (SDD `docs/sdd-retirada-tiers-publicos.md`):
+ * Reglas (SDD aprobado de la retirada de categorías públicas, en docs/):
  *  - Un cierre temporal vigente gana a todo.
  *  - Solo un 24/7 confirmado y vigente abre fuera del horario de puerta. La guardia por llamada
  *    cuenta como 24/7 y siempre lleva «Llama antes de ir».

@@ -1,5 +1,5 @@
 /**
- * Entrega 4 · resolver único de urgencias (#39, SDD `docs/sdd-retirada-tiers-publicos.md`).
+ * Entrega 4 · resolver único de urgencias (#39, SDD aprobado de la retirada de categorías públicas, en docs/).
  *
  * `resolveEmergencyAccess` decide la modalidad y el estado público de urgencias de una sede a
  * partir de su horario de urgencias, sus capacidades, la evidencia y el reloj. No lee la
