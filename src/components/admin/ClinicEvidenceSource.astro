@@ -1,0 +1,65 @@
+<div class="admin-form-grid" data-evidence-source>
+  <div>
+    <label for="evidence-source-kind">Tipo de fuente</label>
+    <select id="evidence-source-kind">
+      <option value="">Sin tipo · observación reportada</option>
+      <option value="official_site">Web oficial</option>
+      <option value="official_social">Red oficial</option>
+      <option value="direct_confirmation">Confirmación directa</option>
+    </select>
+  </div>
+  <div><label for="evidence-observed-at">Fecha de observación (UTC)</label><input id="evidence-observed-at" type="datetime-local" /></div>
+  <div data-source-url><label for="evidence-source-url">URL pública HTTPS</label><input id="evidence-source-url" type="url" /></div>
+  <div data-source-platform hidden>
+    <label for="evidence-platform">Plataforma</label>
+    <select id="evidence-platform" disabled>
+      <option value="">Selecciona la plataforma</option>
+      <option value="facebook">Facebook</option><option value="instagram">Instagram</option>
+      <option value="whatsapp">WhatsApp</option><option value="tiktok">TikTok</option><option value="web">Otra red</option>
+    </select>
+  </div>
+  <div data-source-direct hidden>
+    <label for="evidence-method">Método de confirmación</label>
+    <select id="evidence-method" disabled>
+      <option value="">Selecciona el método</option>
+      <option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option>
+      <option value="correo">Correo</option><option value="formulario">Formulario</option><option value="presencial">Presencial</option>
+    </select>
+  </div>
+  <div data-source-direct hidden>
+    <label for="evidence-reference">Referencia opaca</label>
+    <input id="evidence-reference" autocomplete="off" maxlength="64" aria-describedby="evidence-reference-help" disabled />
+    <p id="evidence-reference-help" class="admin-help">Usa un identificador como ref-abc. Omite nombres, correos, teléfonos y números de ocho dígitos o más.</p>
+  </div>
+  <div>
+    <label for="evidence-service">Servicio respaldado</label>
+    <select id="evidence-service">
+      <option value="">Según el campo</option>
+      <option value="general">General</option><option value="consulta">Consulta</option>
+      <option value="urgencias">Urgencias</option><option value="guardia">Guardia</option>
+    </select>
+  </div>
+</div>
+<script>
+  const source = document.querySelector<HTMLElement>('[data-evidence-source]');
+  const kind = source?.querySelector('#evidence-source-kind') as (Element & { value: string }) | null;
+
+  function updateSourceOptions() {
+    if (!source || !kind) return;
+    const direct = kind.value === 'direct_confirmation';
+    for (const group of source.querySelectorAll<HTMLElement>('[data-source-url], [data-source-platform], [data-source-direct]')) {
+      const isUrl = group.hasAttribute('data-source-url');
+      const active = isUrl ? !direct : group.hasAttribute('data-source-platform') ? kind.value === 'official_social' : direct;
+      group.hidden = !active;
+      const input = group.querySelector('input, select') as (Element & { disabled: boolean; required: boolean }) | null;
+      if (input) {
+        input.disabled = !active;
+        input.required = active && (!isUrl || kind.value !== '');
+      }
+    }
+    const date = source.querySelector<HTMLInputElement>('#evidence-observed-at');
+    if (date) date.required = kind.value !== '';
+  }
+  kind?.addEventListener('change', updateSourceOptions);
+  updateSourceOptions();
+</script>

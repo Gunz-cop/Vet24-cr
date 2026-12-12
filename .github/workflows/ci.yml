@@ -14,12 +14,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run validate:clinics -- --compare-base "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref || github.ref_name }}
+      - run: npm run check:no-google-content
       - run: npm run build:no-shorten
+      - run: npm run test:admin:worker
       - run: node scripts/verification/agent-markdown.mjs
       - run: npm run types:worker
       - run: git diff --exit-code -- worker-configuration.d.ts

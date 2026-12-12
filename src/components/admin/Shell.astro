@@ -8,6 +8,7 @@ import '../../styles/admin.css';
   <nav class="admin-nav" aria-label="Navegación administrativa">
     <a aria-current={active === 'catalogo' ? 'page' : undefined} href="/admin/">Catálogo</a>
     <a aria-current={active === 'reportes' ? 'page' : undefined} href="/admin/?view=reportes">Reportes</a>
+    <a aria-current={active === 'retenidas' ? 'page' : undefined} href="/admin/?view=retenidas">Propuestas retenidas</a>
     <a aria-current={active === 'nueva' ? 'page' : undefined} href="/admin/nueva/">Nueva ficha</a>
   </nav>
   <main id="admin-content" class="admin-main"><h1>{title}</h1><slot /></main>
