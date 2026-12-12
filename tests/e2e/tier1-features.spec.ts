@@ -1,16 +1,5 @@
 import { test, expect } from '../../playwright.config';
-
-// Helper for Haversine distance
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371; // km
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
+import { readVisibleDistances, sortByUserLocation } from './support/proximity';
 
 test.describe('Tier 1: Feature Coverage', () => {
   test.beforeEach(async ({ page }) => {
@@ -55,28 +44,9 @@ test.describe('Tier 1: Feature Coverage', () => {
       await context.grantPermissions(['geolocation']);
       await context.setGeolocation({ latitude: 9.9281, longitude: -84.0907 });
 
-      // Click sorting button if not already active
-      const btnText = await page.locator('#geo-btn-text').textContent();
-      if (!btnText?.includes('Ordenado')) {
-        await page.click('#btn-use-location');
-      }
-
-      // Wait for distances to be updated
-      await expect(page.locator('[data-distance-for]').first()).toBeVisible();
-      // Retrieve all active clinic cards (non-hidden) with valid coordinates
-      const cards = page.locator('#clinicas-grid article:not(.hidden)');
-      const count = await cards.count();
-      const distances: number[] = [];
-
-      for (let i = 0; i < count; i++) {
-        const latAttr = await cards.nth(i).getAttribute('data-latitude');
-        const lngAttr = await cards.nth(i).getAttribute('data-longitude');
-        const lat = parseFloat(latAttr || '0');
-        const lng = parseFloat(lngAttr || '0');
-        if (lat !== 0 && lng !== 0) {
-          distances.push(haversine(9.9281, -84.0907, lat, lng));
-        }
-      }
+      await sortByUserLocation(page);
+      const distances = await readVisibleDistances(page, 9.9281, -84.0907);
+      expect(distances.length).toBeGreaterThan(1);
 
       // Verify that distances are sorted in ascending order (closest first)
       for (let i = 0; i < distances.length - 1; i++) {
@@ -88,10 +58,7 @@ test.describe('Tier 1: Feature Coverage', () => {
       await context.grantPermissions(['geolocation']);
       await context.setGeolocation({ latitude: 9.9281, longitude: -84.0907 });
 
-      const btnText = await page.locator('#geo-btn-text').textContent();
-      if (!btnText?.includes('Ordenado')) {
-        await page.click('#btn-use-location');
-      }
+      await sortByUserLocation(page);
 
       const firstBadge = page.locator('[data-distance-for]').first();
       await expect(firstBadge).toBeVisible();
@@ -103,10 +70,7 @@ test.describe('Tier 1: Feature Coverage', () => {
       await context.grantPermissions(['geolocation']);
       await context.setGeolocation({ latitude: 9.9281, longitude: -84.0907 });
 
-      const btnText = await page.locator('#geo-btn-text').textContent();
-      if (!btnText?.includes('Ordenado')) {
-        await page.click('#btn-use-location');
-      }
+      await sortByUserLocation(page);
 
       const firstBadge = page.locator('[data-distance-for]').first();
       await expect(firstBadge).toBeVisible();

@@ -1,15 +1,5 @@
 import { test, expect } from '../../playwright.config';
-
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371; // km
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
+import { readVisibleDistances, sortByUserLocation } from './support/proximity';
 
 test.describe('Tier 3: Cross-Feature Combinations', () => {
   test.beforeEach(async ({ page }) => {
@@ -20,20 +10,11 @@ test.describe('Tier 3: Cross-Feature Combinations', () => {
     await context.grantPermissions(['geolocation'], { origin: 'http://localhost:4321' });
     await context.setGeolocation({ latitude: 9.9281, longitude: -84.0907 });
 
-    await page.click('#btn-use-location');
+    await sortByUserLocation(page);
     await page.fill('#search-input', 'Hospital');
 
-    const visibleCards = page.locator('#clinicas-grid article:not(.hidden)');
-    const count = await visibleCards.count();
-    const distances: number[] = [];
-
-    for (let i = 0; i < count; i++) {
-      const lat = parseFloat(await visibleCards.nth(i).getAttribute('data-latitude') || '0');
-      const lng = parseFloat(await visibleCards.nth(i).getAttribute('data-longitude') || '0');
-      if (lat !== 0 && lng !== 0) {
-        distances.push(haversine(9.9281, -84.0907, lat, lng));
-      }
-    }
+    const distances = await readVisibleDistances(page, 9.9281, -84.0907);
+    expect(distances.length).toBeGreaterThan(1);
 
     // Distances must be in ascending order
     for (let i = 0; i < distances.length - 1; i++) {
