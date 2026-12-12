@@ -126,6 +126,10 @@ test('check:no-google-content: en research/ no hay correos ni teléfonos fuera d
   assert.deepEqual(scanText('research/clinics/x.json', JSON.stringify({ url: 'https://www.instagram.com/@clinica.vet' }), { research: true }), []);
   assert.ok(scanText('research/notas.md', 'Tel. 2254 1920', { research: true }).some((finding) => finding.code === 'phone_outside_field'));
   assert.deepEqual(scanText('src/content/blog/x.md', 'Tel. 2254 1920', { research: false }), [], 'fuera de research/ los teléfonos son públicos');
+  // Un SHA-256 completo puede traer 8 dígitos seguidos y no es un teléfono; un texto con un teléfono dentro sí se rechaza.
+  const digest = 'abcdefab' + '22541920' + 'e'.repeat(48);
+  assert.deepEqual(scanResearchJson('research/x.json', { entries: [{ sha256: digest }] }), []);
+  assert.equal(scanResearchJson('research/x.json', { entries: [{ note: `${digest} 2254-1920` }] }).length, 1);
 });
 
 test('check:no-google-content: CLI pasa en el repo y falla con un payload en research/', async () => {

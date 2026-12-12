@@ -20,6 +20,7 @@
     "test:unit": "node --test tests/unit/*.test.ts",
     "validate:clinics": "node scripts/clinics/validate-clinics.ts",
     "check:no-google-content": "node scripts/clinics/check-no-google-content.ts",
+    "check:tier-freeze": "node scripts/verification/tier-freeze.mjs",
     "shorten": "node scripts/shorten-links.js",
     "preview": "astro preview",
     "indexing": "node scripts/google-indexing.js",
