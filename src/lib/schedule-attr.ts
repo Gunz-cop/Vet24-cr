@@ -17,6 +17,8 @@
  *  - a leading `~` (Entrega 2) marks a clinic that announces an emergency or
  *    on-call service: outside its listed intervals it is UNCONFIRMED, not CLOSED.
  *    The mark never opens anything; inside the intervals the rules above apply.
+ *    `~24h` is UNCONFIRMED at all hours: with an announcement, a whole-day text is
+ *    not taken as confirmed opening hours (Entrega 4 decides).
  * It never reads emergency flags: a declared emergency service is not opening hours.
  * Time is always Costa Rica civil time (UTC-6, no daylight saving), whatever the
  * browser's own time zone is.
@@ -44,7 +46,7 @@ export function evaluateScheduleAttr(attr: string, time: { day: number; hour: nu
   const unknownOutside = attr.startsWith('~');
   if (unknownOutside) attr = attr.slice(1);
   if (!attr || attr.startsWith('~')) return invalid;
-  if (attr === '24h') return { state: 'OPEN', reason: 'scheduled' };
+  if (attr === '24h') return unknownOutside ? { state: 'UNCONFIRMED', reason: 'unknown' } : { state: 'OPEN', reason: 'scheduled' };
   const week: { start: number; end: number }[][] = Array.from({ length: 7 }, () => []);
   for (const rule of attr.split(',')) {
     const match = /^(\d)(?:-(\d))?:(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(rule);

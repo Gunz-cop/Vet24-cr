@@ -77,8 +77,8 @@ test('horario ordinario + emergencias 24/7: abierta en horario, por confirmar fu
   // Villa Mascotas no declara el domingo: sigue desconocido, no cerrado.
   assert.equal(read(cases[3][0]).schedule.days[0].kind, 'unknown');
   assert.deepEqual(read(cases[3][0]).schedule.days[6], open(480, 1050));
-  // El horario ordinario es lo único que llega a Schema.org.
-  assert.equal(getOpeningHoursFromSchedule(cases[0][0]).length, 7);
+  // Con aviso de urgencias no se publica horario para Google (como en producción) hasta la Entrega 4.
+  for (const [text] of cases) assert.deepEqual(getOpeningHoursFromSchedule(text), [], text);
 });
 
 test('«24/7 — Diurno L-S»: lo diurno es horario; el 24/7 sin servicio declarado queda como reclamo', () => {
@@ -165,4 +165,16 @@ test('CLI de horarios en modo prueba: no escribe nada, es repetible y explica ca
   assert.ok(gocha.reasons.some((r: string) => r.includes('Entrega 4')));
   assert.deepEqual(gocha.states.map((s: { proposed: string }) => s.proposed), ['OPEN', 'UNCONFIRMED', 'UNCONFIRMED', 'UNCONFIRMED']);
   assert.equal(report.totals.length, 4);
+});
+
+test('marca ~: «24/7» escrito junto a un aviso nunca sale «Abierto», y Google no recibe horario', () => {
+  const text = 'L-D 24/7 | Emergencias 24/7';
+  assert.equal(parseScheduleToRules(text), '~24h');
+  for (let day = 0; day < 7; day++) for (const hour of [0, 3, 10, 22]) {
+    assert.deepEqual(evaluateScheduleAttr('~24h', at(day, hour)), { state: 'UNCONFIRMED', reason: 'unknown' });
+  }
+  assert.equal(evaluateScheduleAttr('24h', at(0, 3)).state, 'OPEN');
+  assert.deepEqual(getOpeningHoursFromSchedule(text), []);
+  // Sin aviso, el horario sigue llegando a Google como antes.
+  assert.equal(getOpeningHoursFromSchedule('L-V 8am-5pm | Cel: 8390-1234').length, 5);
 });

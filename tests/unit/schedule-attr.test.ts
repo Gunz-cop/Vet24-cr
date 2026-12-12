@@ -78,6 +78,7 @@ function reference(attr: string, time: { day: number; hour: number }): string {
   if (attr.startsWith('~')) {
     const inner = attr.slice(1);
     if (!inner || inner.startsWith('~')) return 'UNCONFIRMED/invalid';
+    if (inner === '24h') return 'UNCONFIRMED/unknown';
     const result = reference(inner, time);
     return result === 'CLOSED/scheduled' ? 'UNCONFIRMED/unknown' : result;
   }

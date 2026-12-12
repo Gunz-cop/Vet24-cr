@@ -281,7 +281,9 @@ export function scheduleToSchemaOrg(input: unknown): { openingHoursSpecification
 
 export function getOpeningHoursFromSchedule(text = '', _emergencies = false): OpeningHoursSpec[] {
   const parsed = parseLegacySchedule(text);
-  return parsed.status === 'invalid' ? [] : scheduleToSchemaOrg(parsed.schedule).openingHoursSpecification;
+  // Con un anuncio de urgencias o guardia (marca `~`) no se publica horario para Google:
+  // lo leería como «cerrado» fuera de horario, y eso aún está por confirmar (Entrega 4).
+  return parsed.status === 'invalid' || parsed.claims.length ? [] : scheduleToSchemaOrg(parsed.schedule).openingHoursSpecification;
 }
 export const getOpeningHoursSpec = getOpeningHoursFromSchedule;
 
