@@ -34,6 +34,7 @@ const PAYLOAD_PATTERNS: ReadonlyArray<[code: string, pattern: RegExp]> = [
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
 const PHONE = /(?<![\d-])(?:\+?506[\s-]?)?[245678]\d{3}[\s.-]?\d{4}(?![\d-])/;
 const PHONE_FIELDS = new Set(['telefono1', 'telefono2', 'whatsapp']);
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 const clip = (text: string) => (text.length > 100 ? `${text.slice(0, 97)}…` : text).trim();
 
@@ -66,7 +67,8 @@ export function scanResearchJson(path: string, value: unknown): Finding[] {
   const findings: Finding[] = [];
   const walk = (node: unknown, trail: (string | number)[], allowed: boolean) => {
     if (typeof node === 'string') {
-      if (!allowed && PHONE.test(node)) findings.push({ path, line: 0, code: 'phone_outside_field', excerpt: trail.join('.') });
+      // Un resumen SHA-256 completo (64 hex) no es un teléfono aunque contenga 8 dígitos seguidos.
+      if (!allowed && !SHA256_HEX.test(node) && PHONE.test(node)) findings.push({ path, line: 0, code: 'phone_outside_field', excerpt: trail.join('.') });
       return;
     }
     if (Array.isArray(node)) { node.forEach((item, index) => walk(item, [...trail, index], allowed)); return; }
