@@ -2,6 +2,7 @@ import { canWriteProposal, clinicChanges, fieldsRequiringReview, proposalEvidenc
 import { proposalMarkdown } from './clinic-proposal-markdown.ts';
 
 type RunnerEnv = {
+  ADMIN_TEST_QUEUE?: string;
   DB?: D1Database;
   GITHUB_API_URL?: string;
   GITHUB_REPOSITORY?: string;
@@ -35,7 +36,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_RETRY_AFTER_SECONDS = 24 * 60 * 60;
 
 function config(env: RunnerEnv) {
-  if (!env.DB || !env.GITHUB_API_URL || !env.GITHUB_REPOSITORY || !env.GITHUB_TOKEN) return null;
+  if (env.ADMIN_TEST_QUEUE === 'true' || !env.DB || !env.GITHUB_API_URL || !env.GITHUB_REPOSITORY || !env.GITHUB_TOKEN) return null;
   return { db: env.DB, api: env.GITHUB_API_URL.replace(/\/$/, ""), repository: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN, base: env.GITHUB_BASE_BRANCH || "main" };
 }
 
@@ -115,11 +116,11 @@ function decodeBase64(value: string) {
 async function claim(db: D1Database, now: number) {
   const owner = crypto.randomUUID();
   const leaseUntil = now + LEASE_SECONDS;
-  const candidates = await db.prepare("SELECT operation_id, slug, base_commit, expected_blob_sha, payload_json, status, stage, attempts, state_version, branch_name, commit_sha, blob_sha, tree_sha, parent_sha, evidence_blob_sha, pr_url FROM clinic_proposals WHERE status IN ('pending','branch_created','committed') AND COALESCE(stage, '') <> 'evidence_review' AND (next_attempt_at IS NULL OR next_attempt_at <= datetime('now')) AND (lease_until IS NULL OR lease_until < datetime('now')) ORDER BY updated_at ASC LIMIT ?").bind(MAX_PER_TICK).all<ProposalRow>();
+  const candidates = await db.prepare("SELECT operation_id, slug, base_commit, expected_blob_sha, payload_json, status, stage, attempts, state_version, branch_name, commit_sha, blob_sha, tree_sha, parent_sha, evidence_blob_sha, pr_url FROM clinic_proposals WHERE status IN ('pending','branch_created','committed') AND COALESCE(stage, '') NOT IN ('evidence_review', 'discarded') AND (next_attempt_at IS NULL OR next_attempt_at <= datetime('now')) AND (lease_until IS NULL OR lease_until < datetime('now')) ORDER BY updated_at ASC LIMIT ?").bind(MAX_PER_TICK).all<ProposalRow>();
   const claimed: Array<{ row: ProposalRow; owner: string; version: number }> = [];
   for (const candidate of candidates.results) {
     const version = Number(candidate.state_version || 0) + 1;
-    const result = await db.prepare("UPDATE clinic_proposals SET lease_owner = ?, lease_until = datetime(?, 'unixepoch'), state_version = ?, updated_at = datetime('now') WHERE operation_id = ? AND state_version = ? AND status = ? AND (lease_until IS NULL OR lease_until < datetime('now'))").bind(owner, leaseUntil, version, candidate.operation_id, Number(candidate.state_version || 0), candidate.status).run();
+    const result = await db.prepare("UPDATE clinic_proposals SET lease_owner = ?, lease_until = datetime(?, 'unixepoch'), state_version = ?, updated_at = datetime('now') WHERE operation_id = ? AND state_version = ? AND status = ? AND COALESCE(stage, '') NOT IN ('evidence_review', 'discarded') AND (lease_until IS NULL OR lease_until < datetime('now'))").bind(owner, leaseUntil, version, candidate.operation_id, Number(candidate.state_version || 0), candidate.status).run();
     if (Number(result.meta?.changes || 0) === 1) claimed.push({ row: { ...candidate, state_version: version }, owner, version });
   }
   return claimed;
@@ -187,8 +188,11 @@ async function processOne(configured: NonNullable<ReturnType<typeof config>>, cl
         const changes = payload.changes ?? clinicChanges(previous?.current ?? {}, legacyClinic);
         const body = payload.bodyMarkdown === previous?.previousBody ? undefined : payload.bodyMarkdown;
         if (!canWriteProposal(changes, evidence, body)) throw new Error("PRIVATE_PROPOSAL_DATA");
-        if (fieldsRequiringReview(changes, evidence, now).length) {
-          await persist(db, row.operation_id, claimInfo.owner, claimInfo.version, { stage: "evidence_review", next_attempt_at: null });
+        const reviewFields = fieldsRequiringReview(changes, evidence, now);
+        if (reviewFields.length) {
+          await persist(db, row.operation_id, claimInfo.owner, claimInfo.version, {
+            stage: "evidence_review", next_attempt_at: null, payload_json: JSON.stringify({ ...payload, reviewFields }),
+          });
           return;
         }
         const { content } = proposalMarkdown(existing, changes, body);

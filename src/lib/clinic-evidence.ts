@@ -53,7 +53,8 @@ const sourceId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'id de fuente inváli
 // Ruta en la ficha: "telefono1", "schedule_v1.days.1", "location".
 const fieldPath = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*$/, 'Ruta de campo inválida');
 // Id opaco: sin espacios y sin series de 8+ dígitos (evita guardar teléfonos; Ley 8968, P7).
-const opaqueReference = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/, 'Referencia opaca inválida').refine((value) => !/\d{8,}/.test(value), 'La referencia no puede contener números telefónicos');
+const opaqueReference = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/, 'Referencia opaca inválida')
+  .refine((value) => !/\d{8,}|\d{4}[.:-]\d{4}/.test(value), 'La referencia no puede contener números telefónicos');
 // Códigos sin valores de Google/Brave: "hours_mismatch:0,6", "inaccessible:js_required", "coord_drift_150".
 const checkCode = z.string().regex(/^[a-z][a-z0-9_]*(?::(?:[0-6](?:,[0-6])*|[a-z][a-z_]*))?$/, 'Código de comprobación inválido').refine((value) => !/\d{4,}/.test(value), 'Un código no puede llevar valores');
 
@@ -63,7 +64,7 @@ export const locationFactValueSchema = z.strictObject({
   location_source: z.enum(STORABLE_LOCATION_SOURCES),
 });
 
-const sourceSchema = z.strictObject({
+export const evidenceSourceSchema = z.strictObject({
   id: sourceId,
   kind: z.enum(SOURCE_KINDS),
   url: httpsUrl.optional(),
@@ -78,9 +79,12 @@ const sourceSchema = z.strictObject({
   reuse: z.enum(['public_fact', 'link_only', 'private_reference']).optional(),
 }).superRefine((source, ctx) => {
   if (!source.url && !URL_OPTIONAL_KINDS.includes(source.kind)) ctx.addIssue({ code: 'custom', message: `La fuente ${source.kind} requiere url`, path: ['url'] });
+  if (source.kind === 'official_social' && source.reuse === 'public_fact' && !source.platform)
+    ctx.addIssue({ code: 'custom', message: 'Una red oficial requiere plataforma', path: ['platform'] });
   if (source.kind === 'direct_confirmation') {
     if (!source.reference) ctx.addIssue({ code: 'custom', message: 'La confirmación directa requiere reference', path: ['reference'] });
-    if (!source.method) ctx.addIssue({ code: 'custom', message: 'La confirmación directa requiere method', path: ['method'] });
+    if (!source.method || !['telefono', 'whatsapp', 'correo', 'formulario', 'presencial'].includes(source.method))
+      ctx.addIssue({ code: 'custom', message: 'La confirmación directa requiere un método de contacto', path: ['method'] });
   }
 });
 
@@ -126,7 +130,7 @@ export const evidenceV2Schema = z.strictObject({
     matchMethod: z.string().trim().min(1).max(120).optional(),
     branchNote: shortText.optional(),
   }),
-  sources: z.array(sourceSchema),
+  sources: z.array(evidenceSourceSchema),
   facts: z.array(factSchema),
   conflicts: z.array(conflictSchema),
   checks: z.array(z.strictObject({
@@ -209,8 +213,9 @@ function addDays(isoDay: string, days: number) {
 }
 
 /** `reviewBy` efectivo: el declarado, pero nunca más allá de la vigencia de la política. */
-export function effectiveReviewBy(fact: Pick<EvidenceFact, 'field' | 'observedAt' | 'reviewBy'>): string {
-  const group = freshnessGroup(fact.field);
+export function effectiveReviewBy(fact: Pick<EvidenceFact, 'field' | 'observedAt' | 'reviewBy' | 'scope'>): string {
+  const service = fact.scope?.service;
+  const group = service === 'urgencias' || service === 'guardia' ? 'emergency' : freshnessGroup(fact.field);
   if (!group) return fact.reviewBy;
   const cap = addDays(costaRicaDate(new Date(fact.observedAt)), FRESHNESS_DAYS[group]);
   return fact.reviewBy < cap ? fact.reviewBy : cap;

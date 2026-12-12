@@ -1,5 +1,5 @@
-import { clinicSchema } from '../clinic-schema.ts';
-import { evidenceV2Schema, isCurrentConfirmed, parseEvidence, type Evidence, type EvidenceV2 } from '../clinic-evidence.ts';
+import { clinicSchema, scheduleSchema } from '../clinic-schema.ts';
+import { costaRicaDate, evidenceSourceSchema, evidenceV2Schema, freshnessGroup, FRESHNESS_DAYS, isCurrentConfirmed, parseEvidence, type Evidence, type EvidenceV2 } from '../clinic-evidence.ts';
 
 const REVIEW_FIELDS = ['web', 'facebook', 'instagram', 'horarioTexto', 'schedule_v1', 'telefono1', 'telefono2', 'whatsapp'] as const;
 const PHONE_FIELDS = new Set(['telefono1', 'telefono2', 'whatsapp']);
@@ -52,21 +52,62 @@ export function toEvidenceV2(evidence: Evidence | null, slug: string, observedAt
   return { schemaVersion: 2, slug, observedAt, identity: {}, sources, facts, conflicts, checks: [], pending: [] };
 }
 
-export function applyPublicObservation(evidence: EvidenceV2, url: string, fields: Array<{ field: string; value: unknown }>, now: string) {
-  let source = evidence.sources.find((item) => item.url === url && item.kind === 'operator_observation' && item.consultedAt === now);
-  if (!source) {
-    let index = evidence.sources.length;
-    while (evidence.sources.some(({ id }) => id === `obs-${index}`)) index += 1;
-    source = { id: `obs-${index}`, kind: 'operator_observation', url, method: 'navegador_dueno', consultedAt: now, capturedBy: 'operator', reuse: 'link_only' };
-    evidence.sources.push(source);
-  }
-  evidence.observedAt = now;
-  for (const fact of fields) evidence.facts.push({
-    ...fact, status: 'reported', confidence: 'medium', sources: [source.id],
-    scope: { service: fact.field === 'schedule_v1' ? 'consulta' : 'general' },
-    observedAt: now, validFrom: now, reviewBy: now.slice(0, 10),
+type EditorSource = {
+  kind: string;
+  url: string;
+  platform: string;
+  method: string;
+  reference: string;
+  service?: NonNullable<EvidenceV2['facts'][number]['scope']>['service'];
+};
+
+export function proposalEvidenceFields(changes: Record<string, unknown>) {
+  return REVIEW_FIELDS.filter((field) => changes[field] != null && changes[field] !== ''
+    && !(field === 'horarioTexto' && Object.hasOwn(changes, 'schedule_v1')));
+}
+
+export function attachEditorEvidence(
+  evidence: EvidenceV2,
+  source: EditorSource,
+  fields: Array<{ field: string; value: unknown }>,
+  observedAt: string,
+) {
+  const confirmed = source.kind !== '';
+  const direct = source.kind === 'direct_confirmation';
+  let index = evidence.sources.length;
+  while (evidence.sources.some(({ id }) => id === `obs-${index}`)) index += 1;
+  const candidate = evidenceSourceSchema.safeParse({
+    id: `obs-${index}`,
+    kind: source.kind || 'operator_observation',
+    ...(source.url && !direct ? { url: source.url } : {}),
+    ...(source.kind === 'official_social' && source.platform ? { platform: source.platform } : {}),
+    ...(direct && source.reference ? { reference: source.reference } : {}),
+    method: direct ? source.method : 'navegador_dueno',
+    consultedAt: observedAt,
+    capturedBy: 'operator',
+    reuse: confirmed ? 'public_fact' : 'link_only',
   });
-  return source.id;
+  if (!candidate.success) throw new Error(candidate.error.issues.map((issue) => issue.message).join('. '));
+  const { id } = candidate.data;
+  evidence.sources.push(candidate.data);
+  evidence.observedAt = observedAt;
+  for (const { field, value } of fields) {
+    const group = freshnessGroup(field);
+    const service = source.service || (group === 'schedule' ? 'consulta' : 'general');
+    const days = service === 'urgencias' || service === 'guardia' ? FRESHNESS_DAYS.emergency
+      : group ? FRESHNESS_DAYS[group] : FRESHNESS_DAYS.phone;
+    const observed = new Date(observedAt);
+    const reviewBy = confirmed
+      ? costaRicaDate(new Date(observed.getTime() + days * 86_400_000))
+      : costaRicaDate(observed);
+    evidence.facts.push({
+      field, value: field === 'schedule_v1' ? scheduleSchema.parse(value) : value,
+      status: confirmed ? 'confirmed' : 'reported',
+      confidence: confirmed ? 'high' : 'medium',
+      sources: [id], scope: { service }, observedAt, validFrom: observedAt, reviewBy,
+    });
+  }
+  return id;
 }
 
 export function proposalEvidence(raw: unknown, slug: string, now: string) {
@@ -82,8 +123,7 @@ export function clinicChanges(before: Record<string, unknown>, after: Record<str
 
 /** Require support for the exact proposed value, for this branch and operating period. */
 export function fieldsRequiringReview(changes: Record<string, unknown>, evidence: EvidenceV2, now: Date) {
-  const fields = REVIEW_FIELDS.filter((field) => Object.hasOwn(changes, field) && changes[field] !== ''
-    && !(field === 'horarioTexto' && Object.hasOwn(changes, 'schedule_v1')));
+  const fields = proposalEvidenceFields(changes);
   const sources = new Map(evidence.sources.map((source) => [source.id, source]));
   return fields.filter((field) => {
     if (evidence.conflicts.some((conflict) => conflict.status === 'open' && (conflict.field === field || conflict.field.startsWith(`${field}.`)))) return true;

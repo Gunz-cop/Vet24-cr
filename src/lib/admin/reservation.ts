@@ -264,6 +264,18 @@ export function proposalStatements(db: Database, r: Reservation, w: ProposalWrit
   ];
 }
 
+// The stage guard makes this terminal transition atomic and prevents duplicate discards.
+export function discardRetainedRow(db: Database, operationId: string, subject: string, reason: string) {
+  return db.prepare(`
+      UPDATE clinic_proposals
+      SET stage = 'discarded', retryable = 0, next_attempt_at = NULL,
+          state_version = state_version + 1, updated_at = datetime('now'),
+          payload_json = json_set(payload_json, '$.discard', json_object('reason', ?, 'by', ?, 'at', datetime('now')))
+      WHERE operation_id = ? AND stage = 'evidence_review'
+        AND blob_sha IS NULL AND evidence_blob_sha IS NULL
+    `).bind(reason, subject, operationId).run();
+}
+
 export function retryProposalStatements(db: Database, r: Reservation, operationId: string, subject: string, status: number, responseText: string): Statement[] {
   const failed = "EXISTS (SELECT 1 FROM clinic_proposals WHERE operation_id = ? AND subject = ? AND status = 'failed' AND retryable = 1)";
   const { statement: claimed, owner } = claim(db, r, { sql: failed, binds: [operationId, subject] });

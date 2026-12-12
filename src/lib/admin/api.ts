@@ -3,13 +3,14 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { clinicSchema, scheduleSchema } from "../clinic-schema.ts";
 import { parseEvidence } from "../clinic-evidence.ts";
-import { canWriteProposal, clinicChanges, fieldsRequiringReview, proposalEvidence, sameValue, toEvidenceV2 } from "./clinic-proposal-evidence.ts";
+import { canWriteProposal, clinicChanges, fieldsRequiringReview, proposalEvidence, proposalEvidenceFields, sameValue, toEvidenceV2 } from "./clinic-proposal-evidence.ts";
 import { markdownBody } from "./clinic-proposal-markdown.ts";
 import { serializeSchedule } from "../schedule.ts";
 import { validIdempotencyKey } from "./auth.ts";
 import { isOverrideUnexpired, parseOverrideExpiration } from "../override-utils.ts";
 import {
   commit,
+  discardRetainedRow,
   overrideStatements,
   peek,
   proposalStatements,
@@ -184,11 +185,18 @@ const baseCommit = () => {
   return values.ADMIN_BASE_COMMIT || values.CF_PAGES_COMMIT_SHA || null;
 };
 async function verifyGithubSource(slug: string, expectedCommit: string, expectedBlob: string | null) {
-  const values = env as unknown as { GITHUB_API_URL?: string; GITHUB_REPOSITORY?: string; GITHUB_TOKEN?: string };
-  if (!values.GITHUB_API_URL || !values.GITHUB_REPOSITORY || !values.GITHUB_TOKEN)
+  const values = env as unknown as {
+    ADMIN_TEST_QUEUE?: string; ADMIN_ORIGIN?: string;
+    GITHUB_API_URL?: string; GITHUB_REPOSITORY?: string; GITHUB_TOKEN?: string;
+  };
+  // El entorno de prueba coteja una revisión pública fija sin instalar una credencial de escritura.
+  const labOnly = values.ADMIN_TEST_QUEUE === "true" && values.ADMIN_ORIGIN === "https://laboratorio.vet24cr.com"
+    && values.GITHUB_API_URL === "https://api.github.com" && values.GITHUB_REPOSITORY === "Gunz-cop/Vet24-cr";
+  if (!values.GITHUB_API_URL || !values.GITHUB_REPOSITORY || (!values.GITHUB_TOKEN && !labOnly))
     return { configured: false, commit: false, blob: null as string | null };
   const api = values.GITHUB_API_URL.replace(/\/$/, "");
-  const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${values.GITHUB_TOKEN}` };
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "Vet24-Admin", ...(values.GITHUB_TOKEN && !labOnly
+    ? { Authorization: `Bearer ${values.GITHUB_TOKEN}` } : {}) };
   try {
     const commitResponse = await fetch(`${api}/repos/${values.GITHUB_REPOSITORY}/commits/${encodeURIComponent(expectedCommit)}`, { headers });
     if (!commitResponse.ok) return { configured: true, commit: false, blob: null };
@@ -955,6 +963,70 @@ export async function proposal(request: Request, subject: string) {
     return finishWith(db, reservation, fail(503, "LIVE_UNAVAILABLE", "El outbox de propuestas no está migrado; no se creó una operación."));
   }
 }
+export async function listRetainedProposals(url: URL) {
+  const limit = parseLimit(url.searchParams.get("limit"));
+  const offset = parseCursor(url.searchParams.get("cursor"));
+  if (limit === null || offset === null) return fail(422, "INVALID_QUERY", "limit o cursor inválido");
+  const db = database();
+  if (!db) return fail(503, "LIVE_UNAVAILABLE", "La cola de evidencia no está disponible.");
+  try {
+    const { results } = await db.prepare(`
+      SELECT operation_id AS operationId, slug, updated_at AS retainedAt, payload_json AS payload
+      FROM clinic_proposals WHERE stage = 'evidence_review'
+      ORDER BY updated_at DESC, operation_id DESC LIMIT ? OFFSET ?
+    `).bind(limit + 1, offset).all<{ operationId: string; slug: string; retainedAt: string; payload: string }>();
+    const clinics = await getCollection('clinicas');
+    const names = new Map(clinics.map(({ data }) => [data.slug, data.nombre]));
+    const items = results.slice(0, limit).map(({ payload, ...row }) => {
+      const stored = z.object({
+        newClinic: z.boolean().optional(),
+        reviewFields: z.array(z.string()).optional(),
+        changes: z.record(z.string(), z.unknown()).optional(),
+      }).safeParse(JSON.parse(payload));
+      const fields = stored.success ? stored.data.reviewFields ?? [] : [];
+      const changes = stored.success ? stored.data.changes ?? {} : {};
+      return {
+        ...row,
+        clinicName: names.get(row.slug) ?? row.slug,
+        newClinic: stored.success && stored.data.newClinic === true,
+        fields: proposalEvidenceFields(fields.length ? Object.fromEntries(fields.map((field) => [field, true])) : changes),
+        reason: "Falta evidencia confirmada y vigente para el valor propuesto.",
+      };
+    });
+    return json({ items, previousCursor: offset ? btoa(String(Math.max(0, offset - limit))) : null,
+      nextCursor: results.length > limit ? btoa(String(offset + limit)) : null });
+  } catch {
+    return fail(503, "LIVE_UNAVAILABLE", "No se pudo consultar la cola de evidencia.");
+  }
+}
+
+export async function discardRetainedProposal(request: Request, operationId: string, subject: string) {
+  if (!validIdempotencyKey(operationId)) return fail(422, "VALIDATION_ERROR", "Operación inválida.");
+  const db = database();
+  if (!db) return fail(503, "LIVE_UNAVAILABLE", "La cola de evidencia no está disponible.");
+  const limited = await rateLimit(db, subject);
+  if (limited) return limited;
+  const parsed = z.strictObject({ reason: z.string().trim().min(1).max(500) })
+    .safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return fail(422, "VALIDATION_ERROR", "Escribe un motivo de hasta 500 caracteres.");
+  const { reason } = parsed.data;
+  try {
+    const discarded = await discardRetainedRow(db, operationId, subject, reason);
+    if (discarded.meta.changes) return json({ operationId, status: "discarded", reason });
+    const current = await db.prepare(`
+      SELECT stage, json_extract(payload_json, '$.discard.reason') AS reason,
+        json_extract(payload_json, '$.discard.by') AS actor
+      FROM clinic_proposals WHERE operation_id = ?
+    `).bind(operationId).first<{ stage: string; reason: string | null; actor: string | null }>();
+    if (!current) return fail(404, "NOT_FOUND", "Operación no encontrada.");
+    if (current.stage === "discarded" && current.reason === reason && current.actor === subject)
+      return json({ operationId, status: "discarded", reason });
+    return fail(409, "CONFLICT", "La propuesta ya no está en revisión de evidencia.");
+  } catch {
+    return fail(503, "LIVE_UNAVAILABLE", "No se pudo descartar la propuesta.");
+  }
+}
+
 export async function operation(operationId: string, subject: string) {
   const db = database();
   if (!db) return fail(503, "LIVE_UNAVAILABLE", "Operaciones no disponibles.");
@@ -963,7 +1035,7 @@ export async function operation(operationId: string, subject: string) {
   try {
     const row = await db
       .prepare(
-        "SELECT operation_id as operationId, CASE WHEN stage = 'evidence_review' THEN 'under_review' ELSE status END AS status, COALESCE(stage, status) AS stage, attempts, pr_url as prUrl, error_code as errorCode, retryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
+        "SELECT operation_id as operationId, CASE stage WHEN 'evidence_review' THEN 'under_review' WHEN 'discarded' THEN 'discarded' ELSE status END AS status, COALESCE(stage, status) AS stage, json_extract(payload_json, '$.discard.reason') AS discardReason, attempts, pr_url as prUrl, error_code as errorCode, retryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
       )
       .bind(operationId, subject)
       .first();

@@ -1,8 +1,10 @@
 import type { APIRoute } from "astro";
 import {
   clinicDetail,
+  discardRetainedProposal,
   fail,
   listClinics,
+  listRetainedProposals,
   operation,
   patchReport,
   proposal,
@@ -38,8 +40,14 @@ export const ALL: APIRoute = async ({ request, params, locals }) => {
       identity(locals),
       request.method === "DELETE",
     );
-  if (request.method === "POST" && parts[0] === "clinic-proposals")
-    return proposal(request, identity(locals));
+  if (parts[0] === "clinic-proposals") {
+    if (request.method === "GET" && parts.length === 1)
+      return listRetainedProposals(new URL(request.url));
+    if (request.method === "POST" && parts.length === 1)
+      return proposal(request, identity(locals));
+    if (request.method === "POST" && parts.length === 3 && parts[2] === "discard")
+      return discardRetainedProposal(request, parts[1], identity(locals));
+  }
   if (request.method === "GET" && parts[0] === "reports")
     return reports(new URL(request.url));
   if (request.method === "GET" && parts[0] === "operations" && parts[1])

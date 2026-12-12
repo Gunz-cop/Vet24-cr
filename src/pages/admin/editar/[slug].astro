@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import Shell from '../../../components/admin/Shell.astro';
+import ClinicEvidenceSource from '../../../components/admin/ClinicEvidenceSource.astro';
 const slug = Astro.params.slug || '';
 ---
 <Shell title="Editar ficha">
@@ -15,7 +16,7 @@ const slug = Astro.params.slug || '';
       <label><input type="checkbox" name="emergencias24h" /> Emergencias 24h</label><label><input type="checkbox" name="atiendeExoticos" /> Animales exóticos</label><label><input type="checkbox" name="cirugiaEmergencia" /> Cirugía de emergencia</label><label><input type="checkbox" name="atiendeGranja" /> Animales de granja</label><label><input type="checkbox" name="atiendePeces" /> Peces ornamentales</label><label><input type="checkbox" name="hotelMascotas" /> Hotel para mascotas</label><label><input type="checkbox" name="has_surgery" /> Cirugía</label><label><input type="checkbox" name="has_hospitalization" /> Hospitalización</label><label><input type="checkbox" name="overnight_doctor_present" /> Médico nocturno presente</label><label><input type="checkbox" name="accepts_emergency_walkins" /> Recibe emergencias presenciales</label>
     </div><label for="verification_notes">Notas de verificación</label><textarea id="verification_notes" name="verification_notes" rows="3"></textarea><p class="admin-help">Cada capacidad se conserva por separado; no se deduce una de otra.</p></fieldset>
     <fieldset><legend>Horario estructurado</legend><p class="admin-help">Minutos exactos, extremos [inicio, fin), máximo ocho intervalos por día. “Por confirmar” no es “cerrado”.</p><div id="schedule-editor" class="schedule-editor" aria-label="Editor de horario semanal"></div><div class="admin-actions"><button id="add-exception" type="button" class="secondary">Añadir excepción fechada</button></div><div id="schedule-exceptions" aria-label="Excepciones de horario"></div><pre id="schedule-preview" aria-label="Vista previa del horario"></pre></fieldset>
-    <fieldset><legend>Evidencia</legend><div class="admin-form-grid"><div><label for="observedAt">Fecha observada UTC</label><input id="observedAt" type="datetime-local" /></div><div><label for="sourceUrl">Fuente pública HTTPS</label><input id="sourceUrl" type="url" /></div><div><label for="evidenceField">Hecho respaldado</label><input id="evidenceField" placeholder="ej. schedule_v1" /></div><div><label for="evidenceValue">Valor observado</label><input id="evidenceValue" /></div><div><label for="evidenceConfidence">Confianza</label><select id="evidenceConfidence"><option>high</option><option selected>medium</option><option>low</option></select></div><div><label for="conflictField">Campo en conflicto (opcional)</label><input id="conflictField" /></div><div><label for="conflictValues">Valores en conflicto</label><input id="conflictValues" placeholder="separados por coma" /></div><div><label for="conflictResolution">Resolución</label><input id="conflictResolution" /></div></div><p class="admin-help">Una URL no confirma por sí sola el domicilio, horario ni una emergencia. Las referencias y conflictos se conservan en el sidecar.</p></fieldset>
+    <fieldset><legend>Evidencia</legend><ClinicEvidenceSource /><div class="admin-form-grid"><div><label for="evidenceField">Limitar a un campo (opcional)</label><input id="evidenceField" placeholder="ej. schedule_v1" /></div><div><label for="evidenceValue">Valor observado</label><input id="evidenceValue" /></div><div><label for="evidenceConfidence">Confianza</label><select id="evidenceConfidence"><option>high</option><option selected>medium</option><option>low</option></select></div><div><label for="conflictField">Campo en conflicto (opcional)</label><input id="conflictField" /></div><div><label for="conflictValues">Valores en conflicto</label><input id="conflictValues" placeholder="separados por coma" /></div><div><label for="conflictResolution">Resolución</label><input id="conflictResolution" /></div></div><p class="admin-help">Usa una fuente que respalde los valores propuestos. Si la fuente cubre solo un campo, indícalo arriba. Las observaciones sin tipo quedan en revisión.</p></fieldset>
     <fieldset><legend>Cuerpo editorial</legend><label for="bodyMarkdown">Markdown de la ficha</label><textarea id="bodyMarkdown" rows="10" spellcheck="true"></textarea><p class="admin-help">El cuerpo se preserva fuera del frontmatter y solo se modifica al proponer explícitamente un cambio.</p></fieldset>
     <fieldset><legend>Alerta temporal</legend><div class="admin-form-grid"><div><label for="temporarilyClosed">Estado</label><select id="temporarilyClosed"><option value="false">Sin cierre temporal</option><option value="true">Cierre temporal</option></select></div><div><label for="expiresAt">Expira en</label><input id="expiresAt" type="datetime-local" /></div><div><label for="message">Mensaje (máximo 500)</label><textarea id="message" maxlength="500"></textarea></div></div><div class="admin-actions"><button id="save-override" type="button">Guardar alerta temporal</button><button id="remove-override" class="secondary" type="button">Quitar alerta</button></div></fieldset>
     <div class="admin-actions"><button id="propose" type="button">Proponer cambio permanente</button><a class="secondary" href="/admin/">Cancelar</a></div>
@@ -23,7 +24,8 @@ const slug = Astro.params.slug || '';
 </Shell>
 <script>
   // @ts-nocheck
-  import { applyPublicObservation, toEvidenceV2 } from '../../../lib/admin/clinic-proposal-evidence.ts';
+  import { attachEditorEvidence, clinicChanges, proposalEvidenceFields, toEvidenceV2 } from '../../../lib/admin/clinic-proposal-evidence.ts';
+  import { readEvidenceSource } from '../../../lib/admin/editor-evidence-source.ts';
   const form = document.querySelector('#editor');
   const slug = form.dataset.slug;
   const status = document.querySelector('#editor-status');
@@ -59,12 +61,11 @@ const slug = Astro.params.slug || '';
   }
   document.querySelector('#add-exception').onclick = () => { if (scheduleDraft.exceptions.length >= 60) { setStatus('No puedes añadir más de 60 excepciones.', 'error'); return; } scheduleChanged = true; const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10); scheduleDraft.exceptions.push({ date, day: { kind: 'unknown' } }); renderExceptions(); document.querySelector('#schedule-preview').textContent = JSON.stringify(scheduleDraft, null, 2); };
   async function load() { try { const response = await fetch(`/api/admin/clinics/${encodeURIComponent(slug)}/`, { cache: 'no-store' }); detail = await response.json(); if (!response.ok) throw new Error(detail.message || detail.error); const clinic = detail.clinic; ['id', 'nombre', 'slug', 'provincia', 'zona', 'direccion', 'telefono1', 'telefono2', 'whatsapp', 'web', 'facebook', 'instagram', 'maps_url', 'waze_url', 'latitude', 'longitude'].forEach(key => setField(key, clinic[key])); ['emergencias24h', 'atiendeExoticos', 'cirugiaEmergencia', 'atiendeGranja', 'atiendePeces', 'hotelMascotas', 'has_surgery', 'has_hospitalization', 'overnight_doctor_present', 'accepts_emergency_walkins'].forEach(key => { const input = document.querySelector(`input[name="${key}"]`); if (input) input.checked = clinic[key] === true; }); setField('verification_notes', Array.isArray(clinic.verification_notes) ? clinic.verification_notes.join('\n') : ''); setField('bodyMarkdown', detail.bodyMarkdown || ''); originalSchedulePresent = Boolean(clinic.schedule_v1); scheduleDraft = clinic.schedule_v1 ? structuredClone(clinic.schedule_v1) : emptySchedule(); scheduleChanged = false; renderSchedule(); setStatus(`Ficha cargada. Estado live: ${detail.operationalState?.liveState || 'UNCONFIRMED'}.`); } catch (error) { setStatus(error.message, 'error'); } }
-  async function mutate(path, method, body, button) { if (button) button.disabled = true; setStatus('Guardando…'); const mutationId = `${method}:${path}`; const key = mutationKeys.get(mutationId) || crypto.randomUUID(); mutationKeys.set(mutationId, key); const request = { method, headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify(body) }; try { const response = await fetch(path, request); const result = await response.json(); if (!response.ok) throw new Error(result.message || result.error || 'No se pudo guardar'); setStatus(result.status === 'under_review' ? `Propuesta en revisión de evidencia: ${result.reviewFields.join(', ')}.` : 'Guardado correctamente.', 'success'); mutationKeys.delete(mutationId); if (detail && result.revision !== undefined) detail.overrideRevision = result.revision; return result; } catch (error) { setStatus(`${error.message} El formulario se conserva; puedes reintentar con la misma petición.`, 'error'); return null; } finally { if (button) button.disabled = false; } }
+  async function mutate(path, method, body, button) { if (button) button.disabled = true; setStatus('Guardando…'); const mutationId = `${method}:${path}`; const key = mutationKeys.get(mutationId) || crypto.randomUUID(); mutationKeys.set(mutationId, key); const request = { method, headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': key }, body: JSON.stringify(body) }; try { const response = await fetch(path, request); const result = await response.json(); if (!response.ok) throw new Error(result.message || result.error || 'No se pudo guardar'); setStatus(result.status === 'under_review' ? `Propuesta en revisión de evidencia: ${result.reviewFields.join(', ')}. Operación ${result.operationId}.` : 'Guardado correctamente.', 'success'); mutationKeys.delete(mutationId); if (detail && result.revision !== undefined) detail.overrideRevision = result.revision; return result; } catch (error) { setStatus(`${error.message} El formulario se conserva; puedes reintentar con la misma petición.`, 'error'); return null; } finally { if (button) button.disabled = false; } }
   document.querySelector('#save-override').onclick = event => { const closed = document.querySelector('#temporarilyClosed').value === 'true'; const expiryValue = document.querySelector('#expiresAt').value; if (closed && !expiryValue) { setStatus('Indica la expiración de la alerta.', 'error'); return; } mutate(`/api/admin/overrides/${encodeURIComponent(slug)}/`, 'PUT', { expectedRevision: detail?.overrideRevision || 0, temporarilyClosed: closed, message: document.querySelector('#message').value, schedule: null, expiresAt: closed ? new Date(expiryValue).toISOString() : null }, event.currentTarget); };
   document.querySelector('#remove-override').onclick = event => mutate(`/api/admin/overrides/${encodeURIComponent(slug)}/`, 'DELETE', { expectedRevision: detail?.overrideRevision || 0 }, event.currentTarget);
   document.querySelector('#propose').onclick = event => {
     if (!form.reportValidity() || !detail) return;
-    const source = document.querySelector('#sourceUrl').value.trim();
     const clinic = { ...detail.clinic };
     form.querySelectorAll('input[name]').forEach(input => {
       if (input.readOnly) return;
@@ -77,23 +78,30 @@ const slug = Astro.params.slug || '';
     if (notes !== (detail.clinic.verification_notes ?? []).join('\n')) clinic.verification_notes = notes.split('\n').map(value => value.trim()).filter(Boolean);
     if (scheduleChanged) clinic.schedule_v1 = structuredClone(scheduleDraft);
     else if (!originalSchedulePresent) delete clinic.schedule_v1;
-    const date = document.querySelector('#observedAt').value;
-    const observedAt = date ? new Date(`${date}Z`).toISOString() : editObservedAt;
-    const evidence = toEvidenceV2(detail.evidence?.sidecar ?? null, slug, observedAt);
-    const field = document.querySelector('#evidenceField').value.trim();
-    const value = document.querySelector('#evidenceValue').value.trim();
-    const conflictField = document.querySelector('#conflictField').value.trim();
-    const conflictValues = document.querySelector('#conflictValues').value.split(',').map(value => value.trim()).filter(Boolean);
-    const resolution = document.querySelector('#conflictResolution').value.trim();
-    if (!source && (field || value || conflictField || conflictValues.length || resolution)) { setStatus('Agrega una fuente pública para registrar la observación.', 'error'); return; }
-    if (source) {
-      const fields = field ? [{ field, value: value || clinic[field] }] : [];
-      const sourceId = applyPublicObservation(evidence, source, fields, observedAt);
-      if (fields.length) evidence.facts.at(-1).confidence = document.querySelector('#evidenceConfidence').value;
-      if (conflictField || conflictValues.length || resolution) {
-        if (!conflictField || !conflictValues.length) { setStatus('Completa el campo y sus valores en conflicto.', 'error'); return; }
-        evidence.conflicts.push({ field: conflictField, values: conflictValues, sources: [sourceId], status: 'open', ...(resolution && { resolution }) });
+    let evidence;
+    try {
+      const { source, observedAt } = readEvidenceSource(form, editObservedAt);
+      evidence = toEvidenceV2(detail.evidence?.sidecar ?? null, slug, observedAt);
+      const field = document.querySelector('#evidenceField').value.trim();
+      const value = document.querySelector('#evidenceValue').value.trim();
+      const conflictField = document.querySelector('#conflictField').value.trim();
+      const conflictValues = document.querySelector('#conflictValues').value.split(',').map(value => value.trim()).filter(Boolean);
+      const resolution = document.querySelector('#conflictResolution').value.trim();
+      const hasConflict = Boolean(conflictField || conflictValues.length || resolution);
+      if (hasConflict && (!conflictField || !conflictValues.length)) throw new Error('Completa el campo y sus valores en conflicto.');
+      if (field && (!Object.hasOwn(clinic, field) || (source.kind && clinic[field] === ''))) throw new Error('Selecciona un campo válido con un valor propuesto.');
+      const fields = field ? [{ field, value: !source.kind && value ? value : clinic[field] }]
+        : proposalEvidenceFields(clinicChanges(detail.clinic, clinic)).map(field => ({ field, value: clinic[field] }));
+      if (fields.length || hasConflict || source.kind || source.url) {
+        const sourceId = attachEditorEvidence(evidence, source, fields, observedAt);
+        if (!source.kind) for (const fact of evidence.facts.slice(evidence.facts.length - fields.length)) {
+          fact.confidence = document.querySelector('#evidenceConfidence').value;
+        }
+        if (hasConflict) evidence.conflicts.push({ field: conflictField, values: conflictValues, sources: [sourceId], status: 'open', ...(resolution && { resolution }) });
       }
+    } catch (error) {
+      setStatus(error.message, 'error');
+      return;
     }
     mutate('/api/admin/clinic-proposals/', 'POST', { slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic, bodyMarkdown: document.querySelector('#bodyMarkdown').value, evidence }, event.currentTarget);
   };
