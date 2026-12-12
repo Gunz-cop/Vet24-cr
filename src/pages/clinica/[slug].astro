@@ -124,8 +124,11 @@ const shortenedFacebook = facebookUrl ? (linkzipCache[facebookUrl] || facebookUr
 const shortenedInstagram = instagramUrl ? (linkzipCache[instagramUrl] || instagramUrl) : null;
 
 const parsedLegacySchedule = parseLegacySchedule(horarioTexto);
+// Un texto verificado que solo anuncia urgencias («Emergencias 24/7») conserva la etiqueta
+// inicial que tenía cuando el lector lo descartaba; el estado real lo pone el resolver.
 const hasDefinitiveSchedule = parsedLegacySchedule.status === 'parsed'
-  || (schedule_verified === true && parsedLegacySchedule.status === 'invalid' && horarioTexto.trim().length > 0);
+  || (schedule_verified === true && horarioTexto.trim().length > 0 && (parsedLegacySchedule.status === 'invalid'
+    || (parsedLegacySchedule.status === 'unconfirmed' && parsedLegacySchedule.claims.length > 0)));
 const initialScheduleStatus = hasDefinitiveSchedule
   ? 'Horario reportado'
   : 'Verificando horario...';

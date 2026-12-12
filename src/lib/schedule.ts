@@ -86,21 +86,76 @@ const daysInRange = (start: number, end: number): number[] => {
   return days;
 };
 export interface ScheduleDiagnostic { segment: string; code: string }
+/**
+ * Anuncio de urgencias o guardia leído del texto heredado. Es un reclamo para la
+ * Entrega 4 (#39): nunca abre la puerta, nunca confirma 24/7 y no se publica como
+ * disponibilidad. Su único efecto público es que fuera del horario ordinario la
+ * sede queda «por confirmar» en vez de «cerrada» (ver `parseScheduleToRules`).
+ */
+export type EmergencyClaimScope =
+  | { kind: 'always' }
+  | { kind: 'night' }
+  | { kind: 'hours'; days: number[]; start: number; end: number }
+  | { kind: 'unspecified' };
+export interface EmergencyClaim {
+  scope: EmergencyClaimScope;
+  channel: 'call' | 'unspecified';
+  phone?: string;
+  species?: string;
+  segment: string;
+}
+/** Partes del texto reconocidas que no son horario de puerta. */
+export type ScheduleNoteCode = 'contact_phone' | 'holidays_like_day' | 'tentative_hours_ignored' | 'daytime_label';
+export interface ScheduleNote { segment: string; code: ScheduleNoteCode }
 export type LegacyScheduleResult =
-  | { status: 'parsed' | 'unconfirmed'; schedule: ScheduleV1; diagnostics: ScheduleDiagnostic[] }
+  | { status: 'parsed' | 'unconfirmed'; schedule: ScheduleV1; diagnostics: ScheduleDiagnostic[]; claims: EmergencyClaim[]; notes: ScheduleNote[] }
   | { status: 'invalid'; diagnostics: ScheduleDiagnostic[] };
 
+const emergencyWord = /\b(?:emergencias?|urgencias?|guardia)\b/;
+const callWord = /\b(?:llamada|llamar|llame|telefono|telefonica|telefonico)\b/;
+const phonePattern = /\b(\d{4})[\s-]?(\d{4})\b/;
+const contactPattern = /^(?:cel|celular|tel|telefono|whatsapp)\.?\s*:?\s*\d{4}[\s-]?\d{4}$/;
+const unconfirmedWhole = /^(?:consultar horario|horario (?:por|a) confirmar|horario diurno, consultar disponibilidad|consultar disponibilidad|(?:con )?cita previa)$/;
+const tentativeWhole = /^horario (?:por|a) confirmar \((?:posiblemente|aprox\.?|aproximadamente) [^()]*\)$/;
+
+function emergencyClaim(segment: string): EmergencyClaim {
+  const phone = phonePattern.exec(segment);
+  const scope: EmergencyClaimScope = /24\/7|\b24 ?h\b|24 horas/.test(segment) ? { kind: 'always' }
+    : /\bnocturn/.test(segment) ? { kind: 'night' } : { kind: 'unspecified' };
+  return {
+    scope,
+    channel: callWord.test(segment) || phone ? 'call' : 'unspecified',
+    ...(phone ? { phone: `${phone[1]}-${phone[2]}` } : {}),
+    ...(/\bperros y gatos\b/.test(segment) ? { species: 'perros y gatos' } : {}),
+    segment,
+  };
+}
+
+/**
+ * Lector del `horarioTexto` heredado. Gramática cerrada: lo que no reconoce invalida
+ * la semana completa (nunca un resultado parcial). Reconoce además, sin convertirlos
+ * en horario de puerta: anuncios de urgencias o guardia (`claims`), teléfonos
+ * anotados y etiquetas como «Diurno» o «D y feriados» (`notes`).
+ */
 export function parseLegacySchedule(text: string): LegacyScheduleResult {
-  const normalized = normalizeHoursText(text);
+  // Una raya con espacios («Dom cerrado — urgencias…») separa frases como «|».
+  const normalized = normalizeHoursText(text.replace(/\s+[–—]\s+/g, ' | '));
   const schedule = emptySchedule();
   const diagnostics: ScheduleDiagnostic[] = [];
-  if (!normalized || /^(?:consultar horario|horario (?:por|a) confirmar|horario diurno, consultar disponibilidad|consultar disponibilidad|(?:con )?cita previa)$/.test(normalized)) {
-    return { status: 'unconfirmed', schedule, diagnostics: [{ segment: text, code: 'unconfirmed' }] };
+  const claims: EmergencyClaim[] = [];
+  const notes: ScheduleNote[] = [];
+  if (!normalized || unconfirmedWhole.test(normalized)) {
+    return { status: 'unconfirmed', schedule, diagnostics: [{ segment: text, code: 'unconfirmed' }], claims, notes };
+  }
+  if (tentativeWhole.test(normalized)) {
+    // «posiblemente cierra ~19:00» es una conjetura: se registra y no se usa.
+    return { status: 'unconfirmed', schedule, diagnostics: [{ segment: text, code: 'unconfirmed' }], claims, notes: [{ segment: text, code: 'tentative_hours_ignored' }] };
   }
   if (/^(?:24\/7|24h|24 horas)(?: todos los dias)?$/.test(normalized)) {
     schedule.days = schedule.days.map(() => ({ kind: 'open', intervals: [{ start: 0, end: 1440 }] })) as ScheduleV1['days'];
-    return { status: 'parsed', schedule, diagnostics };
+    return { status: 'parsed', schedule, diagnostics, claims, notes };
   }
+  const hasDaytimeLabel = /\bdiurno\b/.test(normalized);
   const overnight: { day: number; end: number; segment: string }[] = [];
   let inherited: number[] | null = null;
   const declaredStates = new Set<number>();
@@ -109,13 +164,42 @@ export function parseLegacySchedule(text: string): LegacyScheduleResult {
     const segment = segments[index];
     if (index > 0 && segments[index - 1] !== ',') inherited = null;
     let remaining = segment.trim();
+    const fail = (code: string) => diagnostics.push({ segment, code });
+    if (contactPattern.test(remaining)) { notes.push({ segment: remaining, code: 'contact_phone' }); continue; }
+    // Urgencias limitadas a unos días y horas: «S-D solo emergencias 10am-5pm».
+    const scopedPrefix = dayPrefix.exec(remaining);
+    if (scopedPrefix) {
+      const scoped = new RegExp(`^solo (?:emergencias|urgencias) (${clockToken})\\s*-\\s*(${clockToken})$`).exec(remaining.slice(scopedPrefix[0].length).trim());
+      if (scoped) {
+        const start = timeMinutes(scoped[1]), end = timeMinutes(scoped[2], true);
+        if (start === null || end === null || start === end) { fail('unparsed_or_invalid_interval'); continue; }
+        claims.push({ scope: { kind: 'hours', days: daysInRange(dayTokens[scopedPrefix[1]], dayTokens[scopedPrefix[2] ?? scopedPrefix[1]]), start, end }, channel: 'unspecified', segment: remaining });
+        inherited = null;
+        continue;
+      }
+    }
+    if (emergencyWord.test(remaining) || (remaining === '24/7' && hasDaytimeLabel)) {
+      claims.push(emergencyClaim(remaining));
+      inherited = null;
+      continue;
+    }
+    // «Consultar horario | Emergencias: …»: la frase sin días deja la semana por confirmar.
+    if (unconfirmedWhole.test(remaining) && !dayPrefix.test(remaining)) { inherited = null; continue; }
+    if (/^diurno\s/.test(remaining)) { notes.push({ segment: remaining, code: 'daytime_label' }); remaining = remaining.slice('diurno'.length).trim(); }
+    const appointmentPrefix = /^citas?\s/.exec(remaining);
+    if (appointmentPrefix) remaining = remaining.slice(appointmentPrefix[0].length).trim();
     const prefix = dayPrefix.exec(remaining);
     if (prefix) {
       inherited = daysInRange(dayTokens[prefix[1]], dayTokens[prefix[2] ?? prefix[1]]);
       remaining = remaining.slice(prefix[0].length).trim();
+      const holidays = /^y feriados\b\s*/.exec(remaining);
+      if (holidays) { notes.push({ segment: segment.trim(), code: 'holidays_like_day' }); remaining = remaining.slice(holidays[0].length).trim(); }
     }
-    const fail = (code: string) => diagnostics.push({ segment, code });
     if (!inherited) { fail('missing_days'); continue; }
+    if (appointmentPrefix) {
+      if (!/^(?:todo el ano)?$/.test(remaining)) { fail('unparsed_or_invalid_interval'); continue; }
+      remaining = 'cita previa';
+    }
     const state = /^(?:cerrado|cerrada)$/.test(remaining) ? 'closed' : /^(?:con )?cita previa$/.test(remaining) ? 'appointment' : /^(?:consultar horario|por confirmar|desconocido)$/.test(remaining) ? 'unknown' : null;
     if (state) {
       for (const day of inherited) {
@@ -145,7 +229,7 @@ export function parseLegacySchedule(text: string): LegacyScheduleResult {
   const valid = scheduleSchema.safeParse(schedule);
   if (!valid.success) diagnostics.push(...valid.error.issues.map(i => ({ segment: i.path.join('.'), code: i.message })));
   if (diagnostics.length || !valid.success) return { status: 'invalid', diagnostics };
-  return { status: valid.data.days.some(d => d.kind === 'open' || d.kind === 'closed') ? 'parsed' : 'unconfirmed', schedule: valid.data, diagnostics };
+  return { status: valid.data.days.some(d => d.kind === 'open' || d.kind === 'closed') ? 'parsed' : 'unconfirmed', schedule: valid.data, diagnostics, claims, notes };
 }
 
 const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -165,7 +249,11 @@ export function serializeSchedule(input: unknown): { horarioTexto: string; sched
 /** @deprecated The emergency boolean is intentionally ignored. */
 export function parseScheduleToRules(text: string, _emergencies = false): string {
   const parsed = parseLegacySchedule(text);
-  return parsed.status === 'invalid' ? '' : serializeSchedule(parsed.schedule).scheduleAttr;
+  if (parsed.status === 'invalid') return '';
+  const attr = serializeSchedule(parsed.schedule).scheduleAttr;
+  // Con un anuncio de urgencias o guardia, fuera del horario ordinario no se sabe si
+  // atiende: «por confirmar», nunca «cerrado» ni «abierto» (la decisión es de #39).
+  return attr && parsed.claims.length ? `~${attr}` : attr;
 }
 
 /** Compact legacy rules: omitted days remain unknown; malformed rules invalidate all.
