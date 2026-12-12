@@ -2,7 +2,7 @@
 
 > Toda sesión, de cualquier agente, empieza leyendo este archivo y termina actualizándolo. Si no se actualizó, la sesión no terminó.
 
-**Actualizado:** 2026-12-12 00:30 (CR) · **Por:** Claude Code, por encargo del arquitecto principal (Claude) · **main:** `1b48924`
+**Actualizado:** 2026-12-12 00:30 (CR) · **Por:** Claude Code, por encargo del arquitecto principal (Claude) · **main:** `a935c40`
 
 ## Objetivo
 Un motor fiable: que las 112 fichas reales den datos correctos (horario, contacto, urgencias) y una sola decisión de disponibilidad en todo el sitio. Lo visual está en pausa.
@@ -22,7 +22,7 @@ Un motor fiable: que las 112 fichas reales den datos correctos (horario, contact
 ## Entregas del plan
 | # | Entrega | Estado |
 |---|---|---|
-| 0 | Punto de comparación (112 fichas) | Lista para fusionar: PR #78 (solo docs, datos y scripts de medición) |
+| 0 | Punto de comparación (112 fichas) | **Hecha**: PR #78 en main (`a935c40`), solo docs, datos y scripts de medición |
 | 1 | Lector de fichas y evidencia | **Hecha**: PR #79 en main (`153bfb3`), HTML público idéntico |
 | 2 | Webs, redes y horarios por sede | Pendiente; la parte de horario arregla 24 fichas |
 | 3 | Corrección y publicación por panel | Parcial; no hace falta para la 4 |
@@ -30,14 +30,14 @@ Un motor fiable: que las 112 fichas reales den datos correctos (horario, contact
 | 5 | Piloto de 42 sedes reales | Pendiente; el piloto ya está confirmado |
 
 ## Ahora
-1. Fusionar el PR #78 (entrega 0).
-2. Issue #45: candado de CI que congela los usos públicos de tiers.
-3. Entrega 2, parte de horario.
+1. Issue #45: candado de CI que congela los usos públicos de tiers (PR #82).
+2. Entrega 2, parte de horario.
 
 ## Siguiente
 Entrega 4 (una sola disponibilidad, sin tiers públicos) → entrega 5 (piloto de 42).
 
 ## Pendientes anotados
+- Dos scripts del panel de administración (`nueva.astro` y `editor-evidence-source`) salen en los archivos públicos del sitio (`dist/client/_astro/`) y leen `emergency_tier`. Quedan congelados por el candado; falta decidir dónde deben vivir.
 - La portada publica en sus datos estructurados (JSON-LD) «Lista de las mejores clínicas veterinarias…». Es lenguaje de ranking que el SDD saca del sitio. Queda congelado por el candado de tiers (#45) y se quita con #40.
 
 ## Casos de prueba obligatorios
