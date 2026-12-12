@@ -1,4 +1,6 @@
-export const SITE_ORIGIN = "https://vet24cr.com";
+import { IS_LAB } from "./lab-flag.ts";
+
+export const SITE_ORIGIN = IS_LAB ? "https://laboratorio.vet24cr.com" : "https://vet24cr.com";
 
 export function normalizeSlug(text: string): string {
   return text
