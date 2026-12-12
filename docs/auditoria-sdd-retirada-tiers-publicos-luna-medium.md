@@ -27,3 +27,5 @@ La revisión incorpora las decisiones del dueño del 11 de diciembre de 2026. Es
 **SDD tras aplicar ambos cambios:** [`5b64fcab6e37b7909d2b9c602db1d15eba742bae`](https://github.com/Gunz-cop/Vet24-cr/blob/5b64fcab6e37b7909d2b9c602db1d15eba742bae/docs/sdd-retirada-tiers-publicos.md), SHA-256 `31dacf7b945be6cff3c2d2c9c944017faa9aeb8a2ecb3b1819ff84268480d89f` sobre los bytes exactos del archivo en Git.
 
 La aprobación para implementación corresponde al dueño.
+
+Aprobado para implementación por el dueño el 11 de diciembre de 2026 (hora de Costa Rica).

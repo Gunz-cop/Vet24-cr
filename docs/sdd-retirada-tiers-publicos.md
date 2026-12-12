@@ -1,6 +1,6 @@
 # Disponibilidad factual de urgencias por sucursal
 
-**Especificación reconstruida v2, 11 de diciembre de 2026. Diseñado, pendiente de aprobación para implementación.**
+Especificación reconstruida v2. Aprobado para implementación por el dueño el 11 de diciembre de 2026, sobre el commit 5b64fcab6e37b7909d2b9c602db1d15eba742bae (SHA-256 31dacf7b945be6cff3c2d2c9c944017faa9aeb8a2ecb3b1819ff84268480d89f), tras la auditoría independiente del 12 de diciembre de 2026 UTC.
 
 La familia de issues #38–#46 contiene el contrato y las enmiendas de auditoría. Esta revisión recompone la especificación a partir de esas decisiones, el plan del motor de fichas y las decisiones del dueño del 11 de diciembre de 2026. El original local al que apuntaba #46 no figura en el historial disponible. La aprobación para implementar corresponde al dueño. [Épica](https://github.com/Gunz-cop/Vet24-cr/issues/38) · [Trazabilidad](https://github.com/Gunz-cop/Vet24-cr/issues/46) · [Plan del motor de fichas](https://github.com/Gunz-cop/Vet24-cr/blob/8e9205879702e516ab789f2719f973dfa2970bb9/docs/plan-implementacion-motor-fichas.md) · [Decisiones del dueño](decisiones-dueno-2026-12-11.md)
 
