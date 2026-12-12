@@ -175,6 +175,46 @@ const shareImageUrl = new URL(shareImage, Astro.url.origin).href;
       </div>
     </header>
 
+    <!-- SOS: en línea y junto al botón a propósito. Los módulos esperan a que se analice todo el
+         HTML y a que se descarguen; una pulsación anterior a eso se perdía sin aviso. -->
+    <script is:inline>
+      (() => {
+        const setBusy = (busy) => {
+          document.querySelectorAll('[data-sos-trigger]').forEach((btn) => {
+            if (busy) btn.setAttribute('aria-busy', 'true');
+            else btn.removeAttribute('aria-busy');
+          });
+        };
+
+        document.addEventListener('click', (event) => {
+          if (!(event.target instanceof Element) || !event.target.closest('[data-sos-trigger]')) return;
+          setBusy(true);
+          const path = window.location.pathname;
+          const isHomepage = path === '/' || path === '/index.html' || path.endsWith('/veterinarias-cr/dist/index.html');
+          if (isHomepage) {
+            // Si el panel aún no escucha, encuentra la marca al iniciarse.
+            window.__vet24SosPending = true;
+            window.dispatchEvent(new CustomEvent('sos-trigger'));
+          } else {
+            try {
+              window.sessionStorage.setItem('vet24-sos-pending', 'true');
+            } catch (e) {
+              console.warn('No se pudo guardar el estado SOS:', e);
+            }
+            window.location.href = '/?sos=true#directorio';
+          }
+        });
+
+        // Safari en iOS no aplica `:active` si ningún detector escucha `touchstart`: sin esto el
+        // dedo no recibe respuesta visual. Pasivo y vacío: no retrasa ni bloquea el desplazamiento.
+        document.addEventListener('touchstart', () => {}, { passive: true });
+
+        window.addEventListener('sos-settled', () => setBusy(false));
+        // Al volver atrás, Safari restaura la página tal como quedó.
+        window.addEventListener('pageshow', (event) => { if (event.persisted) setBusy(false); });
+      })();
+    </script>
+
     <!-- Main Content -->
     <main id="contenido" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
       <slot />
@@ -246,26 +286,6 @@ const shareImageUrl = new URL(shareImage, Astro.url.origin).href;
     </footer>
 
     <script>
-      // SOS button handling
-      const triggerSOSFlow = () => {
-        const path = window.location.pathname;
-        const isHomepage = path === '/' || path === '/index.html' || path.endsWith('/veterinarias-cr/dist/index.html');
-        if (isHomepage) {
-          window.dispatchEvent(new CustomEvent('sos-trigger'));
-        } else {
-          try {
-            window.sessionStorage.setItem('vet24-sos-pending', 'true');
-          } catch (e) {
-            console.warn('No se pudo guardar el estado SOS:', e);
-          }
-          window.location.href = '/?sos=true#directorio';
-        }
-      };
-
-      document.querySelectorAll('[data-sos-trigger]').forEach((btn) => {
-        btn.addEventListener('click', triggerSOSFlow);
-      });
-
       // Theme toggle handling
       const themeToggleBtn = document.getElementById('btn-theme-toggle');
       const sunIcon = document.getElementById('theme-toggle-sun');

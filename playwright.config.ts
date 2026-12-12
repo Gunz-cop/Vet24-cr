@@ -42,6 +42,17 @@ export default defineConfig({
         timezoneId: 'America/Costa_Rica',
       },
     },
+    {
+      // Safari en iPhone: motor WebKit, pantalla táctil y pulsaciones con `tap`. El botón de
+      // Emergencia necesitó varias pulsaciones en un iPhone 15 Pro; sus pruebas corren aquí también.
+      name: 'iphone-webkit',
+      testMatch: /sos-immediate-feedback\.spec\.ts$/,
+      use: {
+        ...devices['iPhone 15 Pro'],
+        locale: 'es-CR',
+        timezoneId: 'America/Costa_Rica',
+      },
+    },
   ],
   webServer: {
     command: 'npm run preview',

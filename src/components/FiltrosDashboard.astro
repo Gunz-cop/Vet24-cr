@@ -30,7 +30,7 @@
 
   <!-- SOS Highlight section (shown when SOS mode is activated).
        Lives ABOVE the sticky toolbar so the card is never covered by it. -->
-  <div id="sos-highlight-container" class="hidden mb-6 scroll-mt-24"></div>
+  <div id="sos-highlight-container" aria-live="polite" class="hidden mb-6 scroll-mt-24"></div>
 
   <!-- Search + filter toolbar (not sticky: it must never cover the clinic cards) -->
   <div class="py-3 px-4 bg-brand-card-bg/60 border border-brand-card-border rounded-2xl mb-4 flex flex-col gap-3 transition-colors duration-200">
@@ -282,7 +282,7 @@
         </div>
       `;
       sosContainer.classList.remove('hidden');
-      sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToSOS(sosContainer);
     } else {
       showSOSSafetyNotice('No encontramos clínicas abiertas en este momento. Revisa el listado regular abajo:');
     }
@@ -301,6 +301,51 @@
       </div>
     `;
     sosContainer.classList.remove('hidden');
+    scrollToSOS(sosContainer);
+  }
+
+  // Respuesta inmediata a la pulsación, mientras llega la ubicación.
+  function showSOSPending() {
+    const sosContainer = document.getElementById('sos-highlight-container');
+    if (!sosContainer) return;
+
+    sosContainer.innerHTML = `
+      <div class="relative overflow-hidden p-6 rounded-2xl border-2 border-brand-emergency/50 bg-brand-card-bg shadow-lg flex flex-col gap-3" id="sos-pending-card">
+        <span class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-full bg-brand-emergency text-white w-fit">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-sos-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+          </span>
+          Buscando la veterinaria abierta más cercana…
+        </span>
+        <p id="sos-pending-hint" class="text-sm font-semibold text-brand-text">Si el navegador pide permiso para usar tu ubicación, acéptalo. Mientras tanto, abajo tienes las clínicas abiertas en este momento.</p>
+      </div>
+    `;
+    sosContainer.classList.remove('hidden');
+    sosUserScrolled = false;
+    scrollToSOS(sosContainer);
+  }
+
+  // El aviso de permiso de ubicación sigue abierto: no es un fallo, se espera a la persona.
+  function showSOSAwaitingPermission() {
+    const hint = document.getElementById('sos-pending-hint');
+    if (hint) {
+      hint.textContent = 'Seguimos esperando tu ubicación: si ves el aviso de permiso, toca «Permitir». Mientras tanto, abajo tienes las clínicas abiertas en este momento.';
+    }
+  }
+
+  // Si la persona se desplazó mientras llegaba la ubicación (p. ej., para ver la lista de
+  // abiertas), un resultado tardío no la devuelve arriba de golpe.
+  let sosUserScrolled = false;
+  const markUserScrolled = () => { sosUserScrolled = true; };
+  window.addEventListener('wheel', markUserScrolled, { passive: true });
+  window.addEventListener('touchmove', markUserScrolled, { passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) markUserScrolled();
+  });
+
+  function scrollToSOS(sosContainer: HTMLElement) {
+    if (sosUserScrolled) return;
     sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -356,6 +401,11 @@
   let filterOnlyHotel = false;
   let activeAnimal = 'todos';
   let inSOSFlow = false;
+  // Última búsqueda SOS iniciada (0 = ninguna). Descarta respuestas de búsquedas anteriores y
+  // evita que la autolocalización, si termina después, oculte la recomendación.
+  let sosRequestId = 0;
+  // Espera máxima con el aviso de permiso de ubicación abierto antes de darlo por fallido.
+  const SOS_PERMISSION_MAX_WAIT_MS = 60000;
   let originalCardsOrder: HTMLElement[] = [];
   let autoGeoTimeoutId: any = null;
 
@@ -799,8 +849,10 @@
       if (geoBtnText) geoBtnText.textContent = 'Obteniendo ubicación…';
       geoBtn.classList.add('opacity-60', 'pointer-events-none');
 
+      const sosAtStart = sosRequestId;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          if (sosRequestId !== sosAtStart) return; // Se pulsó Emergencia mientras tanto
           userLat = pos.coords.latitude;
           userLng = pos.coords.longitude;
           geoActive = true;
@@ -815,6 +867,7 @@
         },
         (err) => {
           console.warn('Geolocation error:', err.message);
+          if (sosRequestId !== sosAtStart) return;
           if (geoBtnText) geoBtnText.textContent = 'Cerca de mí';
           geoBtn.classList.remove('opacity-60', 'pointer-events-none');
           alert('No pudimos acceder a tu ubicación. Revisa los permisos del navegador.');
@@ -835,31 +888,77 @@
 
     // ── SOS Emergency Trigger ──
     const triggerSOSEmergency = () => {
+      (window as any).__vet24SosPending = false;
+      if (inSOSFlow) {
+        // Ya hay una búsqueda en curso: se vuelve a mostrar, no se reinicia. Pedirlo de nuevo es
+        // explícito, así que también vuelve a seguir el resultado.
+        sosUserScrolled = false;
+        document.getElementById('sos-highlight-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (autoGeoTimeoutId) {
         clearTimeout(autoGeoTimeoutId);
       }
       inSOSFlow = true;
+      const requestId = ++sosRequestId;
+      const settle = () => {
+        inSOSFlow = false;
+        window.dispatchEvent(new CustomEvent('sos-settled'));
+      };
       filterOnlyOpen = true;
       filterOnly247 = false; // Permitimos cualquier clínica abierta, no solo 24/7, para atender emergencias diurnas localmente
 
       setChipActive(filterOpenBtn, true);
       setChipActive(filter247Btn, false);
 
-      const sosContainer = document.getElementById('sos-highlight-container');
-      if (sosContainer) sosContainer.classList.add('hidden');
+      applyAllFilters();
 
       if (!navigator.geolocation) {
-        applyAllFilters();
-        inSOSFlow = false;
+        settle();
         showSOSSafetyNotice('Tu navegador no soporta geolocalización, pero filtramos todas las clínicas abiertas en este momento.');
         return;
       }
 
+      showSOSPending();
       if (geoBtnText) geoBtnText.textContent = 'Obteniendo ubicación…';
       if (geoBtn) geoBtn.classList.add('opacity-60', 'pointer-events-none');
 
+      const handleSOSFailure = () => {
+        window.clearTimeout(watchdogId);
+        if (geoBtnText) geoBtnText.textContent = 'Cerca de mí';
+        if (geoBtn) geoBtn.classList.remove('opacity-60', 'pointer-events-none');
+
+        applyAllFilters();
+        showSOSSafetyNotice('No pudimos acceder a tu ubicación. Mostrando todas las clínicas abiertas en este momento:');
+        settle();
+      };
+      // El `timeout` de la API no corre mientras el aviso de permiso sigue abierto. Pasado este
+      // margen se libera el botón; si la ubicación llega más tarde, se muestra igualmente.
+      // Si el permiso sigue sin responder («prompt»), el aviso del sistema probablemente sigue
+      // en pantalla: decir «No pudimos acceder» sería falso. Se espera hasta un máximo.
+      const startedAt = Date.now();
+      const onWatchdog = async () => {
+        let state: string | undefined;
+        try {
+          state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state;
+        } catch {
+          state = undefined;
+        }
+        if (requestId !== sosRequestId || !inSOSFlow) return;
+        if (state === 'prompt' && Date.now() - startedAt < SOS_PERMISSION_MAX_WAIT_MS) {
+          showSOSAwaitingPermission();
+          watchdogId = window.setTimeout(onWatchdog, 4000);
+          return;
+        }
+        handleSOSFailure();
+      };
+      let watchdogId = window.setTimeout(onWatchdog, 12000);
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          if (requestId !== sosRequestId) return;
+          window.clearTimeout(watchdogId);
+          inSOSFlow = true;
           userLat = pos.coords.latitude;
           userLng = pos.coords.longitude;
           geoActive = true;
@@ -873,16 +972,13 @@
           sortByProximity(userLat, userLng);
           applyAllFilters();
           renderClosestSOSEmergency(userLat, userLng);
-          inSOSFlow = false;
+          settle();
         },
         (err) => {
+          // `inSOSFlow` falso: el margen de espera ya mostró este mismo aviso.
+          if (requestId !== sosRequestId || !inSOSFlow) return;
           console.warn('Geolocation error during SOS:', err.message);
-          if (geoBtnText) geoBtnText.textContent = 'Cerca de mí';
-          if (geoBtn) geoBtn.classList.remove('opacity-60', 'pointer-events-none');
-
-          applyAllFilters();
-          showSOSSafetyNotice('No pudimos acceder a tu ubicación. Mostrando todas las clínicas abiertas en este momento:');
-          inSOSFlow = false;
+          handleSOSFailure();
         },
         // SOS: exige GPS de alta precisión y posición fresca (máx. 30 s de caché);
         // una posición vieja o aproximada puede sugerir la clínica equivocada.
@@ -892,7 +988,7 @@
 
     window.addEventListener('sos-trigger', triggerSOSEmergency);
 
-    let hasPendingSOS = window.location.search.includes('sos=true');
+    let hasPendingSOS = window.location.search.includes('sos=true') || (window as any).__vet24SosPending === true;
     try {
       hasPendingSOS = hasPendingSOS || window.sessionStorage.getItem('vet24-sos-pending') === 'true';
       window.sessionStorage.removeItem('vet24-sos-pending');
@@ -901,7 +997,7 @@
     }
 
     if (hasPendingSOS) {
-      setTimeout(triggerSOSEmergency, 300);
+      triggerSOSEmergency();
     }
   }
 
@@ -954,12 +1050,13 @@
 
     if (navigator.geolocation && geoBtn) {
       const triggerAutoGeo = () => {
-        if (geoActive) return; // Don't run if already active or clicked
+        if (geoActive || sosRequestId) return; // Don't run if already active or clicked
         if (geoBtnText) geoBtnText.textContent = 'Obteniendo ubicación…';
         geoBtn.classList.add('opacity-60', 'pointer-events-none');
 
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            if (sosRequestId) return; // El SOS manda: aplicar filtros ahora ocultaría su recomendación
             userLat = pos.coords.latitude;
             userLng = pos.coords.longitude;
             geoActive = true;
@@ -973,6 +1070,7 @@
           },
           (err) => {
             console.warn('Auto-geolocation error:', err.message);
+            if (sosRequestId) return;
             if (geoBtnText) geoBtnText.textContent = 'Cerca de mí';
             geoBtn.classList.remove('opacity-60', 'pointer-events-none');
           },
