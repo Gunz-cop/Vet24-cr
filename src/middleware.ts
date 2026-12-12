@@ -3,7 +3,8 @@ import { AGENT_LINK_HEADER, isAgentDiscoverableHtmlPath } from "./lib/agent-disc
 import { env as workerEnv } from "cloudflare:workers";
 import { guardAdmin, isAdminPath, protectResponse, type AdminIdentity } from "./lib/admin/auth";
 
-const CANONICAL_HOST = "vet24cr.com";
+import { IS_LAB } from "./lib/lab-flag.ts";
+import { canonicalRedirect } from "./lib/seo.ts";
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);
@@ -11,6 +12,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const props = (context.locals.cfContext as { props?: { adminIdentity?: AdminIdentity } } | undefined)?.props;
     const auth = await guardAdmin(context.request, workerEnv, props?.adminIdentity);
     if (auth.response) return auth.response;
+    if (IS_LAB && !url.pathname.startsWith("/api/") && ["GET", "HEAD"].includes(context.request.method)) {
+      const redirect = canonicalRedirect(url);
+      if (redirect) return protectResponse(context.request, redirect);
+    }
     return protectResponse(context.request, await next());
   }
   // Endpoints decide their method/status; canonicalization must never turn a
@@ -25,30 +30,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
-  const isCanonicalHost = url.hostname === CANONICAL_HOST;
-  const isHttps = url.protocol === "https:";
-  const hasIndex = url.pathname.endsWith("/index.html");
-  const isApiCatalog = url.pathname === "/.well-known/api-catalog";
-  const needsSlash =
-    !url.pathname.endsWith("/") &&
-    !url.pathname.includes(".") &&
-    url.pathname !== "" &&
-    !isApiCatalog;
-
-  if (!isCanonicalHost || !isHttps || hasIndex || needsSlash) {
-    url.protocol = "https:";
-    url.hostname = CANONICAL_HOST;
-
-    if (hasIndex) {
-      url.pathname = url.pathname.slice(0, -"index.html".length);
-    }
-
-    if (needsSlash && !url.pathname.endsWith("/")) {
-      url.pathname = `${url.pathname}/`;
-    }
-
-    return Response.redirect(url, 301);
-  }
+  const redirect = canonicalRedirect(url);
+  if (redirect) return redirect;
 
   const response = await next();
   if (isAgentDiscoverableHtmlPath(url.pathname)) {

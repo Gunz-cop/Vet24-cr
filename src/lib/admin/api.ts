@@ -143,7 +143,8 @@ const evidenceRawSources = import.meta.glob("../../../research/clinics/*.json", 
   eager: true,
 }) as Record<string, string>;
 async function gitBlobSha(raw: string) {
-  const bytes = new TextEncoder().encode(raw);
+  // Git stores clinic Markdown with LF, even in a CRLF checkout.
+  const bytes = new TextEncoder().encode(raw.replace(/\r\n/g, "\n"));
   const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
   const payload = new Uint8Array(header.byteLength + bytes.byteLength);
   payload.set(header);

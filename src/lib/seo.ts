@@ -1,4 +1,35 @@
-export const SITE_ORIGIN = "https://vet24cr.com";
+import { IS_LAB } from "./lab-flag.ts";
+
+export const SITE_ORIGIN = IS_LAB ? "https://laboratorio.vet24cr.com" : "https://vet24cr.com";
+
+const CANONICAL_HOST = new URL(SITE_ORIGIN).hostname;
+
+export function canonicalRedirect(url: URL): Response | undefined {
+  const isCanonicalHost = url.hostname === CANONICAL_HOST;
+  const isHttps = url.protocol === "https:";
+  const hasIndex = url.pathname.endsWith("/index.html");
+  const isApiCatalog = url.pathname === "/.well-known/api-catalog";
+  const needsSlash =
+    !url.pathname.endsWith("/") &&
+    !url.pathname.includes(".") &&
+    url.pathname !== "" &&
+    !isApiCatalog;
+
+  if (!isCanonicalHost || !isHttps || hasIndex || needsSlash) {
+    url.protocol = "https:";
+    url.hostname = CANONICAL_HOST;
+
+    if (hasIndex) {
+      url.pathname = url.pathname.slice(0, -"index.html".length);
+    }
+
+    if (needsSlash && !url.pathname.endsWith("/")) {
+      url.pathname = `${url.pathname}/`;
+    }
+
+    return Response.redirect(url, IS_LAB ? 302 : 301);
+  }
+}
 
 export function normalizeSlug(text: string): string {
   return text
