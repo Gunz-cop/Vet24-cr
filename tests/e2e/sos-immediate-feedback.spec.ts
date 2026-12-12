@@ -165,7 +165,7 @@ test('si el aviso de permiso sigue abierto demasiado tiempo, avisa y libera el b
   await expect(page.locator('#btn-sos-emergency')).not.toHaveAttribute('aria-busy', 'true');
 });
 
-test('si la persona se desplazó mientras esperaba, la ubicación tardía no la sube de golpe', async ({ page, press }) => {
+test('si la persona se desplazó mientras esperaba, la ubicación tardía no la sube de golpe', async ({ page, press, hasTouch }) => {
   await holdGeolocation(page, 'denied');
   await page.goto('/', { waitUntil: 'load' });
   await press('#btn-sos-emergency');
@@ -181,8 +181,17 @@ test('si la persona se desplazó mientras esperaba, la ubicación tardía no la 
     return last;
   };
   const before = await stable();
-  await page.mouse.move(195, 400);
-  await page.mouse.wheel(0, 1500);
+  if (hasTouch) {
+    // Playwright no arrastra con el dedo en WebKit móvil (ni rueda): se reproduce lo que
+    // genera un arrastre, `touchmove` en la página y el desplazamiento resultante.
+    await page.evaluate(() => {
+      document.body.dispatchEvent(new Event('touchmove', { bubbles: true }));
+      window.scrollBy(0, 1500);
+    });
+  } else {
+    await page.mouse.move(195, 400);
+    await page.mouse.wheel(0, 1500);
+  }
   await expect.poll(scrollY).toBeGreaterThan(before + 500);
   const browsing = await stable();
 
