@@ -25,10 +25,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref || github.ref_name }}
       - run: npm run check:no-google-content
-      - run: npm run check:tier-freeze -- --base "origin/$BASE_REF"
+      - run: npm run build:no-shorten
+      - run: npm run check:tier-freeze -- --dist dist/client --base "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref || github.ref_name }}
-      - run: npm run build:no-shorten
       - run: npm run test:admin:worker
       - run: node scripts/verification/agent-markdown.mjs
       - run: npm run types:worker
