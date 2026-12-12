@@ -179,10 +179,29 @@ html:not(.light) .leaflet-container {
 .scrollbar-none::-webkit-scrollbar { display: none; }
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Respuesta inmediata a la pulsación de emergencia */
-[data-sos-trigger]:active,
-[data-sos-trigger][aria-busy="true"] {
+/* Botón de emergencia.
+   - `touch-action: manipulation` quita la espera del doble toque para hacer zoom.
+   - `:active` solo es la respuesta al dedo: Safari en iOS no lo aplica si nadie escucha
+     `touchstart`; el detector está en el script en línea de BaseLayout.astro.
+   - La búsqueda en curso se indica con `aria-busy`, que dura hasta que hay resultado;
+     `:active` dura lo que el dedo sobre la pantalla. */
+[data-sos-trigger] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-sos-trigger]:active {
   opacity: 0.75;
+  transform: scale(0.97);
+}
+[data-sos-trigger][aria-busy="true"] {
+  cursor: progress;
+  outline: 3px solid var(--color-brand-emergency, #dc2626);
+  outline-offset: 3px;
+  animation: sos-busy 1.2s ease-in-out infinite alternate;
+}
+@keyframes sos-busy {
+  from { opacity: 1; }
+  to { opacity: 0.7; }
 }
 
 /* Soft pulse reserved for the SOS live dot */

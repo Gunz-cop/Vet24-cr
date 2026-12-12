@@ -282,7 +282,7 @@
         </div>
       `;
       sosContainer.classList.remove('hidden');
-      sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToSOS(sosContainer);
     } else {
       showSOSSafetyNotice('No encontramos clínicas abiertas en este momento. Revisa el listado regular abajo:');
     }
@@ -301,7 +301,7 @@
       </div>
     `;
     sosContainer.classList.remove('hidden');
-    sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSOS(sosContainer);
   }
 
   // Respuesta inmediata a la pulsación, mientras llega la ubicación.
@@ -318,10 +318,34 @@
           </span>
           Buscando la veterinaria abierta más cercana…
         </span>
-        <p class="text-sm font-semibold text-brand-text">Si el navegador pide permiso para usar tu ubicación, acéptalo. Mientras tanto, abajo tienes las clínicas abiertas en este momento.</p>
+        <p id="sos-pending-hint" class="text-sm font-semibold text-brand-text">Si el navegador pide permiso para usar tu ubicación, acéptalo. Mientras tanto, abajo tienes las clínicas abiertas en este momento.</p>
       </div>
     `;
     sosContainer.classList.remove('hidden');
+    sosUserScrolled = false;
+    scrollToSOS(sosContainer);
+  }
+
+  // El aviso de permiso de ubicación sigue abierto: no es un fallo, se espera a la persona.
+  function showSOSAwaitingPermission() {
+    const hint = document.getElementById('sos-pending-hint');
+    if (hint) {
+      hint.textContent = 'Seguimos esperando tu ubicación: si ves el aviso de permiso, toca «Permitir». Mientras tanto, abajo tienes las clínicas abiertas en este momento.';
+    }
+  }
+
+  // Si la persona se desplazó mientras llegaba la ubicación (p. ej., para ver la lista de
+  // abiertas), un resultado tardío no la devuelve arriba de golpe.
+  let sosUserScrolled = false;
+  const markUserScrolled = () => { sosUserScrolled = true; };
+  window.addEventListener('wheel', markUserScrolled, { passive: true });
+  window.addEventListener('touchmove', markUserScrolled, { passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) markUserScrolled();
+  });
+
+  function scrollToSOS(sosContainer: HTMLElement) {
+    if (sosUserScrolled) return;
     sosContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -380,6 +404,8 @@
   // Última búsqueda SOS iniciada (0 = ninguna). Descarta respuestas de búsquedas anteriores y
   // evita que la autolocalización, si termina después, oculte la recomendación.
   let sosRequestId = 0;
+  // Espera máxima con el aviso de permiso de ubicación abierto antes de darlo por fallido.
+  const SOS_PERMISSION_MAX_WAIT_MS = 60000;
   let originalCardsOrder: HTMLElement[] = [];
   let autoGeoTimeoutId: any = null;
 
@@ -864,7 +890,9 @@
     const triggerSOSEmergency = () => {
       (window as any).__vet24SosPending = false;
       if (inSOSFlow) {
-        // Ya hay una búsqueda en curso: se vuelve a mostrar, no se reinicia.
+        // Ya hay una búsqueda en curso: se vuelve a mostrar, no se reinicia. Pedirlo de nuevo es
+        // explícito, así que también vuelve a seguir el resultado.
+        sosUserScrolled = false;
         document.getElementById('sos-highlight-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
@@ -906,7 +934,25 @@
       };
       // El `timeout` de la API no corre mientras el aviso de permiso sigue abierto. Pasado este
       // margen se libera el botón; si la ubicación llega más tarde, se muestra igualmente.
-      const watchdogId = window.setTimeout(handleSOSFailure, 12000);
+      // Si el permiso sigue sin responder («prompt»), el aviso del sistema probablemente sigue
+      // en pantalla: decir «No pudimos acceder» sería falso. Se espera hasta un máximo.
+      const startedAt = Date.now();
+      const onWatchdog = async () => {
+        let state: string | undefined;
+        try {
+          state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state;
+        } catch {
+          state = undefined;
+        }
+        if (requestId !== sosRequestId || !inSOSFlow) return;
+        if (state === 'prompt' && Date.now() - startedAt < SOS_PERMISSION_MAX_WAIT_MS) {
+          showSOSAwaitingPermission();
+          watchdogId = window.setTimeout(onWatchdog, 4000);
+          return;
+        }
+        handleSOSFailure();
+      };
+      let watchdogId = window.setTimeout(onWatchdog, 12000);
 
       navigator.geolocation.getCurrentPosition(
         (pos) => {

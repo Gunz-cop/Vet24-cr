@@ -205,6 +205,10 @@ const shareImageUrl = new URL(shareImage, Astro.url.origin).href;
           }
         });
 
+        // Safari en iOS no aplica `:active` si ningún detector escucha `touchstart`: sin esto el
+        // dedo no recibe respuesta visual. Pasivo y vacío: no retrasa ni bloquea el desplazamiento.
+        document.addEventListener('touchstart', () => {}, { passive: true });
+
         window.addEventListener('sos-settled', () => setBusy(false));
         // Al volver atrás, Safari restaura la página tal como quedó.
         window.addEventListener('pageshow', (event) => { if (event.persisted) setBusy(false); });
