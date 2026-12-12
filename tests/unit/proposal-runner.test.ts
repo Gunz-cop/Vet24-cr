@@ -92,6 +92,48 @@ test("runProposalRunner aplica 0002 y respeta Retry-After de GitHub para 429/503
   }
 });
 
+test('runner valida propuesta y evidencia completa antes del primer blob', async () => {
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    name: 'proposal-git-boundary',
+    script: 'export default { fetch() { return new Response("ok") } }',
+    modules: true,
+    d1Databases: ['DB'],
+  }));
+  const originalFetch = globalThis.fetch;
+  const slug = 'agromedica-escazu';
+  const source = readFileSync(`src/content/clinicas/${slug}.md`, 'utf8');
+  const observedAt = new Date().toISOString();
+  const evidence = { schemaVersion: 1, slug, observedAt, fuentes: [], facts: [], conflicts: [] };
+  const blobs: string[] = [];
+  try {
+    const db = await mf.getD1Database('DB');
+    for (const sql of `${migrationBase}\n${migration}`.replace(/^--.*$/gm, '').split(';').map((statement) => statement.trim()).filter(Boolean)) {
+      await db.prepare(sql).run();
+    }
+    const insert = db.prepare("INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, stage) VALUES (?, 'editor', ?, 'hash', ?, 'base', 'fixture-sha', ?, 'branch_created', ?)");
+    await insert.bind('private', 'private', slug, JSON.stringify({ changes: {}, bodyMarkdown: 'Informante: Identidad Sintética', evidence }), 'blob').run();
+    await insert.bind('held', 'held', slug, JSON.stringify({ changes: { instagram: 'https://www.instagram.com/sede/' }, evidence }), 'evidence_review').run();
+    globalThis.fetch = async (request, init) => {
+      const url = String(request);
+      if (url.includes('/contents/')) return Response.json({ sha: 'fixture-sha', content: Buffer.from(source).toString('base64') });
+      assert.match(url, /\/git\/blobs$/);
+      blobs.push(JSON.parse(String(init?.body)).content);
+      return Response.json({ sha: `blob-${blobs.length}` });
+    };
+    const env = { DB: db, GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: 'org/repo', GITHUB_TOKEN: 'fixture' };
+    assert.equal((await runProposalRunner(env)).processed, 1);
+    assert.deepEqual(blobs, []);
+    assert.equal((await db.prepare("SELECT error_code FROM clinic_proposals WHERE operation_id = 'private'").first())?.error_code, 'PRIVATE_PROPOSAL_DATA');
+    await insert.bind('public', 'public', slug, JSON.stringify({ changes: {}, evidence }), 'blob').run();
+    assert.equal((await runProposalRunner(env)).processed, 1);
+    assert.equal(blobs[0], source);
+    assert.equal(JSON.parse(blobs[1]).schemaVersion, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await mf.dispose();
+  }
+});
+
 test("scheduled delega el trabajo al runner y espera sus errores", () => {
   assert.match(workerSource, /async scheduled\(/);
   assert.match(workerSource, /context\.waitUntil\(runProposalRunner\(env\)\.catch/);

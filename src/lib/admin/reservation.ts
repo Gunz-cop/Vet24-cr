@@ -248,15 +248,15 @@ export function removeMissingOverrideStatements(db: Database, r: Reservation, sl
 
 export type ProposalWrite = {
   operationId: string; subject: string; key: string; payloadHash: string; slug: string;
-  baseCommit: unknown; blobSha: unknown; payloadJson: string; status: number; responseText: string;
+  baseCommit: unknown; blobSha: unknown; payloadJson: string; stage?: 'evidence_review' | null; status: number; responseText: string;
 };
 
 /** The operation id is fresh and unique: its row is the witness that this request inserted it. */
 export function proposalStatements(db: Database, r: Reservation, w: ProposalWrite): Statement[] {
   return [
     db
-      .prepare(`INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, retryable, attempts, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, datetime('now') WHERE ${OWNS}`)
-      .bind(w.operationId, w.subject, w.key, w.payloadHash, w.slug, w.baseCommit, w.blobSha, w.payloadJson, ...ownsBinds(r)),
+      .prepare(`INSERT INTO clinic_proposals (operation_id, subject, idempotency_key, payload_hash, slug, base_commit, expected_blob_sha, payload_json, status, stage, retryable, attempts, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 0, 0, datetime('now') WHERE ${OWNS}`)
+      .bind(w.operationId, w.subject, w.key, w.payloadHash, w.slug, w.baseCommit, w.blobSha, w.payloadJson, w.stage ?? null, ...ownsBinds(r)),
     finishStatement(db, r, w.status, w.responseText, {
       sql: "EXISTS (SELECT 1 FROM clinic_proposals WHERE operation_id = ? AND subject = ? AND idempotency_key = ?)",
       binds: [w.operationId, w.subject, w.key],

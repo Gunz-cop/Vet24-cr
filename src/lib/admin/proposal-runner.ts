@@ -1,3 +1,6 @@
+import { canWriteProposal, clinicChanges, fieldsRequiringReview, proposalEvidence } from './clinic-proposal-evidence.ts';
+import { proposalMarkdown } from './clinic-proposal-markdown.ts';
+
 type RunnerEnv = {
   DB?: D1Database;
   GITHUB_API_URL?: string;
@@ -94,28 +97,6 @@ function retryAfterSeconds(error: unknown, now = Date.now()) {
   return Math.min(seconds, MAX_RETRY_AFTER_SECONDS);
 }
 
-function yamlScalar(value: unknown): string {
-  if (typeof value === "string") return JSON.stringify(value);
-  return JSON.stringify(value);
-}
-
-function clinicMarkdown(_slug: string, clinic: Record<string, unknown>, source: string | null, bodyOverride?: string) {
-  const body = bodyOverride ?? source?.split(/^---\s*$/m).slice(2).join("---")?.replace(/^\r?\n/, "") ?? "";
-  const frontmatter = Object.entries(clinic)
-    .filter(([key]) => key !== "bodyMarkdown")
-    .map(([key, value]) => `${key}: ${yamlScalar(value)}`)
-    .join("\n");
-  return `---\n${frontmatter}\n---\n\n${body}`;
-}
-
-const rawSources = typeof import.meta.glob === "function"
-  ? import.meta.glob("../../content/clinicas/*.{md,mdx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>
-  : {};
-function sourceFor(slug: string) {
-  const key = Object.keys(rawSources).find((candidate) => candidate.endsWith(`/${slug}.md`) || candidate.endsWith(`/${slug}.mdx`));
-  return key ? rawSources[key] : null;
-}
-
 function contentPath(slug: string) {
   return `src/content/clinicas/${slug}.md`;
 }
@@ -134,7 +115,7 @@ function decodeBase64(value: string) {
 async function claim(db: D1Database, now: number) {
   const owner = crypto.randomUUID();
   const leaseUntil = now + LEASE_SECONDS;
-  const candidates = await db.prepare("SELECT operation_id, slug, base_commit, expected_blob_sha, payload_json, status, stage, attempts, state_version, branch_name, commit_sha, blob_sha, tree_sha, parent_sha, evidence_blob_sha, pr_url FROM clinic_proposals WHERE status IN ('pending','branch_created','committed') AND (next_attempt_at IS NULL OR next_attempt_at <= datetime('now')) AND (lease_until IS NULL OR lease_until < datetime('now')) ORDER BY updated_at ASC LIMIT ?").bind(MAX_PER_TICK).all<ProposalRow>();
+  const candidates = await db.prepare("SELECT operation_id, slug, base_commit, expected_blob_sha, payload_json, status, stage, attempts, state_version, branch_name, commit_sha, blob_sha, tree_sha, parent_sha, evidence_blob_sha, pr_url FROM clinic_proposals WHERE status IN ('pending','branch_created','committed') AND COALESCE(stage, '') <> 'evidence_review' AND (next_attempt_at IS NULL OR next_attempt_at <= datetime('now')) AND (lease_until IS NULL OR lease_until < datetime('now')) ORDER BY updated_at ASC LIMIT ?").bind(MAX_PER_TICK).all<ProposalRow>();
   const claimed: Array<{ row: ProposalRow; owner: string; version: number }> = [];
   for (const candidate of candidates.results) {
     const version = Number(candidate.state_version || 0) + 1;
@@ -177,7 +158,7 @@ function isRetryable(error: unknown) {
 async function processOne(configured: NonNullable<ReturnType<typeof config>>, claimInfo: { row: ProposalRow; owner: string; version: number }) {
   const { db } = configured;
   const row = claimInfo.row;
-  const payload = JSON.parse(row.payload_json) as { newClinic?: boolean; clinic?: Record<string, unknown>; evidence?: Record<string, unknown>; bodyMarkdown?: string };
+  const payload = JSON.parse(row.payload_json) as { changes?: Record<string, unknown>; clinic?: Record<string, unknown>; evidence?: unknown; bodyMarkdown?: string };
   const branch = row.branch_name || branchFor(row.operation_id);
   const path = contentPath(row.slug);
   try {
@@ -195,10 +176,23 @@ async function processOne(configured: NonNullable<ReturnType<typeof config>>, cl
       if (row.stage === "blob") {
         const source = row.expected_blob_sha ? await contentBlob(configured, path, row.base_commit) : null;
         if (source && source.sha !== row.expected_blob_sha) throw new Error("SOURCE_CONFLICT");
-        const content = clinicMarkdown(row.slug, payload.clinic || {}, source ? decodeBase64(source.content) : sourceFor(row.slug), payload.bodyMarkdown);
+        const existing = source ? decodeBase64(source.content) : null;
+        const now = new Date();
+        const evidence = proposalEvidence(payload.evidence, row.slug, now.toISOString());
+        if (!evidence) throw new Error("EVIDENCE_INVALID");
+        // Older outbox rows contain a full clinic object. Only apply its actual edits.
+        const previous = existing === null ? null : proposalMarkdown(existing, {});
+        const legacyClinic = { ...payload.clinic };
+        if (previous) delete legacyClinic.id;
+        const changes = payload.changes ?? clinicChanges(previous?.current ?? {}, legacyClinic);
+        const body = payload.bodyMarkdown === previous?.previousBody ? undefined : payload.bodyMarkdown;
+        if (!canWriteProposal(changes, evidence, body)) throw new Error("PRIVATE_PROPOSAL_DATA");
+        if (fieldsRequiringReview(changes, evidence, now).length) {
+          await persist(db, row.operation_id, claimInfo.owner, claimInfo.version, { stage: "evidence_review", next_attempt_at: null });
+          return;
+        }
+        const { content } = proposalMarkdown(existing, changes, body);
         const blob = await github(configured, `/repos/${configured.repository}/git/blobs`, { method: "POST", body: JSON.stringify({ content, encoding: "utf-8" }) }) as Record<string, unknown>;
-        const evidence = payload.evidence;
-        if (!evidence || typeof evidence !== "object") throw new Error("EVIDENCE_NOT_FOUND");
         const evidenceBlob = await github(configured, `/repos/${configured.repository}/git/blobs`, { method: "POST", body: JSON.stringify({ content: `${JSON.stringify(evidence, null, 2)}\n`, encoding: "utf-8" }) }) as Record<string, unknown>;
         await persist(db, row.operation_id, claimInfo.owner, claimInfo.version, { stage: "tree", blob_sha: String(blob.sha), evidence_blob_sha: String(evidenceBlob.sha), next_attempt_at: null, error_code: null, attempts: 0 });
         return;

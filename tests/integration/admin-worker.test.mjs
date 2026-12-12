@@ -198,8 +198,28 @@ test('contratos admin D1: replay, CAS de reportes, paginación y propuesta durab
     const scheduleResult = await scheduleProposal.json();
     assert.equal(scheduleProposal.status, 202, JSON.stringify(scheduleResult));
     const storedProposal = JSON.parse((await db.prepare("SELECT payload_json FROM clinic_proposals WHERE operation_id = ?").bind(scheduleResult.operationId).first()).payload_json);
-    assert.match(storedProposal.clinic.horarioTexto, /Domingo cerrado/);
-    assert.equal(storedProposal.clinic.categoriaHorario, 'Horario normal');
+    assert.equal(scheduleResult.status, 'under_review');
+    assert.deepEqual(scheduleResult.reviewFields, ['schedule_v1']);
+    assert.match(storedProposal.changes.horarioTexto, /Domingo cerrado/);
+    assert.equal(storedProposal.evidence.schemaVersion, 2);
+    assert.equal((await db.prepare('SELECT stage FROM clinic_proposals WHERE operation_id = ?').bind(scheduleResult.operationId).first()).stage, 'evidence_review');
+
+    const proposePatch = (clinic, evidence = null, bodyMarkdown) =>
+      fetch('/api/admin/clinic-proposals/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic, evidence, bodyMarkdown }),
+      });
+    const network = await proposePatch({ instagram: 'https://www.instagram.com/sede/' });
+    assert.equal(network.status, 202);
+    assert.deepEqual((await network.json()).reviewFields, ['instagram']);
+    const phone = await proposePatch({ telefono1: '2123-4567' });
+    assert.equal(phone.status, 202);
+    const phoneResult = await phone.json();
+    const storedPhone = JSON.parse((await db.prepare('SELECT payload_json FROM clinic_proposals WHERE operation_id = ?').bind(phoneResult.operationId).first()).payload_json);
+    assert.deepEqual(storedPhone.changes, { telefono1: '2123-4567' });
+    assert.equal(storedPhone.evidence.schemaVersion, 2);
+    assert.equal((await proposePatch({}, null, 'Nombre del reportante: Identidad Sintética')).status, 422);
     githubBlobSha = 'b'.repeat(40);
     const remoteConflict = await fetch('/api/admin/clinic-proposals/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vet24-Admin': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ slug, newClinic: false, baseCommit: detail.baseCommit, blobSha: detail.blobSha, clinic: detail.clinic, evidence: { schemaVersion: 1, slug, observedAt: new Date().toISOString(), fuentes: [{ url: 'https://example.com/ficha', tipo: 'publica' }], facts: [{ field: 'direccion', value: detail.clinic.direccion, references: [0], confidence: 'medium' }], conflicts: [] } }) });
     assert.equal(remoteConflict.status, 409);

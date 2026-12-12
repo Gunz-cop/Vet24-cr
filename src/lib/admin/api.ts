@@ -2,6 +2,9 @@ import { getCollection } from "astro:content";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { clinicSchema, scheduleSchema } from "../clinic-schema.ts";
+import { parseEvidence } from "../clinic-evidence.ts";
+import { canWriteProposal, clinicChanges, fieldsRequiringReview, proposalEvidence, sameValue, toEvidenceV2 } from "./clinic-proposal-evidence.ts";
+import { markdownBody } from "./clinic-proposal-markdown.ts";
 import { serializeSchedule } from "../schedule.ts";
 import { validIdempotencyKey } from "./auth.ts";
 import { isOverrideUnexpired, parseOverrideExpiration } from "../override-utils.ts";
@@ -171,8 +174,7 @@ function rawBodyMarkdown(slug: string) {
     path.endsWith(`/${slug}.md`) || path.endsWith(`/${slug}.mdx`),
   );
   if (!key) return "";
-  const parts = clinicRawSources[key].split(/^---\s*$/m);
-  return parts.length >= 3 ? parts.slice(2).join("---").replace(/^\r?\n/, "") : "";
+  return markdownBody(clinicRawSources[key]);
 }
 const baseCommit = () => {
   const values = env as unknown as {
@@ -221,75 +223,6 @@ function safeHttps(value: unknown): value is string {
   } catch {
     return false;
   }
-}
-function validUtcDate(value: unknown) {
-  return typeof value === "string" && value.endsWith("Z") && Number.isFinite(Date.parse(value));
-}
-function validSidecar(
-  value: unknown,
-  slug: string,
-): value is Record<string, unknown> {
-  if (!value || typeof value !== "object") return false;
-  const sidecar = value as Record<string, unknown>;
-  if (
-    Object.keys(sidecar).sort().join(",") !==
-      "conflicts,facts,fuentes,observedAt,schemaVersion,slug" ||
-    sidecar.schemaVersion !== 1 ||
-    sidecar.slug !== slug ||
-    !validUtcDate(sidecar.observedAt)
-  )
-    return false;
-  const sources = sidecar.fuentes;
-  if (
-    !Array.isArray(sources) ||
-    !sources.every((source) => {
-      if (!source || typeof source !== "object") return false;
-      const item = source as Record<string, unknown>;
-      return (
-        Object.keys(item).every((key) =>
-          ["url", "tipo", "consultedAt", "publishedAt"].includes(key),
-        ) &&
-        safeHttps(item.url) &&
-        typeof item.tipo === "string" &&
-        (!("consultedAt" in item) || validUtcDate(item.consultedAt)) &&
-        (!("publishedAt" in item) || validUtcDate(item.publishedAt))
-      );
-    })
-  )
-    return false;
-  if (!Array.isArray(sidecar.facts) || !Array.isArray(sidecar.conflicts))
-    return false;
-  return (
-    sidecar.facts.every((fact) => {
-      if (!fact || typeof fact !== "object") return false;
-      const item = fact as Record<string, unknown>;
-      return (
-        Object.keys(item).sort().join(",") ===
-          "confidence,field,references,value" &&
-        typeof item.field === "string" &&
-        Array.isArray(item.references) &&
-        item.references.every(
-          (ref) => Number.isInteger(ref) && ref >= 0 && ref < sources.length,
-        ) &&
-        ["high", "medium", "low"].includes(String(item.confidence))
-      );
-    }) &&
-    sidecar.conflicts.every((conflict) => {
-      if (!conflict || typeof conflict !== "object") return false;
-      const item = conflict as Record<string, unknown>;
-      return (
-        Object.keys(item).sort().join(",") ===
-          "field,references,resolution,values" &&
-        typeof item.field === "string" &&
-        Array.isArray(item.values) &&
-        Array.isArray(item.references) &&
-        item.references.every(
-          (ref) => Number.isInteger(ref) && ref >= 0 && ref < sources.length,
-        ) &&
-        typeof item.resolution === "string"
-      );
-    })
-  );
 }
 function clinicFieldsComplete(clinic: Record<string, unknown>, isNew: boolean) {
   const required = [
@@ -345,7 +278,7 @@ function deriveScheduleFields(clinic: Record<string, unknown>) {
   };
 }
 function hasLocationEvidence(
-  sidecar: Record<string, unknown>,
+  sidecar: NonNullable<ReturnType<typeof proposalEvidence>>,
   clinic: Record<string, unknown>,
 ) {
   const facts = Array.isArray(sidecar.facts) ? sidecar.facts : [];
@@ -609,10 +542,8 @@ async function detailData(slug: string) {
 export async function clinicDetail(slug: string) {
   const detail = await detailData(slug);
   if (!detail) return fail(404, "NOT_FOUND", "Ficha no encontrada");
-  const candidateSidecar = rawEvidence(slug);
-  const sidecar = candidateSidecar && validSidecar(candidateSidecar, slug)
-    ? candidateSidecar
-    : null;
+  const candidateSidecar = parseEvidence(rawEvidence(slug), slug);
+  const sidecar = candidateSidecar.success ? candidateSidecar.data : null;
   const blobSha = await sourceBlobSha(slug);
   return json({
     clinic: detail.item.clinic,
@@ -879,8 +810,7 @@ export async function proposal(request: Request, subject: string) {
     !("blobSha" in body) ||
     typeof body.clinic !== "object" ||
     body.clinic === null ||
-    Array.isArray(body.clinic) ||
-    !validSidecar(body.evidence, body.slug)
+    Array.isArray(body.clinic)
   )
     return fail(
       422,
@@ -905,6 +835,7 @@ export async function proposal(request: Request, subject: string) {
       "blobSha no corresponde al tipo de propuesta",
     );
   let clinic = body.clinic as Record<string, unknown>;
+  let previous: Record<string, unknown> = {};
   const catalog = await catalogItems();
   const existing = catalog.find((item) => item.slug === body.slug);
   if (!isNew && !existing) return fail(404, "NOT_FOUND", "Ficha no encontrada");
@@ -914,11 +845,9 @@ export async function proposal(request: Request, subject: string) {
     if (!sourceEntry) return fail(404, "NOT_FOUND", "Ficha no encontrada");
     // The client may submit only edited fields. Merge onto the validated
     // published record so the runner cannot erase omitted metadata.
-    body.clinic = deriveScheduleFields({
-      ...clinicSchema.parse({ ...sourceEntry.data, id: sourceEntry.id }),
-      ...clinic,
-    });
-    clinic = body.clinic as Record<string, unknown>;
+    previous = clinicSchema.parse({ ...sourceEntry.data, id: sourceEntry.id });
+    const merged: Record<string, unknown> = { ...previous, ...clinic, id: previous.id };
+    body.clinic = clinic = sameValue(merged.schedule_v1, previous.schedule_v1) ? merged : deriveScheduleFields(merged);
   } else {
     clinic = body.clinic = deriveScheduleFields(clinic);
   }
@@ -955,14 +884,26 @@ export async function proposal(request: Request, subject: string) {
       "La ficha no cumple el contrato canónico",
     );
   }
-  if (isNew && !hasLocationEvidence(body.evidence as Record<string, unknown>, clinic))
+  const now = new Date();
+  const currentEvidence = parseEvidence(rawEvidence(body.slug), body.slug);
+  const evidence = body.evidence == null
+    ? toEvidenceV2(currentEvidence.success ? currentEvidence.data : null, body.slug, now.toISOString())
+    : proposalEvidence(body.evidence, body.slug, now.toISOString());
+  if (!evidence) return fail(422, "VALIDATION_ERROR", "Evidencia inválida.");
+  if (isNew && !hasLocationEvidence(evidence, clinic))
     return fail(
       422,
       "VALIDATION_ERROR",
       "La ficha nueva requiere evidencia de ubicación y sucursal.",
     );
+  const changes = clinicChanges(previous, clinic);
+  const editedBody = typeof body.bodyMarkdown === "string" && (isNew || body.bodyMarkdown.replaceAll('\r\n', '\n') !== rawBodyMarkdown(body.slug).replaceAll('\r\n', '\n'))
+    ? body.bodyMarkdown : undefined;
+  if (!canWriteProposal(changes, evidence, editedBody))
+    return fail(422, "VALIDATION_ERROR", "La propuesta contiene datos que no se pueden publicar.");
+  const reviewFields = fieldsRequiringReview(changes, evidence, now);
   for (const field of ["web", "facebook", "instagram", "waze_url", "maps_url"])
-    if (clinic[field] && !safeHttps(clinic[field]))
+    if (changes[field] && !safeHttps(changes[field]))
       return fail(422, "VALIDATION_ERROR", `URL inválida en ${field}`);
   if (!isNew && existing && blobSha !== existing.sourceHash)
     return fail(
@@ -990,7 +931,7 @@ export async function proposal(request: Request, subject: string) {
   const reservation = reserved.reservation;
   const operationId = crypto.randomUUID();
   try {
-    const response = json({ operationId, prUrl: null, status: "pending" }, 202);
+    const response = json({ operationId, prUrl: null, status: reviewFields.length ? "under_review" : "pending", reviewFields }, 202);
     return await commitRequest(
       db,
       reservation,
@@ -1002,7 +943,8 @@ export async function proposal(request: Request, subject: string) {
         slug: body.slug,
         baseCommit: body.baseCommit,
         blobSha,
-        payloadJson: JSON.stringify(body),
+        payloadJson: JSON.stringify({ newClinic: isNew, changes, bodyMarkdown: editedBody, evidence, reviewFields }),
+        stage: reviewFields.length ? "evidence_review" : null,
         status: response.status,
         responseText: await response.clone().text(),
       }),
@@ -1021,7 +963,7 @@ export async function operation(operationId: string, subject: string) {
   try {
     const row = await db
       .prepare(
-        "SELECT operation_id as operationId, status, status as stage, attempts, pr_url as prUrl, error_code as errorCode, retryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
+        "SELECT operation_id as operationId, CASE WHEN stage = 'evidence_review' THEN 'under_review' ELSE status END AS status, COALESCE(stage, status) AS stage, attempts, pr_url as prUrl, error_code as errorCode, retryable, updated_at as updatedAt FROM clinic_proposals WHERE operation_id = ? AND subject = ?",
       )
       .bind(operationId, subject)
       .first();
