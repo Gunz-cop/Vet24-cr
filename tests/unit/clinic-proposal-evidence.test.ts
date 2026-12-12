@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parseFrontmatter } from 'astro/markdown';
 import { parseEvidence } from '../../src/lib/clinic-evidence.ts';
-import { canWriteProposal, fieldsRequiringReview, proposalEvidence, toEvidenceV2 } from '../../src/lib/admin/clinic-proposal-evidence.ts';
+import { attachEditorEvidence, canWriteProposal, fieldsRequiringReview, proposalEvidence, toEvidenceV2 } from '../../src/lib/admin/clinic-proposal-evidence.ts';
 import { markdownBody, proposalMarkdown } from '../../src/lib/admin/clinic-proposal-markdown.ts';
 
 const now = '2026-12-11T18:00:00Z';
@@ -41,7 +41,7 @@ test('un hecho exige respaldo vigente y del mismo valor y conserva alcance y dec
   const next = toEvidenceV2(null, slug, now);
   next.externalRefs = { emergencyAccess: `research/emergency-access-evidence.json#${slug}` };
   const value = 'https://www.facebook.com/sede/';
-  next.sources.push({ id: 'original', kind: 'official_social', url: value, method: 'navegador_dueno', reuse: 'public_fact', consultedAt: now, capturedBy: 'operator' });
+  next.sources.push({ id: 'original', kind: 'official_social', platform: 'facebook', url: value, method: 'navegador_dueno', reuse: 'public_fact', consultedAt: now, capturedBy: 'operator' });
   next.sources.push({ id: 'copia', kind: 'official_social', url: 'https://www.instagram.com/sede/', originId: 'original', reuse: 'link_only', consultedAt: now, capturedBy: 'operator' });
   next.facts.push({ field: 'facebook', value, status: 'confirmed', confidence: 'high', sources: ['copia'], observedAt: now, validFrom: now, validUntil: '2026-12-14T00:00:00Z', reviewBy: '2026-12-20', replaces: { decision: 'revision-anterior', reason: 'La sede cambió de perfil' } });
   assert.equal(parseEvidence(next, slug).success, true);
@@ -49,6 +49,23 @@ test('un hecho exige respaldo vigente y del mismo valor y conserva alcance y dec
   assert.deepEqual(fieldsRequiringReview({ facebook: `${value}otro` }, next, new Date(now)), ['facebook']);
   assert.deepEqual(fieldsRequiringReview({ facebook: value }, next, new Date('2026-12-15')), ['facebook']);
   assert.deepEqual(fieldsRequiringReview({ facebook: value, schedule_v1: {} }, toEvidenceV2(null, slug, now), new Date(now)), ['facebook', 'schedule_v1']);
+});
+
+test('las fuentes de editor declaran respaldo exacto y caducidad de 90, 180 y 365 días', () => {
+  const common = { url: '', platform: '', method: '', reference: '' };
+  const evidence = toEvidenceV2(null, slug, now);
+  attachEditorEvidence(evidence, { ...common, kind: 'direct_confirmation', method: 'whatsapp', reference: 'ref-a', service: 'urgencias' },
+    [{ field: 'telefono2', value: '2123-4567' }], now);
+  attachEditorEvidence(evidence, { ...common, kind: 'official_site', url: 'https://example.test/horario' },
+    [{ field: 'horarioTexto', value: 'L a V, 8 a 17' }], now);
+  attachEditorEvidence(evidence, { ...common, kind: 'official_social', platform: 'facebook', url: 'https://www.facebook.com/sede/' },
+    [{ field: 'telefono1', value: '2123-4567' }], now);
+  assert.deepEqual(evidence.facts.map(fact => [fact.status, fact.scope?.service, fact.reviewBy]), [
+    ['confirmed', 'urgencias', '2027-03-11'], ['confirmed', 'consulta', '2027-06-09'], ['confirmed', 'general', '2027-12-11'],
+  ]);
+  assert.ok(evidence.sources.every(source => source.reuse === 'public_fact'));
+  assert.throws(() => attachEditorEvidence(evidence, { ...common, kind: 'official_social', url: 'https://www.facebook.com/sede/' }, [], now), /plataforma/);
+  assert.throws(() => attachEditorEvidence(evidence, { ...common, kind: 'official_site' }, [], now), /requiere url/);
 });
 
 test('paquete publicable descarta identidad privada estructurada, correo y teléfono fuera de contacto comercial', () => {
