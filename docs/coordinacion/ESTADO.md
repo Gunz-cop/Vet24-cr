@@ -8,7 +8,7 @@
 Un motor fiable: que las 112 fichas reales den datos correctos (horario, contacto, urgencias) y una sola decisión de disponibilidad en todo el sitio. Lo visual está en pausa.
 
 ## Fuente de verdad
-- Plan de Astra: `docs/plan-implementacion-motor-fichas.md` (commit 8e92058). Vive en la rama del PR #50, todavía no en main. Se sigue su orden de entregas.
+- Plan de Astra: `docs/plan-implementacion-motor-fichas.md`, copiado sin cambios del commit 8e92058 (PR #50). Es la fuente de verdad y se sigue su orden de entregas.
 - SDD de disponibilidad: `docs/sdd-retirada-tiers-publicos.md`, aprobado y en main desde `8e1c4e8` (PR #52).
 - Toda desviación del plan requiere el sí de Gonzalo y va en `DECISIONES.md`.
 
@@ -37,6 +37,9 @@ Un motor fiable: que las 112 fichas reales den datos correctos (horario, contact
 ## Siguiente
 Entrega 4 (una sola disponibilidad, sin tiers públicos) → entrega 5 (piloto de 42).
 
+## Pendientes anotados
+- La portada publica en sus datos estructurados (JSON-LD) «Lista de las mejores clínicas veterinarias…». Es lenguaje de ranking que el SDD saca del sitio. Queda congelado por el candado de tiers (#45) y se quita con #40.
+
 ## Casos de prueba obligatorios
 Medical Care (fuente vieja 9–21 vs 24/7) · Gocha (guardia telefónica ≠ puerta abierta) · PETS+ San Antonio vs Gravilias · Drs. Chacón (línea de urgencias sin confirmar) · Atlantic Vet (teléfono equivocado).
 
@@ -52,4 +55,4 @@ main se publica sola en Cloudflare al fusionar, así que nada se fusiona sin la 
 ## Bitácora de sesiones
 - **2026-12-11** · Se reconduce el proyecto al plan de Astra. PR #77 fusionado (quita el teléfono equivocado de Atlantic Vet). Arrancan la entrega 0 y la revisión de #52.
 - **2026-12-11/12 (cierre 23:57 CR)** · PR #52 (SDD de disponibilidad) aprobado y fusionado; #46 cerrado. Entrega 1 (PR #79) en producción, HTML público idéntico. Laboratorio arreglado (PR #80: `IS_LAB`, redirección 302, blob LF, UTF-8), main `1b48924`.
-- **2026-12-12 (00:30 CR)** · Claude Code actualiza el PR #78 contra main y lo marca listo; sube este archivo, `DECISIONES.md` y la bitácora del artículo; abre el candado de tiers (#45). Nada de esto cambia el sitio público.
+- **2026-12-12 (00:30 CR)** · Claude Code actualiza el PR #78 contra main y lo marca listo; sube este archivo, `DECISIONES.md`, la bitácora del artículo y el plan de Astra; abre el candado de tiers (#45). Nada de esto cambia el sitio público.
