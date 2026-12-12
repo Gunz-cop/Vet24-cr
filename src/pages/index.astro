@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { emergencyAttrFor } from '../lib/emergency-registry';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FiltrosProvincia from '../components/FiltrosProvincia.astro';
@@ -98,12 +99,11 @@ const mapData = processedClinicas.map(c => ({
   slug: c.data.slug,
   zona: c.data.zona,
   telefono1: c.data.telefono1,
-  emergencias24h: c.data.emergencias24h,
+  emergency: emergencyAttrFor(c.data),
   latitude: c.data.latitude ?? 0,
   longitude: c.data.longitude ?? 0,
   waze_url: c.data.waze_url,
   maps_url: c.data.maps_url,
-  emergency_tier: c.data.emergency_tier,
   confidence_score: c.data.confidence_score,
 }));
 

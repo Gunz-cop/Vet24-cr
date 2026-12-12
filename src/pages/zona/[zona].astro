@@ -1,4 +1,5 @@
 ---
+import { emergencyAttrFor } from '../../lib/emergency-registry';
 import { getCollection } from 'astro:content';
 import GuiasRelacionadas from '../../components/GuiasRelacionadas.astro';
 import { relatedGuides } from '../../lib/blog-links';
@@ -32,16 +33,18 @@ const sortingPriority = {
 const filteredClinicas = allClinicas
   .filter((c) => getClinicZoneSlug(c.data.zona) === selectedZone.slug)
   .sort((a, b) => {
-    const tierA = a.data.emergency_tier === "Tier A" ? 2 : 0;
-    const tierB = b.data.emergency_tier === "Tier A" ? 2 : 0;
+    // Entrega 4: solo urgencias 24/7 confirmadas por el registro de evidencia suben de puesto.
+    const confirmedA = emergencyAttrFor(a.data).startsWith("c:") ? 2 : 0;
+    const confirmedB = emergencyAttrFor(b.data).startsWith("c:") ? 2 : 0;
     const verifiedA = a.data.record_status === "VERIFIED" ? 1 : 0;
     const verifiedB = b.data.record_status === "VERIFIED" ? 1 : 0;
-    const priorityA = (sortingPriority[a.data.categoriaHorario] || 0) + tierA + verifiedA;
-    const priorityB = (sortingPriority[b.data.categoriaHorario] || 0) + tierB + verifiedB;
+    const priorityA = (sortingPriority[a.data.categoriaHorario] || 0) + confirmedA + verifiedA;
+    const priorityB = (sortingPriority[b.data.categoriaHorario] || 0) + confirmedB + verifiedB;
     return priorityB - priorityA;
   });
 
-const emergencyCount = filteredClinicas.filter((c) => c.data.emergencias24h).length;
+// Sedes que anuncian urgencias (confirmadas o por confirmar); cada ficha dice cuál es su caso.
+const emergencyCount = filteredClinicas.filter((c) => emergencyAttrFor(c.data) !== "").length;
 const verifiedCount = filteredClinicas.filter((c) => c.data.record_status === "VERIFIED").length;
 const provinceNames = [...new Set(filteredClinicas.map((c) => c.data.provincia))];
 const provinceText = provinceNames.length > 0 ? provinceNames.join(", ") : "Costa Rica";
@@ -51,12 +54,11 @@ const mapData = filteredClinicas.map(c => ({
   slug: c.data.slug,
   zona: c.data.zona,
   telefono1: c.data.telefono1,
-  emergencias24h: c.data.emergencias24h,
+  emergency: emergencyAttrFor(c.data),
   latitude: c.data.latitude ?? 0,
   longitude: c.data.longitude ?? 0,
   waze_url: c.data.waze_url,
   maps_url: c.data.maps_url,
-  emergency_tier: c.data.emergency_tier,
   confidence_score: c.data.confidence_score,
 }));
 
@@ -115,7 +117,7 @@ const schemaFaq = {
       "acceptedAnswer": {
         "@type": "Answer",
         "text": emergencyCount > 0
-          ? `Hay ${emergencyCount} opción u opciones marcadas como 24/7 en ${selectedZone.nombre}. Confirma disponibilidad antes de trasladarte.`
+          ? `Hay ${emergencyCount} opción u opciones que anuncian urgencias en ${selectedZone.nombre}. Llama antes de ir para confirmar disponibilidad.`
           : `No hay opciones 24/7 confirmadas en ${selectedZone.nombre} dentro del directorio actual. Revisa el horario de cada ficha antes de trasladarte.`
       }
     }
@@ -151,7 +153,7 @@ const schemaFaq = {
         </div>
         <div class="rounded-xl border border-brand-card-border bg-brand-card-bg px-3 py-2">
           <span class="block text-lg font-bold text-brand-emergency">{emergencyCount}</span>
-          <span class="text-[10px] font-bold uppercase text-brand-text-muted">24/7</span>
+          <span class="text-[10px] font-bold uppercase text-brand-text-muted">Urgencias</span>
         </div>
         <div class="rounded-xl border border-brand-card-border bg-brand-card-bg px-3 py-2">
           <span class="block text-lg font-bold text-brand-text-muted">{verifiedCount}</span>
@@ -176,7 +178,7 @@ const schemaFaq = {
         <h3 class="text-sm font-bold text-brand-text mb-2">¿Hay veterinarias 24 horas en {selectedZone.nombre}?</h3>
         <p class="text-sm text-brand-text-muted">
           {emergencyCount > 0
-            ? `Hay ${emergencyCount} opción u opciones marcadas como 24/7 en esta zona.`
+            ? `Hay ${emergencyCount} opción u opciones que anuncian urgencias en esta zona. Llama antes de ir.`
             : 'No hay opciones 24/7 confirmadas en esta zona dentro del directorio actual.'}
         </p>
       </div>

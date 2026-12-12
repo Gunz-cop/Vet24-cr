@@ -1,0 +1,579 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "slug": "agromedica-escazu",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/agromedica-escazu.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "clinica-vet-san-juan-la-union",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Auditoría telefónica",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-vet-san-juan-la-union.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-dra-rojas-el-guarco",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Búsqueda web - directorio local",
+          "observedAt": "2026-06-09"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-veterinaria-dra-rojas-el-guarco.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "clinica-veterinaria-ramirez-heredia",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-veterinaria-ramirez-heredia.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hems-una-heredia",
+      "proposedMode": "unknown",
+      "status": "new",
+      "sources": [],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hems-una-heredia.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hospital-vet-drs-chacon-guadalupe",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "official_site",
+          "reference": "hospitalveterinariodrschacon.com/urgencias/",
+          "observedAt": "2026-10-23"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-drs-chacon-guadalupe.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hospital-vet-medical-care-heredia",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Confirmación directa del establecimiento por correo electrónico y llamada telefónica",
+          "observedAt": "2026-09-04"
+        },
+        {
+          "kind": "directory",
+          "reference": "Fuentes públicas antiguas con L-D 9am-9pm, anteriores a la confirmación del hospital del 1 sep 2026",
+          "discarded": "superseded",
+          "claims": "regular_hours"
+        }
+      ],
+      "reviewedAt": "2026-09-04",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-medical-care-heredia.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hospital-vet-santamaria-alajuela",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Auditoría telefónica",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-santamaria-alajuela.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hospital-veterinario-cavallini-tamarindo",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Búsqueda web - directorio local",
+          "observedAt": "2026-06-09"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-veterinario-cavallini-tamarindo.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "hospital-veterinario-ganagro-ciudad-quesada",
+      "proposedMode": "unknown",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "official_site",
+          "reference": "https://veterinariaganagro.com/contacto/",
+          "observedAt": "2026-07-26"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-veterinario-ganagro-ciudad-quesada.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "ivdsa-santa-ana",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Auditoría de datos"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/ivdsa-santa-ana.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "ivdsa-tres-rios",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Auditoría de datos"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/ivdsa-tres-rios.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "la-vete-curridabat",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Llamada directa de auditoría de prueba",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/la-vete-curridabat.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "la-vete-escazu",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Llamada directa de auditoría de prueba",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/la-vete-escazu.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "medical-pets-cartago",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/medical-pets-cartago.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "medical-pets-curridabat",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/medical-pets-curridabat.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "nuske-vet-center-esparza",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Búsqueda web - directorio local",
+          "observedAt": "2026-06-09"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/nuske-vet-center-esparza.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "petopia-tibas",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Llamada directa de auditoría de prueba",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/petopia-tibas.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "pets-plus-san-antonio-belen",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Auditoría telefónica",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/pets-plus-san-antonio-belen.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "veterinaria-donde-chiza-27-abril",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "official_social",
+          "reference": "https://www.facebook.com/veterinariadondechiza/",
+          "observedAt": "2026-06-29"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-donde-chiza-27-abril.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "veterinaria-gocha-santo-domingo",
+      "proposedMode": "unknown",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Google Business Profile (horario y teléfono [teléfono de la ficha]), verificado 2026-09-05; previo: micanton.com, wanderboat.ai",
+          "observedAt": "2026-09-05"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-gocha-santo-domingo.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "veterinaria-salvet-24-cartago",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "sources": [
+        {
+          "kind": "legacy_record",
+          "reference": "Búsqueda web - directorio local",
+          "observedAt": "2026-06-09"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-salvet-24-cartago.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "veterinaria-villa-mascotas-san-vito",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "directory",
+          "reference": "https://www.voofla.com/CR/San-Vito/208811825654888/Veterinaria-Villa-Mascotas",
+          "observedAt": "2026-08-30"
+        }
+      ],
+      "reviewedAt": null,
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-villa-mascotas-san-vito.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    },
+    {
+      "slug": "vitalvet-cartago",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "sources": [
+        {
+          "kind": "direct_confirmation",
+          "reference": "Auditoría telefónica",
+          "observedAt": "2026-06-08"
+        }
+      ],
+      "reviewedAt": "2026-06-08",
+      "expiresAt": null,
+      "evidenceRefs": [
+        "src/content/clinicas/vitalvet-cartago.md#verification_source"
+      ],
+      "conflicts": [],
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "capabilities": {
+        "overnightDoctor": null,
+        "walkIns": null,
+        "channel": null
+      }
+    }
+  ]
+}

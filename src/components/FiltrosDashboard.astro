@@ -132,7 +132,7 @@
 </div>
 
 <script>
-  import { evaluateScheduleAttr, getCostaRicaTime } from '../lib/schedule-attr.ts';
+  import { compareSos, projectAvailability } from '../lib/availability.ts';
 
   // ─── Haversine distance (km) ───────────────────────────────────────────
   function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -146,76 +146,31 @@
   }
 
   // ─── SOS Helpers ───────────────────────────────────────────────────────
+  // Entrega 4: el SOS usa la misma proyección que el contador y el filtro (availability.ts).
+  // Orden del SDD: opción actual (abierta por puerta o por 24/7 confirmado), distancia, canal,
+  // vigencia. Sin opción actual, el último recurso es la sede más cercana que anuncia urgencias,
+  // rotulada como tal. Ninguna categoría histórica interviene.
   function renderClosestSOSEmergency(lat: number, lng: number) {
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('#clinicas-grid article'));
+    const now = new Date();
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>('#clinicas-grid article'))
+      .filter(card => !card.classList.contains('hidden'))
+      .map(card => {
+        const cLat = parseFloat(card.getAttribute('data-latitude') || '0');
+        const cLng = parseFloat(card.getAttribute('data-longitude') || '0');
+        if (cLat === 0 || cLng === 0) return null;
+        const availability = projectAvailability({ schedule: card.getAttribute('data-schedule') || '', emergency: card.getAttribute('data-emergency'), now });
+        const until = /@(\d{4}-\d{2}-\d{2})$/.exec(card.getAttribute('data-emergency') || '')?.[1];
+        return { card, availability, distanceKm: haversineKm(lat, lng, cLat, cLng), hasPhone: Boolean(card.getAttribute('data-telefono')), reviewedUntil: until };
+      })
+      .filter((c): c is NonNullable<typeof c> => c !== null && (c.availability.sosOption || c.availability.sosFallback))
+      .sort(compareSos);
 
-    let closestTierAB: HTMLElement | null = null;
-    let minDistanceTierAB = Infinity;
-
-    let closestOverall: HTMLElement | null = null;
-    let minDistanceOverall = Infinity;
-
-    // Declared emergency service whose hours are not confirmed. It is never shown as "open":
-    // it is only a last resort, labelled as such, when no clinic is confirmed open.
-    let closestDeclared: HTMLElement | null = null;
-    let minDistanceDeclared = Infinity;
-
-    cards.forEach(card => {
-      if (card.classList.contains('hidden')) return;
-      const isOpen = card.getAttribute('data-is-open') === 'true';
-      const cLat = parseFloat(card.getAttribute('data-latitude') || '0');
-      const cLng = parseFloat(card.getAttribute('data-longitude') || '0');
-      const tier = card.getAttribute('data-tier') || '';
-
-      if (!isOpen && cLat !== 0 && cLng !== 0 && card.getAttribute('data-247') === 'true' && card.getAttribute('data-open-state') === 'unconfirmed') {
-        const dist = haversineKm(lat, lng, cLat, cLng);
-        if (dist < minDistanceDeclared) {
-          minDistanceDeclared = dist;
-          closestDeclared = card;
-        }
-      }
-
-      if (isOpen && cLat !== 0 && cLng !== 0) {
-        const dist = haversineKm(lat, lng, cLat, cLng);
-
-        if (dist < minDistanceOverall) {
-          minDistanceOverall = dist;
-          closestOverall = card;
-        }
-
-        if (tier === 'Tier A' || tier === 'Tier B') {
-          if (dist < minDistanceTierAB) {
-            minDistanceTierAB = dist;
-            closestTierAB = card;
-          }
-        }
-      }
-    });
-
-    let closestClinic: HTMLElement | null = null;
-    let minDistance = Infinity;
-    let isPreferredTier = false;
-
-    // En SOS el tiempo manda: sugerimos la clínica abierta más cercana.
-    // Solo preferimos Tier A/B si el rodeo es mínimo, para no enviar a alguien varios kilómetros extra.
-    const maxSpecializedDetourKm = 0.75;
-    if (closestTierAB && minDistanceTierAB <= minDistanceOverall + maxSpecializedDetourKm) {
-      closestClinic = closestTierAB;
-      minDistance = minDistanceTierAB;
-      isPreferredTier = true;
-    } else if (closestOverall) {
-      closestClinic = closestOverall;
-      minDistance = minDistanceOverall;
-      const tier = (closestOverall as HTMLElement).getAttribute('data-tier') || '';
-      isPreferredTier = (tier === 'Tier A' || tier === 'Tier B');
-    }
-
-    let declaredOnly = false;
-    if (!closestClinic && closestDeclared) {
-      closestClinic = closestDeclared;
-      minDistance = minDistanceDeclared;
-      declaredOnly = true;
-    }
+    const best = candidates[0];
+    const closestClinic: HTMLElement | null = best ? best.card : null;
+    const minDistance = best ? best.distanceKm : Infinity;
+    const declaredOnly = best ? !best.availability.sosOption : false;
+    const emergencyOpen = best ? best.availability.access === 'confirmed_247' : false;
+    const instruction = best?.availability.instruction ?? null;
 
     const sosContainer = document.getElementById('sos-highlight-container');
     if (!sosContainer) return;
@@ -242,7 +197,7 @@
                 <span class="animate-sos-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80"></span>
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
               </span>
-              ${declaredOnly ? 'Declara urgencias; horario sin confirmar: llama antes de ir' : isPreferredTier ? 'Veterinaria de emergencias abierta más cercana' : 'Veterinaria abierta más cercana (horario regular)'}
+              ${declaredOnly ? 'Declara urgencias; horario sin confirmar: llama antes de ir' : emergencyOpen ? `Urgencias 24/7 más cercana${instruction ? ': ' + instruction.toLowerCase() : ''}` : 'Veterinaria abierta más cercana (horario regular)'}
             </span>
             <span class="text-sm font-bold text-brand-emergency">
               A ~${minDistance.toFixed(1)} km de ti en línea recta
@@ -306,22 +261,28 @@
 
   // ─── Status update ─────────────────────────────────────────────────────
   function updateClinicsStatus() {
-    // One resolver for server and browsers (src/lib/schedule-attr.ts), always in Costa Rica time.
-    // Opening state comes only from the published hours: the emergency flag (data-247)
-    // is a declared service and never makes a card "open".
-    const time = getCostaRicaTime();
+    // Entrega 4: una sola decisión de «abierta» (src/lib/availability.ts), la misma que el SOS,
+    // el filtro y la ficha. Solo un 24/7 confirmado abre fuera del horario de puerta; la marca
+    // heredada de la ficha nunca abre. Siempre en hora de Costa Rica.
+    const now = new Date();
     const cards = document.querySelectorAll<HTMLElement>('#clinicas-grid article');
     let openCount = 0;
 
     cards.forEach(card => {
-      const schedule = card.getAttribute('data-schedule') || '';
       const statusBadge = card.querySelector<HTMLElement>('[data-status-for]');
-      const { state } = evaluateScheduleAttr(schedule, time);
+      const view = projectAvailability({ schedule: card.getAttribute('data-schedule') || '', emergency: card.getAttribute('data-emergency'), now });
+      const state = view.state;
+      // Pendiente (decisión 4 de la nota de E4): si las fichas en revisión salen también del
+      // contador y del SOS. Mientras tanto se conserva el comportamiento de main: solo el filtro las oculta.
       const isOpen = state === 'OPEN';
 
       card.setAttribute('data-is-open', isOpen ? 'true' : 'false');
       card.setAttribute('data-open-state', state.toLowerCase());
+      card.setAttribute('data-access', view.access);
       if (isOpen) openCount++;
+
+      const emergencyBadge = card.querySelector<HTMLElement>('[data-emergency-badge]');
+      if (emergencyBadge && view.emergencyLabel) emergencyBadge.title = view.instruction ?? '';
 
       if (statusBadge) {
         statusBadge.classList.add('status-pill');
@@ -331,9 +292,9 @@
           statusBadge.textContent = 'Horario por confirmar';
         } else {
           statusBadge.classList.remove('is-unconfirmed');
-          statusBadge.classList.toggle('is-open', isOpen);
-          statusBadge.classList.toggle('is-closed', !isOpen);
-          statusBadge.textContent = isOpen ? 'Abierto ahora' : 'Cerrado ahora';
+          statusBadge.classList.toggle('is-open', state === 'OPEN');
+          statusBadge.classList.toggle('is-closed', state !== 'OPEN');
+          statusBadge.textContent = view.via === 'emergency' && view.instruction ? `Abierto ahora · ${view.instruction}` : view.label;
         }
       }
     });
@@ -466,34 +427,22 @@
 
     cards.forEach(card => {
       const isOpen = card.getAttribute('data-is-open') === 'true';
-      const is247 = card.getAttribute('data-247') === 'true';
+      // «Emergencias 24/7»: sedes que anuncian urgencias, cada una con su rótulo (confirmada,
+      // reportada o por confirmar). El rótulo y la indicación vienen del resolver único.
+      const access = card.getAttribute('data-access') || '';
+      const is247 = access === 'confirmed_247' || access === 'reported' || access === 'declared';
       const atiendeExoticos = card.getAttribute('data-exoticos') === 'true';
       const atiendeGranja = card.getAttribute('data-granja') === 'true';
       const atiendePeces = card.getAttribute('data-peces') === 'true';
       const ofreceHotel = card.getAttribute('data-hotel') === 'true';
-      const confidence = card.getAttribute('data-confidence');
-      const status = card.getAttribute('data-record-status');
-      const emergencyVerified = card.getAttribute('data-emergency-verified') === 'true';
+      const inReview = card.getAttribute('data-review') === 'true';
       const nombre = card.getAttribute('data-nombre') || '';
       const zona = card.getAttribute('data-zona-text') || '';
 
       let show = true;
 
-      // Safety: hide unverified clinics when filtering for emergency help
-      if (filterOnly247) {
-        if (confidence === 'low' || status === 'REVIEW_REQUIRED' || !emergencyVerified) {
-          show = false;
-        }
-      } else if (filterOnlyOpen) {
-        // En búsqueda diurna (Abierto Ahora), permitimos veterinarias diurnas normales que sean confiables,
-        // pero seguimos filtrando aquellas con baja confianza, en revisión, o si dicen ser 24/7 sin verificación.
-        if (confidence === 'low' || status === 'REVIEW_REQUIRED') {
-          show = false;
-        } else if (is247 && !emergencyVerified) {
-          show = false;
-        }
-      }
-
+      // Fichas en revisión: fuera de las búsquedas de ayuda (abiertas y urgencias), como en el contador.
+      if ((filterOnly247 || filterOnlyOpen) && inReview) show = false;
       if (filterOnlyOpen && !isOpen) show = false;
       if (filterOnly247 && !is247) show = false;
       if (filterOnlyHotel && !ofreceHotel) show = false;
@@ -571,7 +520,7 @@
               nombre: c.getAttribute('data-original-nombre') || '',
               zone: c.getAttribute('data-zona-text') || '',
               href: `/clinica/${c.getAttribute('data-slug') || ''}/`,
-              is247: c.getAttribute('data-247') === 'true',
+              is247: c.getAttribute('data-access') === 'confirmed_247',
             }))
             .sort((a, b) => a.dist - b.dist)
             .slice(0, 3);

@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "policy": "estricta",
+  "entries": [
+    {
+      "slug": "agromedica-escazu",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/agromedica-escazu.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "8e2454ca778395d8569cf367d468691a8b5ddde09817fc66f97304822b5173d4",
+      "sourceHashEvidence": "d72ecf25804d942971e3a25250289cb8edca2e1888a44009b76e6ac34b5a7257",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "clinica-vet-san-juan-la-union",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-vet-san-juan-la-union.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "2aa136d279a3f787f18ee5cd907e4ce3540721d2286648a491f42c5d2da63a15",
+      "sourceHashEvidence": "8e6fbd74a35f6aa406fc8c900c22daddda092b0b5a0f1c42f41ba587c711b492",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "clinica-veterinaria-dra-rojas-el-guarco",
+      "legacyTier": "Tier B",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-veterinaria-dra-rojas-el-guarco.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "c69bb434f5a00211f345151bb943f87c875be95ea4c669f400a93742ec2e954f",
+      "sourceHashEvidence": "898cac97427459ed51669d925d3c86c2ac099a81353afb096d04943931e2c337",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "clinica-veterinaria-ramirez-heredia",
+      "legacyTier": "Tier B",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/clinica-veterinaria-ramirez-heredia.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "3049b9ec57092ef2ec48227964aef9c89ccc04f397df552755e690a5e4de18aa",
+      "sourceHashEvidence": "78ffc1ba1d312e2d51556c9dab0baeada2d911a438dc17fb65d0feaa320b4f00",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hems-una-heredia",
+      "legacyTier": "Tier B",
+      "proposedMode": "unknown",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/hems-una-heredia.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "40d22af4fe214fa3834c090bb2b806d43f2b10897ee8bb5aae438b131c4f02d0",
+      "sourceHashEvidence": "624fd6a49f8995fc368707cc7e7bc4027aa96b8b3dd9b8103aecafe4d29a8665",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hospital-vet-drs-chacon-guadalupe",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-drs-chacon-guadalupe.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "cd42d92051f150728985b5653e9f7fc3d22a69e24dc6d6386a78c1affc7de6ea",
+      "sourceHashEvidence": "1e47f515c5b7fca87164f27f5a29cf29ce70dfc28eb1f94216a0547b94535fc5",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hospital-vet-medical-care-heredia",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-medical-care-heredia.md#verification_source"
+      ],
+      "reviewedAt": "2026-09-04",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "061d0f5d30ad35448ac9048f5acf3b2388fbded805e24ddbccfbda86bce66792",
+      "sourceHashEvidence": "7eb370f794e440ea12707549ca6e722d9ab385e7f56f30d06d7e1fa3e8ca4238",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hospital-vet-santamaria-alajuela",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-vet-santamaria-alajuela.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "36a9280b0236c6accf51254a345b3bbf1c74ca8bec30b453ed39c187bd29514c",
+      "sourceHashEvidence": "6924c8301facce34f44a7528b468ccb8ddb1d5253abe2ff7bc841d19b1ba9dd1",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hospital-veterinario-cavallini-tamarindo",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-veterinario-cavallini-tamarindo.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "cd4fd1f4a758a7af598433b12f70b40501419debc2a75b8b71c170ac08b63c62",
+      "sourceHashEvidence": "aa15e1d879543ba7a799dd2f7be0609a322ea3ceb9ec39763ecaa056ba8fac1c",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "hospital-veterinario-ganagro-ciudad-quesada",
+      "legacyTier": "Tier B",
+      "proposedMode": "unknown",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/hospital-veterinario-ganagro-ciudad-quesada.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "c7c3c917f89af004e7652d082e64d090b4fe6558b7e5253c0f828fb484455222",
+      "sourceHashEvidence": "2b3cdea9b75b89a77eb5c81efd8fe401e384d0d4e16cebf91585928181c1e32c",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "ivdsa-santa-ana",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/ivdsa-santa-ana.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "230eb2e4b7414377a5d1763240d6da9d4d2f55a8a18dea22bff5b3044c652494",
+      "sourceHashEvidence": "2988d1d061458e23741c8556c0f1fb794516956b905b81b6c1888a22d41fc5e1",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "ivdsa-tres-rios",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/ivdsa-tres-rios.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "0952e05d2df226bce36dacaf5a8bbdfaf15509903ae611b56bdd5df91fec2b13",
+      "sourceHashEvidence": "95624c3901270e946ea79ddd2b3449c5d00ffe94c1150b468be1991e579dc2e3",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "la-vete-curridabat",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/la-vete-curridabat.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "9d2b1f1b695b058eff7532fa7f971cafece929d9dd0bb99d655f7d02149e97ca",
+      "sourceHashEvidence": "570fbe03880db1a8f6f2df65b0cc3c9d934b7c5e0cd0fc30c48a9d50db80afe4",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "la-vete-escazu",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/la-vete-escazu.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "d958917a1e879eff72539d3e7916e7f22547616173a85dd87dc74c42659c4cd0",
+      "sourceHashEvidence": "36521a965739730e4ed9073c9cd72a8d2943a86eb6cd3513fb97d8c5765d6330",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "medical-pets-cartago",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/medical-pets-cartago.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "c6bbdac4f457e45817462a962e2aaddf537c3273f679dace1a3ad699ddf10b72",
+      "sourceHashEvidence": "db1daaa38474ecbab23e0c2bd72161cb5133d920a5b817c6769118881b4049ce",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "medical-pets-curridabat",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/medical-pets-curridabat.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "bdf4162d3c37cd73aaf14d973dd9492319bfc944372334d39b0b1809d3525c8e",
+      "sourceHashEvidence": "c24e8af1211ac5f0f751594207a16436dd2ddd10634ef57a3714a0c106dfb7a3",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "nuske-vet-center-esparza",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/nuske-vet-center-esparza.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "b502b273a094b630e5e529ea6602c6d8ce52c0f32cebe512f6a358485c22411e",
+      "sourceHashEvidence": "b3ada061aa4467f662498098235f2fccd592649c9a83263dc816b574ce776730",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "petopia-tibas",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/petopia-tibas.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "1ba35cdebc05f6d521e7911f3ce35f9121e0e89a400d3158dd9b4eec5769929c",
+      "sourceHashEvidence": "478d45a41f4b1bf6fe404ac6891e188e8588d093650d18cc71998f2c31db949f",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "pets-plus-san-antonio-belen",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/pets-plus-san-antonio-belen.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "808f1e2ba3dc964d843ab721de7e5ed3b190047b2e4016952dad6d0979066fd9",
+      "sourceHashEvidence": "7780332adecd8d75c800b36774bdc6eaa064248e252c141908a72442f8637e2d",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "veterinaria-donde-chiza-27-abril",
+      "legacyTier": "Tier B",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-donde-chiza-27-abril.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "219c8df4587dbe7f72dda29b55c2c7f2cb30dff208080a1e8f97d0ec0db540d6",
+      "sourceHashEvidence": "669c30cef6491f9295e87af83081b03d9c9185f36e1dece1c850db6fc3e7d065",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "veterinaria-gocha-santo-domingo",
+      "legacyTier": "Tier B",
+      "proposedMode": "unknown",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-gocha-santo-domingo.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "e0661554f69e3fcf183a663f8a115a8327fd7dcc02c02dce1aba0acf7bc1152c",
+      "sourceHashEvidence": "909ddb4e63564aa91bd87cc07b4d0db69e14660638ddb1e919001d268fb9814e",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "veterinaria-salvet-24-cartago",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "new",
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-salvet-24-cartago.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "968fdaa1ef36632d7a138d41b9e3fd0b5f0d88d837c7c4f196e0a4ddcf14609c",
+      "sourceHashEvidence": "2e300142f9323918bdea5157529513136e4a4684ed1999f45d1405093707e478",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "veterinaria-villa-mascotas-san-vito",
+      "legacyTier": "Tier B",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/veterinaria-villa-mascotas-san-vito.md#verification_source"
+      ],
+      "reviewedAt": null,
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "429e0088832f381b68a7ec301cffa2da7956fd5d00687395ba038d7cb61775a8",
+      "sourceHashEvidence": "3e237ddadd900d95dc89d13546a292bafeb029dcae93c6e07ce3a5a8b221677d",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    },
+    {
+      "slug": "vitalvet-cartago",
+      "legacyTier": "Tier A",
+      "proposedMode": "after_hours_call",
+      "status": "reported",
+      "evidenceRefs": [
+        "src/content/clinicas/vitalvet-cartago.md#verification_source"
+      ],
+      "reviewedAt": "2026-06-08",
+      "reviewer": "migración entrega 4",
+      "decision": "Política «estricta»: sin confirmación vigente; pendiente del piloto de 42.",
+      "sourceHashMarkdown": "1c683a282270723c25f0c97e201ac8756a19af88ef4689ad572e178a79bbe173",
+      "sourceHashEvidence": "2003b3abde360daf00654415474b01df264c883546ac7b942ccc111cdaa78e60",
+      "evidenceVersion": 1,
+      "hashAlgorithm": "SHA-256"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 ---
 import BadgeHorario from './BadgeHorario.astro';
+import EmergencyBadge from './EmergencyBadge.astro';
 import { parseScheduleToRules } from '../lib/schedule';
+import { emergencyAttrFor } from '../lib/emergency-registry';
+import { needsReview } from '../lib/availability';
 
 interface Props {
   clinica: {
@@ -23,7 +26,6 @@ interface Props {
     hotelVerificacion?: "confirmado" | "reportado" | "no-confirmado";
     confidence_score?: "high" | "medium" | "low";
     record_status?: "VERIFIED" | "PARTIAL" | "REVIEW_REQUIRED" | "CANDIDATE_REMOVAL";
-    emergency_tier?: "Tier A" | "Tier B" | "Tier C" | "Tier D";
     emergency_verified?: boolean;
     last_verified?: string;
     latitude?: number;
@@ -47,20 +49,20 @@ const wazeHref = clinica.waze_url || `https://waze.com/ul?q=${encodeURIComponent
 
 // Calculate schedule pattern for client-side JS open/closed status check
 const scheduleAttr = parseScheduleToRules(clinica.horarioTexto);
+// Entrega 4: modalidad de urgencias según el registro de evidencia, no según la marca de la ficha.
+const emergencyAttr = emergencyAttrFor(clinica);
+const inReview = needsReview(clinica);
 ---
 <article
   class="relative flex flex-col justify-between bg-brand-card-bg border border-brand-card-border rounded-2xl p-5 hover:border-brand-primary/40 hover:shadow-lg hover:shadow-black/10 transition-all duration-200 group overflow-hidden"
-  data-247={clinica.emergencias24h ? "true" : "false"}
+  data-emergency={emergencyAttr}
   data-exoticos={clinica.atiendeExoticos ? "true" : "false"}
   data-granja={clinica.atiendeGranja ? "true" : "false"}
   data-peces={clinica.atiendePeces ? "true" : "false"}
   data-hotel={clinica.hotelMascotas ? "true" : "false"}
   data-schedule={scheduleAttr}
+  data-review={inReview ? "true" : "false"}
   data-province={clinica.provincia.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")}
-  data-tier={clinica.emergency_tier || "Tier C"}
-  data-record-status={clinica.record_status || "PARTIAL"}
-  data-confidence={clinica.confidence_score || "medium"}
-  data-emergency-verified={clinica.emergency_verified ? "true" : "false"}
   data-nombre={clinica.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}
   data-zona-text={clinica.zona.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}
   data-provincia-text={clinica.provincia.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}
@@ -76,7 +78,7 @@ const scheduleAttr = parseScheduleToRules(clinica.horarioTexto);
   data-horario-texto={clinica.horarioTexto}
   data-copy={clinica.copyDiferenciador}
 >
-  {clinica.emergencias24h && (
+  {emergencyAttr.startsWith('c:') && (
     <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-emergency" aria-hidden="true"></div>
   )}
 
@@ -91,7 +93,9 @@ const scheduleAttr = parseScheduleToRules(clinica.horarioTexto);
           {distance !== undefined ? `A ~${distance.toFixed(1)} km` : ''}
         </span>
       </div>
-      {clinica.categoriaHorario !== "Horario normal" && (
+      {emergencyAttr ? (
+        <EmergencyBadge emergency={emergencyAttr} schedule={scheduleAttr} />
+      ) : clinica.categoriaHorario === "Cierra después 21h" && (
         <BadgeHorario categoriaHorario={clinica.categoriaHorario} />
       )}
     </div>

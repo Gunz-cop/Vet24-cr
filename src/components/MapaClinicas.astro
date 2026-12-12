@@ -4,12 +4,12 @@ interface ClinicaMapData {
   slug: string;
   zona: string;
   telefono1?: string;
-  emergencias24h: boolean;
+  /** `data-emergency` del resolver único (src/lib/availability.ts). */
+  emergency: string;
   latitude: number;
   longitude: number;
   waze_url?: string;
   maps_url?: string;
-  emergency_tier?: string;
   confidence_score?: string;
 }
 
@@ -64,6 +64,8 @@ const clinicasJson = JSON.stringify(clinicasConCoords);
 <script type="application/json" id="clinicas-map-data" set:html={clinicasJson}></script>
 
 <script>
+  import { projectAvailability } from '../lib/availability.ts';
+
   let mapInitialized = false;
 
   // Load Leaflet CSS and JS dynamically on demand
@@ -97,12 +99,11 @@ const clinicasJson = JSON.stringify(clinicasConCoords);
     slug: string;
     zona: string;
     telefono1?: string;
-    emergencias24h: boolean;
+    emergency: string;
     latitude: number;
     longitude: number;
     waze_url?: string;
     maps_url?: string;
-    emergency_tier?: string;
     confidence_score?: string;
   }
 
@@ -172,16 +173,18 @@ const clinicasJson = JSON.stringify(clinicasConCoords);
       });
     }
 
-    const iconTierA  = createIcon('var(--brand-emergency)', true); // red — 24/7 real with pulsing glow
-    const iconTierB  = createIcon('var(--brand-primary)'); // teal — extended hours
-    const iconTierC  = createIcon('var(--brand-text-muted)'); // slate — normal hours
+    // Entrega 4: rojo solo para urgencias 24/7 confirmadas; turquesa para las que la sede anuncia
+    // y Vet24 aún no confirma; gris para el resto. Nada de categorías históricas.
+    const iconConfirmed = createIcon('var(--brand-emergency)', true);
+    const iconAnnounced = createIcon('var(--brand-primary)');
+    const iconRegular   = createIcon('var(--brand-text-muted)');
 
     // Add markers for each clinic
     clinicas.forEach((c) => {
       if (!c.latitude || !c.longitude) return;
 
-      const icon = c.emergencias24h ? iconTierA : 
-                   (c.emergency_tier === 'Tier B' ? iconTierB : iconTierC);
+      const view = projectAvailability({ schedule: '', emergency: c.emergency });
+      const icon = view.access === 'confirmed_247' ? iconConfirmed : (view.emergencyLabel ? iconAnnounced : iconRegular);
 
       const callBtn = c.telefono1 
         ? `<a href="tel:+506${c.telefono1.replace(/\D/g,'')}" class="btn-popup-call" style="
@@ -203,9 +206,11 @@ const clinicasJson = JSON.stringify(clinicasConCoords);
           ">🚗 Waze</a>`
         : '';
 
-      const statusBadge = c.emergencias24h 
-        ? '<span style="background:var(--brand-danger-bg);color:var(--brand-danger-text);border:1px solid var(--brand-danger-border);padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;">🔴 24/7</span>'
-        : '<span style="background:var(--brand-card-bg);color:var(--brand-text-muted);border:1px solid var(--brand-card-border);padding:2px 8px;border-radius:99px;font-size:10px;">Sin 24/7 confirmado</span>';
+      const statusBadge = view.access === 'confirmed_247'
+        ? `<span style="background:var(--brand-danger-bg);color:var(--brand-danger-text);border:1px solid var(--brand-danger-border);padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;">🔴 ${view.emergencyLabel}${view.instruction ? ' · ' + view.instruction : ''}</span>`
+        : view.emergencyLabel
+          ? `<span style="background:var(--brand-card-bg);color:var(--brand-text-muted);border:1px solid var(--brand-card-border);padding:2px 8px;border-radius:99px;font-size:10px;">${view.emergencyLabel}</span>`
+          : '<span style="background:var(--brand-card-bg);color:var(--brand-text-muted);border:1px solid var(--brand-card-border);padding:2px 8px;border-radius:99px;font-size:10px;">Sin 24/7 confirmado</span>';
 
       const popup = L.popup({
         maxWidth: 240,
